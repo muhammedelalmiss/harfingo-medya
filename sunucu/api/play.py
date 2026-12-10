@@ -64,6 +64,7 @@ def kaydet(kayit: dict):
 def telegram(metin: str) -> bool:
     tok, chat = os.environ.get('TELEGRAM_TOKEN'), os.environ.get('TELEGRAM_CHAT')
     if not tok or not chat:
+        print('telegram ayarı yok (TELEGRAM_TOKEN/TELEGRAM_CHAT)', flush=True)
         return False
     istek = urllib.request.Request(
         f'https://api.telegram.org/bot{tok}/sendMessage',
@@ -71,5 +72,6 @@ def telegram(metin: str) -> bool:
     try:
         with urllib.request.urlopen(istek, timeout=10) as r:
             return r.status == 200
-    except Exception:
+    except Exception as e:
+        print(f'telegram gönderilemedi: {type(e).__name__}: {e}', flush=True)
         return False

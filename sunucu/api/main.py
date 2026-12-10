@@ -89,12 +89,14 @@ async def rtdn(request: Request, arka: BackgroundTasks):
         return Response(status_code=403)
     try:
         mid, veri = play.coz(await request.json())
-    except Exception:
+    except Exception as e:
+        print(f'rtdn: çözülemeyen mesaj: {e}', flush=True)
         return Response(status_code=204)  # bozuk mesaj: tekrar gönderilmesin
     if veri.get('packageName') not in (None, PAKET) or (mid and mid in _gorulen):
         return Response(status_code=204)
     _gorulen.append(mid)
     kayit, metin = play.kayit_ve_metin(veri)
+    print(f'rtdn: {mid} {kayit or list(veri)}', flush=True)
     if kayit:
         play.kaydet(kayit)
         arka.add_task(play.telegram, metin)
