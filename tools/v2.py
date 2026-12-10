@@ -230,3 +230,53 @@ def challenge2(c, path):
     p.stdin.close(); assert p.wait() == 0
 
 KINDS = {'hard': hard, 'hardstory': hardstory, 'answer': answer, 'info': info, 'cover2': cover2}
+
+def cityguess(c, path):
+    """14 sn 'Bu hangi şehir?' Reels: bulanık görsel yavaşça netleşir, 3 ipucu sırayla gelir, sonda cevap.
+    {"kind":"cityguess","plate":36,"answer":"KARS","clues":["...","...","..."]}"""
+    dur = 14; n = dur * FPS; plate = c['plate']; ans = c['answer']; clues = c['clues']
+    p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
+                          '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-shortest',
+                          '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-t', str(dur), path], stdin=subprocess.PIPE)
+    bg0 = base(1920); d0 = ImageDraw.Draw(bg0, 'RGBA')
+    badge(d0, W / 2, 110, 'ŞEHRİ BİL', fill=FLAME, tcol=(255, 255, 255), size=38, h=72)
+    text_center(d0, W / 2, 215, 'Bu hangi şehir?', 92, GOLD2, stroke=6, stroke_fill=(120, 80, 0))
+    text_center(d0, W / 2, 340, '3 ipucu · kaçıncıda bildin?', 44, (255, 255, 255))
+    brand(bg0, d0, 1800, small=True)
+    full = city(plate, 960, 600).convert('RGB')
+    blurs = {}
+    def blurred(level):  # level 0..4
+        if level not in blurs:
+            if level == 0: blurs[level] = full
+            else:
+                s = [0, 8, 14, 24, 40][level]
+                blurs[level] = full.resize((960 // s, 600 // s), Image.BILINEAR).resize((960, 600), Image.NEAREST).filter(ImageFilter.GaussianBlur(4))
+        return blurs[level]
+    clue_t = [1.0, 4.2, 7.4]; reveal = 10.6
+    mask = Image.new('L', (960, 600), 0); ImageDraw.Draw(mask).rounded_rectangle([0, 0, 960, 600], 36, fill=255)
+    for f in range(n):
+        t = f / FPS; im = bg0.copy()
+        lvl = 4 if t < clue_t[1] else 3 if t < clue_t[2] else 2 if t < reveal else 0
+        im.paste(blurred(lvl), (60, 430), mask); d = ImageDraw.Draw(im, 'RGBA')
+        if t < reveal:
+            left = max(0, math.ceil(reveal - t))
+            d.ellipse([W / 2 - 70, 660, W / 2 + 70, 800], fill=NAVY + (200,))
+            text_center(d, W / 2, 668, str(left), 90, GOLD2 if left > 3 else FLAME)
+        y = 1080
+        for i, cl in enumerate(clues):
+            k = ease(clamp((t - clue_t[i]) / 0.4))
+            if k <= 0: break
+            lines = wrap(d, cl, 40, 760); h = 40 + len(lines) * 54
+            a = int(255 * k); off = int((1 - k) * 30)
+            d.rounded_rectangle([70, y + off, 1010, y + off + h], 28, fill=(255, 255, 255, int(30 * k)))
+            d.rounded_rectangle([95, y + off + h / 2 - 32, 159, y + off + h / 2 + 32], 18, fill=TQ + (a,))
+            text_center(d, 127, y + off + h / 2 - 27, str(i + 1), 38, (255, 255, 255, a))
+            for j, l in enumerate(lines): d.text((190, y + off + 20 + j * 54), l, font=font(40, False), fill=(255, 255, 255, a))
+            y += h + 18
+        if t >= reveal:
+            k = back(clamp((t - reveal) / 0.5))
+            w = d.textlength(ans, font=font(110)) + 120
+            d.rounded_rectangle([W / 2 - w / 2 * k, 900, W / 2 + w / 2 * k, 1050], 40, fill=GOLD)
+            if k > 0.6: text_center(d, W / 2, 905, ans, 110, INK)
+        p.stdin.write(im.convert('RGB').tobytes())
+    p.stdin.close(); assert p.wait() == 0

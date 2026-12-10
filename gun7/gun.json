@@ -1,12 +1,67 @@
 {
- "story1": {"kind":"answer","items":[
-   {"word":"SCHLIEMANN","plate":17,"label":"Günün Sorusu 6","fact":"Truva kazılarını 1870'te başlatan Alman tüccar Heinrich Schliemann."},
-   {"word":"LÜLETAŞI","plate":26,"label":"Story sorusu","fact":"Eskişehir'in 'beyaz altını'; pipo ve süs eşyası yapılır."}],"next":"Haftanın son zor sorusu 21:00'de"},
- "post1": {"kind":"cover2","title":"Akdeniz'in kelimeleri","sub":"Antalya · Mersin · Hatay","pill":"Hangisi senin şehrin?","plates":[7,33,31,1,80,32]},
- "story2": {"kind":"info","kicker":"Bu hafta","title":"7 ŞEHİR GEZDİK","lines":["Şanlıurfa'dan Adıyaman'a 5 zor soru","Hangisini bildin? DM'den yaz","Gelecek hafta sorular daha da zor"],"button":"Sıradaki şehri öner"},
- "reel": {"kind":"challenge2","letters":"RAYNIPA","words":["PANAYIR","AYRAN","PINAR","YARIN","AYNA"]},
- "post2": {"kind":"hard","no":7,"plate":2,"title":"Adıyaman","headline":"Haftanın en zoru!","answer":"SEVERUS","hint":"7 harf (imparator)","clues":[
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "SCHLIEMANN",
+    "plate": 17,
+    "label": "Günün Sorusu 6",
+    "fact": "Truva kazılarını 1870'te başlatan Alman tüccar Heinrich Schliemann."
+   },
+   {
+    "word": "LÜLETAŞI",
+    "plate": 26,
+    "label": "Story sorusu",
+    "fact": "Eskişehir'in 'beyaz altını'; pipo ve süs eşyası yapılır."
+   }
+  ],
+  "next": "Bugün 15:00 ve 21:00'de zor soru"
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 7,
+  "title": "Antalya",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "YANARTAŞ",
+  "clues": [
+   "Mitolojide Bellerofon'un öldürdüğü ateş püskürten canavarın yuvası sayılır.",
+   "Kayaların arasından sızan gaz binlerce yıldır kendiliğinden yanar.",
+   "Antalya'da, Çıralı'nın yukarısındaki yamaçta."
+  ]
+ },
+ "reel": {
+  "kind": "challenge2",
+  "letters": "RAYNIPA",
+  "words": [
+   "PANAYIR",
+   "AYRAN",
+   "PINAR",
+   "YARIN",
+   "AYNA"
+  ]
+ },
+ "post2": {
+  "kind": "hard",
+  "no": 7,
+  "plate": 2,
+  "title": "Adıyaman",
+  "headline": "Haftanın en zoru!",
+  "answer": "SEVERUS",
+  "hint": "7 harf (imparator)",
+  "clues": [
    "Cendere Çayı üzerindeki 1800 yıllık Roma köprüsü onun adını taşır.",
    "Köprünün dört sütunundan biri, oğlu Caracalla kardeşi Geta'yı öldürünce kaldırıldı.",
-   "Afrika doğumlu ilk Roma imparatoru olarak bilinir."]}
+   "Afrika doğumlu ilk Roma imparatoru olarak bilinir."
+  ]
+ },
+ "reel1": {
+  "kind": "cityguess",
+  "plate": 5,
+  "answer": "AMASYA",
+  "clues": [
+   "Osmanlı'da 'şehzadeler şehri' olarak anılırdı.",
+   "Yeşilırmak kıyısındaki Yalıboyu evleriyle ünlü.",
+   "Kayalara oyulmuş Pontus kral mezarları şehrin üstünde."
+  ]
+ }
 }

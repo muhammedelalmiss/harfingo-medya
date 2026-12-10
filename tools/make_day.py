@@ -114,5 +114,6 @@ if __name__ == '__main__':
         if only and key not in only: continue
         if c['kind'] == 'challenge': challenge(c, os.path.join(out, key + '.mp4'))
         elif c['kind'] == 'challenge2': v2.challenge2(c, os.path.join(out, key + '.mp4'))
+        elif c['kind'] == 'cityguess': v2.cityguess(c, os.path.join(out, key + '.mp4'))
         else: fn[c['kind']](c).convert('RGB').save(os.path.join(out, key + '.jpg'), quality=93)
         print('hazır', key)

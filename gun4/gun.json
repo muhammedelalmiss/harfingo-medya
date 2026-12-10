@@ -1,13 +1,67 @@
 {
- "story1": {"kind":"answer","items":[
-   {"word":"PAMUKKALE","plate":20,"label":"Günün Sorusu 3","fact":"Denizli'deki bembeyaz kalsiyum travertenler."},
-   {"word":"ANITKABİR","plate":6,"label":"Story sorusu","fact":"Atatürk'ün Ankara Rasattepe'deki anıt mezarı."}],
-   "next":"Bu akşam 21:00: ilk ZOR soru geliyor"},
- "post1": {"kind":"cover2","title":"Karadeniz'in kelimeleri","sub":"Rize · Trabzon · Artvin","pill":"Hangisi senin şehrin?","plates":[53,61,8,52,28,55]},
- "story2": {"kind":"info","kicker":"Sen hangi","title":"BÖLGEDENSİN?","lines":["Marmara · Ege · Akdeniz","İç Anadolu · Karadeniz","Doğu · Güneydoğu Anadolu"],"button":"DM'den şehrini yaz"},
- "reel": {"kind":"challenge2","letters":"KMSAEİR","words":["SERAMİK","MERAK","MASKE","MİRAS","KİMSE"]},
- "post2": {"kind":"hard","no":4,"plate":63,"title":"Şanlıurfa","headline":"Sadece bilenler!","answer":"HARRAN","clues":[
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "PAMUKKALE",
+    "plate": 20,
+    "label": "Günün Sorusu 3",
+    "fact": "Denizli'deki bembeyaz kalsiyum travertenler."
+   },
+   {
+    "word": "ANITKABİR",
+    "plate": 6,
+    "label": "Story sorusu",
+    "fact": "Atatürk'ün Ankara Rasattepe'deki anıt mezarı."
+   }
+  ],
+  "next": "Bugün 15:00 ve 21:00'de zor soru"
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 53,
+  "title": "Rize",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "ZİHNİ DERİN",
+  "hint": "5 + 5 harf (kişi)",
+  "clues": [
+   "Cumhuriyet'in ilk yıllarında Doğu Karadeniz'e çay ve narenciye fidanları getirtti.",
+   "Rize'deki çay araştırma enstitüsü onun adını taşır.",
+   "'Çayın babası' olarak anılır."
+  ]
+ },
+ "reel": {
+  "kind": "challenge2",
+  "letters": "KMSAEİR",
+  "words": [
+   "SERAMİK",
+   "MERAK",
+   "MASKE",
+   "MİRAS",
+   "KİMSE"
+  ]
+ },
+ "post2": {
+  "kind": "hard",
+  "no": 4,
+  "plate": 63,
+  "title": "Şanlıurfa",
+  "headline": "Sadece bilenler!",
+  "answer": "HARRAN",
+  "clues": [
    "Çatıları arı kovanına benzeyen kerpiç kümbet evleriyle ünlü.",
    "Tevrat'a göre Hz. İbrahim, Kenan'a gitmeden önce burada yaşadı.",
-   "Antik çağda Ay tanrısı Sin'in en önemli kült merkezlerinden biriydi."]}
+   "Antik çağda Ay tanrısı Sin'in en önemli kült merkezlerinden biriydi."
+  ]
+ },
+ "reel1": {
+  "kind": "cityguess",
+  "plate": 36,
+  "answer": "KARS",
+  "clues": [
+   "Bin bir kilisesiyle anılan Ani Ören Yeri bu ilin sınırlarında.",
+   "Kaşarı, kaz eti ve balıyla ünlü.",
+   "Doğu Ekspresi'nin son durağı."
+  ]
+ }
 }

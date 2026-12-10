@@ -24,3 +24,11 @@ Yeni şablonlar tools/v2.py (hard, hardstory, answer, info, cover2, challenge2).
 - 2026-12-13 gun6: sabah İNCİ KEFALİ · 81 il 81 kart · story zor soru Eskişehir (26) LÜLETAŞI · Reels ZOR NTEKSAE (KESTANE, TEKNE, ANKET, KETEN, KENT) · Soru 6 Çanakkale (17) SCHLIEMANN
 - 2026-12-14 gun7: sabah SCHLIEMANN + LÜLETAŞI · Akdeniz kapak · story haftalık özet · Reels ZOR RAYNIPA (PANAYIR, AYRAN, PINAR, YARIN, AYNA) · Soru 7 Adıyaman (2) SEVERUS → 2026-12-15 sabah story'sinde SEVERUS (Cendere Köprüsü, Septimius Severus) cevabını açıkla
 Kullanılmayan eski cevaplar (GÖBEKLİTEPE, AKDAMAR, TRUVA, ODUNPAZARI, NEMRUT) ileride zor sorulara dönüştürülebilir.
+
+## 2026-12-11 — Plan değişikliği (kullanıcı: sadece Reels ve sorular; amaç etkileşim, takipçi, beğeni, izlenme)
+Kapak gönderileri ve bilgi story'leri kaldırıldı. Günlük düzen: 09:00 answer story · 12:30 cityguess Reels (Şehri bil) · 15:00 hardstory · 19:30 challenge2 Reels · 21:00 hard post.
+- 11 Ara: Şehri bil KARS · story sorusu Rize ZİHNİ DERİN
+- 12 Ara: Şehri bil BOLU · story sorusu İzmir PARŞÖMEN (sabah: HARRAN + ZİHNİ DERİN)
+- 13 Ara: Şehri bil GAZİANTEP · story sorusu Eskişehir LÜLETAŞI (sabah: İNCİ KEFALİ + PARŞÖMEN)
+- 14 Ara: Şehri bil AMASYA · story sorusu Antalya YANARTAŞ (sabah: SCHLIEMANN + LÜLETAŞI)
+→ 15 Ara sabah story'si: SEVERUS (Adıyaman, Cendere Köprüsü) + YANARTAŞ (Antalya, Çıralı)
