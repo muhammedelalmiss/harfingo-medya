@@ -86,6 +86,12 @@ try:
         satirlar += firebase.ozet_satirlari(dun)
 except Exception as e:
     satirlar.append(f'Firebase bilgisi alınamadı ({type(e).__name__})')
+try:
+    import vitals
+    if Path('/etc/harfingo/gcp.json').exists():
+        satirlar += vitals.ozet_satirlari()
+except Exception as e:
+    satirlar.append(f'Çökme bilgisi alınamadı ({type(e).__name__})')
 satirlar.append(f'🖥 Disk: %{disk.used * 100 // disk.total} dolu')
 if Path('/var/run/reboot-required').exists():
     satirlar.append('🔁 Yeniden başlatma bekleyen güncelleme var (04:00\'te otomatik)')

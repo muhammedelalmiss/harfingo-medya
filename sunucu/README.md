@@ -32,3 +32,9 @@ Sırlar (şifre, anahtar) bu depoda **tutulmaz**; sunucuda `/etc/systemd/system/
 - `icerik/ayarlar.json` → `/v1/ayarlar`: duyuru kartı, altın etkinliği (çarpan + bitiş), reklam sıklığı, günlük ödüllü reklam hakkı, satın alma doğrulamasını acil kapatma, güncelleme uyarısı (en düşük / önerilen sürüm kodu), değerlendirme isteği. `tools/ayar_dogrula.py` ile denetlenir.
 - `levels.json` içine isteğe bağlı `wordle` (4-8 harf) ve `duello` (5-6 harf) kelime listeleri eklenebilir (en az 200, hepsi sözlükte).
 - `sudo harfingo-bildir "Başlık" "Metin"`: tüm oyunculara bildirim (FCM "herkes" konusu).
+
+## Telegram kontrol paneli (harfingo-bot)
+- Yalnızca kayıtlı sohbetten gelen komutlar; kalıcı her işlem "✅ Onayla" düğmesi ister.
+- /durum, /ozet, /bildir, /duyuru, /duyurukaldir, /etkinlik, /etkinlikbitir, /reklam, /dogrulama, /alpha.
+- Telegram'dan verilen ayarlar `/var/lib/harfingo-icerik/ayarlar_ek.json` içinde tutulur ve GitHub'daki `ayarlar.json`'ın üstüne yazılır.
+- Çökme oranı ve hata kümeleri (Play Developer Reporting API) günlük özete eklenir; gece yedeği Telegram'a belge olarak da gönderilir.

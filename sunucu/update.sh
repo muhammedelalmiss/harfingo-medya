@@ -86,15 +86,31 @@ if ! cmp -s "$YENI" "$YAYIN/levels.json"; then
 fi
 rm -f "$YENI"
 
-# Uygulama ayarları (duyuru, etkinlik, reklam sıklığı...): denetlenip yayına alınır.
-if ! cmp -s sunucu/icerik/ayarlar.json "$YAYIN/ayarlar.json"; then
-  if SONUC=$(/usr/bin/python3 -I sunucu/tools/ayar_dogrula.py sunucu/icerik/ayarlar.json); then
-    install -o root -g root -m 644 sunucu/icerik/ayarlar.json "$YAYIN/.ayarlar.tmp" && mv -f "$YAYIN/.ayarlar.tmp" "$YAYIN/ayarlar.json"
-    log "ayarlar yayında"
-  else
-    log "$SONUC"; log "yeni ayarlar YAYINA ALINMADI"; ICERIK_HATA=1
+# Uygulama ayarları (duyuru, etkinlik, reklam sıklığı...): GitHub'daki ayarlar + Telegram'dan verilen
+# ayarlar (/var/lib/harfingo-icerik/ayarlar_ek.json) birleştirilir, denetlenir ve yayına alınır.
+AYAR="$YAYIN/.ayarlar.aday"
+if /usr/bin/python3 -I -c '
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+try:
+    ek = json.load(open(sys.argv[2], encoding="utf-8"))
+except (OSError, ValueError):
+    ek = {}
+for k, v in ek.items():
+    if isinstance(v, dict) and isinstance(d.get(k), dict): d[k].update(v)
+    else: d[k] = v
+open(sys.argv[3], "w", encoding="utf-8").write(json.dumps(d, ensure_ascii=False, indent=1))
+' sunucu/icerik/ayarlar.json /var/lib/harfingo-icerik/ayarlar_ek.json "$AYAR"; then
+  if ! cmp -s "$AYAR" "$YAYIN/ayarlar.json"; then
+    if SONUC=$(/usr/bin/python3 -I sunucu/tools/ayar_dogrula.py "$AYAR"); then
+      chmod 644 "$AYAR" && mv -f "$AYAR" "$YAYIN/ayarlar.json"
+      log "ayarlar yayında"
+    else
+      log "$SONUC"; log "yeni ayarlar YAYINA ALINMADI"; ICERIK_HATA=1
+    fi
   fi
 fi
+rm -f "$AYAR"
 
 # --- systemd birimleri -------------------------------------------------------
 UNITS=0; API_UNIT=0
@@ -207,7 +223,29 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 UNIT
+yaz /etc/systemd/system/harfingo-bot.service 644 <<'UNIT' && UNITS=1 && BOT_UNIT=1 || true
+[Unit]
+Description=Harfingo Telegram kontrol paneli
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/harfingo/telegram.env
+[Service]
+ExecStart=/opt/harfingo/venv/bin/python -u /usr/local/sbin/harfingo-bot
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+[Install]
+WantedBy=multi-user.target
+UNIT
 if [ "$UNITS" = 1 ]; then systemctl daemon-reload; log "systemd birimleri güncellendi"; fi
+if [ -f /etc/harfingo/telegram.env ]; then
+  if ! systemctl is-enabled --quiet harfingo-bot 2>/dev/null; then
+    systemctl enable --now harfingo-bot >/dev/null 2>&1 && log "Telegram kontrol paneli başlatıldı"
+  elif [ "${BOT_UNIT:-0}" = 1 ] || ! cmp -s sunucu/bin/harfingo-bot "$VENV/.bot" ; then
+    systemctl restart --no-block harfingo-bot && log "Telegram kontrol paneli yeniden başlatıldı"
+  fi
+  cp sunucu/bin/harfingo-bot "$VENV/.bot"
+fi
 if ! systemctl is-enabled --quiet harfingo-gunluk.timer 2>/dev/null; then
   systemctl enable harfingo-gunluk.timer >/dev/null 2>&1 && systemctl start harfingo-gunluk.timer
   systemctl start --no-block harfingo-gunluk.service   # ilk üretimi hemen yap

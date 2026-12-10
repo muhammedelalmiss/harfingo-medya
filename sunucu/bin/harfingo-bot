@@ -1,0 +1,307 @@
+#!/opt/harfingo/venv/bin/python
+"""Harfingo Telegram kontrol paneli.
+
+Yalnızca /etc/harfingo/telegram.env içindeki sohbetten (senden) gelen komutları kabul eder;
+başkalarından gelen her mesaj yok sayılır. Kalıcı etkisi olan her komut önce önizleme gösterir
+ve "✅ Onayla" düğmesine basılmadan hiçbir şey yapmaz. Komutlar sabit bir listeden ibarettir;
+kabuk komutu çalıştırılmaz.
+"""
+import json, subprocess, sys, time, traceback
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+import requests
+
+sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
+sys.path.insert(0, '/opt/harfingo/repo/sunucu/tools')
+
+TR = timezone(timedelta(hours=3))
+EK = Path('/var/lib/harfingo-icerik/ayarlar_ek.json')
+YAYIN = Path('/opt/harfingo/yayin')
+PAKET = 'com.harfingo.harfingo'
+
+ENV = {}
+for satir in open('/etc/harfingo/telegram.env', encoding='utf-8'):
+    k, _, v = satir.strip().partition('=')
+    ENV[k] = v
+TOKEN, SAHIP = ENV['TELEGRAM_TOKEN'], str(ENV['TELEGRAM_CHAT'])
+API = f'https://api.telegram.org/bot{TOKEN}'
+bekleyen = {}  # onay kimliği -> (zaman, açıklama, işlev)
+
+
+def tg(yontem, **v):
+    r = requests.post(f'{API}/{yontem}', json=v, timeout=60)
+    return r.json()
+
+
+def yaz(metin, **v):
+    return tg('sendMessage', chat_id=SAHIP, text=metin[:4000], disable_web_page_preview=True, **v)
+
+
+def onay_iste(aciklama, islev):
+    kimlik = str(int(time.time() * 1000))[-9:]
+    bekleyen[kimlik] = (time.time(), aciklama, islev)
+    yaz(aciklama + '\n\nOnaylıyor musun?', reply_markup={'inline_keyboard': [[
+        {'text': '✅ Onayla', 'callback_data': 'ok:' + kimlik},
+        {'text': '✖️ İptal', 'callback_data': 'no:' + kimlik}]]})
+
+
+def calistir(*komut, zaman=900):
+    p = subprocess.run(list(komut), capture_output=True, text=True, timeout=zaman)
+    return p.returncode, (p.stdout + p.stderr).strip()
+
+
+# ---------------- ayar katmanı (sunucuya özel, GitHub'daki ayarların üstüne yazılır) ----------------
+def ek_oku():
+    try:
+        return json.loads(EK.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+def ek_yaz(degisim: dict):
+    d = ek_oku()
+    for bolum, alanlar in degisim.items():
+        d.setdefault(bolum, {}).update(alanlar)
+    EK.parent.mkdir(parents=True, exist_ok=True)
+    tmp = EK.with_suffix('.tmp')
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding='utf-8')
+    tmp.replace(EK)
+    # Güncelleme kendi servisinde çalışır (bot yeniden başlasa bile yarıda kalmaz)
+    kod, _ = calistir('systemctl', 'start', 'harfingo-update.service')
+    if kod != 0:
+        _, kayit = calistir('journalctl', '-u', 'harfingo-update', '-n', '8', '--no-pager', '-o', 'cat', zaman=20)
+        return '⚠️ Ayar kaydedildi ama yayına alınamadı:\n' + kayit[-800:]
+    return '✅ Yayında. Oyuncular bir sonraki açılışta görecek.'
+
+
+def yayindaki_ayarlar():
+    try:
+        return json.loads((YAYIN / 'ayarlar.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+def bitis(gun: int) -> str:
+    return (datetime.now(TR).date() + timedelta(days=max(1, gun) - 1)).isoformat()
+
+
+# ---------------- Google Play: dahili test → kapalı test (Alpha) ----------------
+def play_oturum():
+    from google.oauth2 import service_account
+    from google.auth.transport.requests import AuthorizedSession
+    cred = service_account.Credentials.from_service_account_file(
+        '/etc/harfingo/gcp.json', scopes=['https://www.googleapis.com/auth/androidpublisher'])
+    return AuthorizedSession(cred)
+
+
+def dahili_surum():
+    s = play_oturum()
+    base = f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PAKET}/edits'
+    e = s.post(base, json={}, timeout=30); e.raise_for_status(); eid = e.json()['id']
+    try:
+        t = s.get(f'{base}/{eid}/tracks/internal', timeout=30); t.raise_for_status()
+        rel = [r for r in t.json().get('releases', []) if r.get('status') == 'completed']
+        return rel[0] if rel else None
+    finally:
+        s.delete(f'{base}/{eid}', timeout=30)
+
+
+def alphaya_tasi(rel):
+    s = play_oturum()
+    base = f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PAKET}/edits'
+    e = s.post(base, json={}, timeout=30); e.raise_for_status(); eid = e.json()['id']
+    yeni = {'name': rel.get('name', ''), 'versionCodes': rel['versionCodes'], 'status': 'completed'}
+    if rel.get('releaseNotes'):
+        yeni['releaseNotes'] = rel['releaseNotes']
+    p = s.put(f'{base}/{eid}/tracks/alpha', json={'track': 'alpha', 'releases': [yeni]}, timeout=30)
+    if p.status_code != 200:
+        s.delete(f'{base}/{eid}', timeout=30)
+        return f'⚠️ Alpha güncellenemedi: HTTP {p.status_code} {p.text[:300]}'
+    c = s.post(f'{base}/{eid}:commit', timeout=60)
+    if c.status_code != 200:
+        return f'⚠️ Gönderilemedi: HTTP {c.status_code} {c.text[:300]}'
+    return f'🚀 {yeni["name"] or yeni["versionCodes"]} kapalı teste (Alpha) gönderildi. Google incelemesinden sonra test kullanıcılarına açılır.'
+
+
+# ---------------- komutlar ----------------
+def k_yardim(_):
+    yaz('🎮 Harfingo komutları\n\n'
+        '/durum – sunucu, içerik, ayarlar\n'
+        '/ozet – dünün özetini şimdi gönder\n'
+        '/bildir Başlık | Metin – tüm oyunculara bildirim\n'
+        '/duyuru Başlık | Metin | gün – ana sayfaya duyuru (varsayılan 3 gün)\n'
+        '/duyurukaldir – duyuruyu kaldır\n'
+        '/etkinlik 2 3 – 3 gün boyunca 2x altın\n'
+        '/etkinlikbitir – etkinliği bitir\n'
+        '/reklam kapat | ac – geçiş reklamları\n'
+        '/dogrulama kapat | ac – satın alma doğrulaması (acil durum)\n'
+        '/alpha – dahili test sürümünü kapalı teste gönder\n\n'
+        'Kalıcı her işlem önce onay ister.')
+
+
+def k_durum(_):
+    s = ['📟 Harfingo durumu']
+    kod, _ = calistir('curl', '-fsS', '-m', '5', 'http://127.0.0.1:8080/v1/manifest', zaman=10)
+    s.append('✅ İçerik servisi çalışıyor' if kod == 0 else '❌ İçerik servisi cevap vermiyor')
+    try:
+        import gunluk
+        bugun = datetime.now(TR).date()
+        s.append(f'🏙 Bugünün şehri: {gunluk.ILLER[str(gunluk.gunun_ili(bugun))]}')
+    except Exception:
+        pass
+    a = yayindaki_ayarlar()
+    d = a.get('duyuru', {})
+    s.append(f'📣 Duyuru: {d.get("baslik") or d.get("metin")[:40]} (bitiş {d.get("bitis") or "-"})' if d.get('metin') else '📣 Duyuru: yok')
+    e = a.get('etkinlik', {})
+    s.append(f'🎉 Etkinlik: {e.get("altin_carpani")}x altın, bitiş {e.get("bitis")}' if e.get('bitis') and e.get('altin_carpani', 1) > 1 else '🎉 Etkinlik: yok')
+    r = a.get('reklam', {})
+    s.append('📺 Geçiş reklamları: ' + ('KAPALI' if r.get('gecis_kapali') else 'açık'))
+    s.append('🔐 Satın alma doğrulaması: ' + ('açık' if a.get('satin_alma', {}).get('dogrulama', True) else 'KAPALI'))
+    try:
+        bugun = datetime.now(TR).date().isoformat()
+        n = sum(1 for l in open('/var/lib/harfingo/satislar.jsonl', encoding='utf-8')
+                if '"satis"' in l and bugun in l and '"test": true' not in l)
+        s.append(f'💰 Bugünkü satış: {n}')
+    except OSError:
+        s.append('💰 Bugünkü satış: 0')
+    yaz('\n'.join(s))
+
+
+def k_ozet(_):
+    kod, cikti = calistir('systemctl', 'start', 'harfingo-ozet', zaman=120)
+    if kod != 0:
+        yaz('⚠️ Özet gönderilemedi: ' + cikti[-300:])
+
+
+def parcala(arg, n):
+    p = [x.strip() for x in arg.split('|')]
+    return p + [''] * (n - len(p))
+
+
+def k_bildir(arg):
+    baslik, metin = parcala(arg, 2)[:2]
+    if not baslik or not metin:
+        return yaz('Kullanım: /bildir Başlık | Metin')
+    onay_iste(f'📲 Tüm oyunculara bildirim:\n\n{baslik}\n{metin}',
+              lambda: yaz('✅ Gönderildi.' if calistir('/usr/local/sbin/harfingo-bildir', baslik, metin)[0] == 0
+                          else '⚠️ Bildirim gönderilemedi.'))
+
+
+def k_duyuru(arg):
+    baslik, metin, gun = parcala(arg, 3)[:3]
+    if not metin:
+        return yaz('Kullanım: /duyuru Başlık | Metin | gün\nÖrnek: /duyuru Hafta sonu sürprizi | Bu hafta sonu 2x altın! | 2')
+    g = int(gun) if gun.isdigit() else 3
+    b = bitis(g)
+    onay_iste(f'📣 Ana sayfa duyurusu ({b} tarihine kadar):\n\n{baslik}\n{metin}',
+              lambda: yaz(ek_yaz({'duyuru': {'id': 'd' + str(int(time.time())), 'baslik': baslik, 'metin': metin,
+                                             'buton': '', 'link': '', 'bitis': b}})))
+
+
+def k_duyurukaldir(_):
+    onay_iste('📣 Duyuru kaldırılsın', lambda: yaz(ek_yaz({'duyuru': {'id': '', 'metin': ''}})))
+
+
+def k_etkinlik(arg):
+    p = arg.replace('x', ' ').split()
+    try:
+        carpan, gun = float(p[0]), int(p[1]) if len(p) > 1 else 3
+    except (ValueError, IndexError):
+        return yaz('Kullanım: /etkinlik 2 3   (3 gün boyunca 2x altın)')
+    if not 1 < carpan <= 5:
+        return yaz('Çarpan 1 ile 5 arasında olmalı.')
+    b = bitis(gun)
+    onay_iste(f'🎉 {carpan:g}x altın etkinliği, {b} gününün sonuna kadar.\nSeviye ve reklam ödülleri katlanır.',
+              lambda: yaz(ek_yaz({'etkinlik': {'altin_carpani': carpan, 'bitis': b}})))
+
+
+def k_etkinlikbitir(_):
+    onay_iste('🎉 Altın etkinliği bitirilsin', lambda: yaz(ek_yaz({'etkinlik': {'altin_carpani': 1, 'bitis': ''}})))
+
+
+def k_reklam(arg):
+    if arg not in ('kapat', 'ac', 'aç'):
+        return yaz('Kullanım: /reklam kapat   ya da   /reklam ac')
+    kapali = arg == 'kapat'
+    onay_iste('📺 Geçiş reklamları ' + ('KAPATILSIN' if kapali else 'AÇILSIN'),
+              lambda: yaz(ek_yaz({'reklam': {'gecis_kapali': kapali}})))
+
+
+def k_dogrulama(arg):
+    if arg not in ('kapat', 'ac', 'aç'):
+        return yaz('Kullanım: /dogrulama kapat   ya da   /dogrulama ac')
+    acik = arg != 'kapat'
+    uyari = '' if acik else '\n⚠️ Kapalıyken satın almalar Google\'a sorulmadan teslim edilir. Yalnızca doğrulamada sorun varsa kapat.'
+    onay_iste('🔐 Satın alma doğrulaması ' + ('AÇILSIN' if acik else 'KAPATILSIN') + uyari,
+              lambda: yaz(ek_yaz({'satin_alma': {'dogrulama': acik}})))
+
+
+def k_alpha(_):
+    try:
+        rel = dahili_surum()
+    except Exception as e:
+        return yaz(f'⚠️ Play\'e ulaşılamadı: {type(e).__name__}: {str(e)[:200]}')
+    if not rel:
+        return yaz('Dahili test kanalında sürüm yok.')
+    ad = rel.get('name') or ', '.join(rel.get('versionCodes', []))
+    onay_iste(f'🚀 Dahili testteki {ad} sürümü kapalı teste (Alpha) gönderilsin.\nTüm test kullanıcılarına (Google incelemesinden sonra) gider.',
+              lambda: yaz(alphaya_tasi(rel)))
+
+
+KOMUTLAR = {'start': k_yardim, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'ozet': k_ozet,
+            'bildir': k_bildir, 'duyuru': k_duyuru, 'duyurukaldir': k_duyurukaldir, 'etkinlik': k_etkinlik,
+            'etkinlikbitir': k_etkinlikbitir, 'reklam': k_reklam, 'dogrulama': k_dogrulama, 'alpha': k_alpha}
+
+
+def isle(u):
+    if 'callback_query' in u:
+        c = u['callback_query']
+        if str(c.get('message', {}).get('chat', {}).get('id')) != SAHIP:
+            return
+        tg('answerCallbackQuery', callback_query_id=c['id'])
+        tur, _, kimlik = c.get('data', '').partition(':')
+        is_ = bekleyen.pop(kimlik, None)
+        mid = c['message']['message_id']
+        if not is_ or time.time() - is_[0] > 900:
+            return tg('editMessageText', chat_id=SAHIP, message_id=mid, text='⌛ Bu onayın süresi doldu.')
+        tg('editMessageText', chat_id=SAHIP, message_id=mid,
+           text=is_[1] + ('\n\n⏳ Uygulanıyor…' if tur == 'ok' else '\n\n✖️ İptal edildi.'))
+        if tur == 'ok':
+            is_[2]()
+        return
+    m = u.get('message') or {}
+    if str(m.get('chat', {}).get('id')) != SAHIP:
+        return  # başkalarından gelen mesajlar yok sayılır
+    metin = (m.get('text') or '').strip()
+    if not metin.startswith('/'):
+        return
+    komut, _, arg = metin[1:].partition(' ')
+    komut = komut.split('@')[0].lower().replace('ı', 'i').replace('ş', 's').replace('ğ', 'g').replace('ü', 'u').replace('ö', 'o').replace('ç', 'c')
+    f = KOMUTLAR.get(komut)
+    (f or (lambda _: yaz('Bilinmeyen komut. /yardim yaz.')))(arg.strip())
+
+
+def main():
+    tg('setMyCommands', commands=[{'command': c, 'description': d} for c, d in [
+        ('durum', 'Sunucu ve ayar durumu'), ('ozet', 'Dünün özeti'), ('bildir', 'Oyunculara bildirim'),
+        ('duyuru', 'Ana sayfa duyurusu'), ('etkinlik', 'Altın etkinliği'), ('reklam', 'Geçiş reklamları'),
+        ('alpha', 'Sürümü kapalı teste gönder'), ('yardim', 'Komut listesi')]])
+    ofs = None
+    while True:
+        try:
+            r = requests.get(f'{API}/getUpdates', params={'timeout': 50, **({'offset': ofs} if ofs else {})}, timeout=70).json()
+            for u in r.get('result', []):
+                ofs = u['update_id'] + 1
+                try:
+                    isle(u)
+                except Exception:
+                    traceback.print_exc()
+                    yaz('⚠️ Komut çalışırken hata oluştu; ayrıntı sunucu kaydında.')
+        except Exception:
+            traceback.print_exc()
+            time.sleep(10)
+
+
+if __name__ == '__main__':
+    main()

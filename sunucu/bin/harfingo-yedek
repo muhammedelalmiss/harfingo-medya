@@ -9,7 +9,21 @@ from play import telegram
 if not firebase.hazir():
     sys.exit(0)
 try:
-    print(firebase.yedekle(Path('/var/backups/harfingo')))
+    ozet = firebase.yedekle(Path('/var/backups/harfingo'))
+    print(ozet)
+    # Sunucu dışı kopya: yedeği Telegram sohbetine belge olarak gönder (yalnızca sen görürsün)
+    import requests
+    tok = chat = None
+    for satir in open('/etc/harfingo/telegram.env', encoding='utf-8'):
+        k, _, v = satir.strip().partition('=')
+        if k == 'TELEGRAM_TOKEN': tok = v
+        if k == 'TELEGRAM_CHAT': chat = v
+    dosya = sorted(Path('/var/backups/harfingo').glob('firestore-*.json.gz'))[-1]
+    if tok and chat:
+        with open(dosya, 'rb') as f:
+            requests.post(f'https://api.telegram.org/bot{tok}/sendDocument', timeout=60,
+                          data={'chat_id': chat, 'caption': f'🗄 Gece yedeği · {ozet}', 'disable_notification': 'true'},
+                          files={'document': (dosya.name, f, 'application/gzip')}).raise_for_status()
 except Exception as e:
     telegram(f'⚠️ Gece Firestore yedeği alınamadı: {type(e).__name__}: {e}'[:500])
     sys.exit(1)
