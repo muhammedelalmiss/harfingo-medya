@@ -1,0 +1,34 @@
+{
+  "_aciklama": "Uygulama ayarları. Değiştirip GitHub'a gönderince 5 dk içinde yayına çıkar; uygulama açılışta okur. Boş metin/0 = kapalı. Tarihler YYYY-AA-GG (o gün dahil).",
+  "duyuru": {
+    "id": "",
+    "baslik": "",
+    "metin": "",
+    "buton": "",
+    "link": "",
+    "bitis": ""
+  },
+  "etkinlik": {
+    "altin_carpani": 1,
+    "bitis": ""
+  },
+  "reklam": {
+    "gecis_kapali": false,
+    "gecis_ilk_seviye": 10,
+    "gecis_seviye_arasi": 2,
+    "gecis_saniye": 150,
+    "odullu_gunluk": 10
+  },
+  "satin_alma": {
+    "dogrulama": true
+  },
+  "guncelleme": {
+    "en_dusuk_kod": 0,
+    "onerilen_kod": 0,
+    "mesaj": ""
+  },
+  "degerlendirme": {
+    "acik": true,
+    "seviye": 15
+  }
+}

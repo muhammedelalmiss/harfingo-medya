@@ -47,6 +47,15 @@ def levels(request: Request):
     return Response(c['raw'], media_type='application/json',
                     headers={'ETag': c['etag'], 'Cache-Control': 'public, max-age=300'})
 
+@app.get('/v1/ayarlar')
+def ayarlar():
+    try:
+        raw = load('ayarlar.json')['raw']
+    except (OSError, ValueError):
+        raw = b'{}'
+    return Response(raw, media_type='application/json', headers={'Cache-Control': 'no-cache'})
+
+
 @app.get('/admin/', response_class=HTMLResponse)
 def admin():
     lv = load('levels.json')['doc']

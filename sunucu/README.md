@@ -27,3 +27,8 @@ Sırlar (şifre, anahtar) bu depoda **tutulmaz**; sunucuda `/etc/systemd/system/
 ## Firebase (salt okunur)
 - Servis hesabı `harfingo-sunucu` (Cloud Datastore Viewer + Firebase Authentication Viewer). Anahtar: `sudo harfingo-anahtar-kur` ile `/etc/harfingo/gcp.json` (yalnızca root).
 - Günlük özete oyuncu sayıları, haftalık lig ve aylık sezon ilk 10'u eklenir; `harfingo-yedek` her gece 03:40 (TR) sıralamaları `/var/backups/harfingo/` altına yedekler (30 gün).
+
+## Uygulama ayarları ve bildirimler (1.2.0+)
+- `icerik/ayarlar.json` → `/v1/ayarlar`: duyuru kartı, altın etkinliği (çarpan + bitiş), reklam sıklığı, günlük ödüllü reklam hakkı, satın alma doğrulamasını acil kapatma, güncelleme uyarısı (en düşük / önerilen sürüm kodu), değerlendirme isteği. `tools/ayar_dogrula.py` ile denetlenir.
+- `levels.json` içine isteğe bağlı `wordle` (4-8 harf) ve `duello` (5-6 harf) kelime listeleri eklenebilir (en az 200, hepsi sözlükte).
+- `sudo harfingo-bildir "Başlık" "Metin"`: tüm oyunculara bildirim (FCM "herkes" konusu).

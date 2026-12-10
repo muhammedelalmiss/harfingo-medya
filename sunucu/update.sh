@@ -86,6 +86,16 @@ if ! cmp -s "$YENI" "$YAYIN/levels.json"; then
 fi
 rm -f "$YENI"
 
+# Uygulama ayarları (duyuru, etkinlik, reklam sıklığı...): denetlenip yayına alınır.
+if ! cmp -s sunucu/icerik/ayarlar.json "$YAYIN/ayarlar.json"; then
+  if SONUC=$(/usr/bin/python3 -I sunucu/tools/ayar_dogrula.py sunucu/icerik/ayarlar.json); then
+    install -o root -g root -m 644 sunucu/icerik/ayarlar.json "$YAYIN/.ayarlar.tmp" && mv -f "$YAYIN/.ayarlar.tmp" "$YAYIN/ayarlar.json"
+    log "ayarlar yayında"
+  else
+    log "$SONUC"; log "yeni ayarlar YAYINA ALINMADI"; ICERIK_HATA=1
+  fi
+fi
+
 # --- systemd birimleri -------------------------------------------------------
 UNITS=0; API_UNIT=0
 cp -p /etc/systemd/system/harfingo-api.service /etc/systemd/system/.harfingo-api.service.onceki 2>/dev/null || true

@@ -62,6 +62,13 @@ def check(doc):
     words = {str(w) for w in doc['dictionary']}
     if len(words) < 500:
         raise ValueError(f'sözlük çok küçük ({len(words)})')
+    for k, lo, hi in (('wordle', 4, 8), ('duello', 5, 6)):
+        if k in doc:
+            havuz = doc[k]
+            assert isinstance(havuz, list) and len(havuz) >= 200, f'{k}: en az 200 kelimelik liste olmalı'
+            disari = [w for w in havuz if not (isinstance(w, str) and lo <= len(w) <= hi and w in words)]
+            if disari:
+                raise ValueError(f'{k}: sözlükte olmayan ya da {lo}-{hi} harf dışı kelimeler: {disari[:5]}')
     return n, len(doc['dailyData']), len(words)
 
 if __name__ == '__main__':
