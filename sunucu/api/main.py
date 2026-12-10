@@ -65,6 +65,31 @@ def instagram_onay():
     return Response(raw, media_type='application/json', headers={'Cache-Control': 'no-cache'})
 
 
+TEST_SAYFASI = """<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Harfingo – Test oyuncusu ol</title>
+<style>body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0a1f44;color:#fff}
+main{max-width:520px;margin:0 auto;padding:28px 20px 40px}h1{font-size:28px;margin:8px 0 4px;color:#f2b632}
+p{line-height:1.5;color:#d8e1f2}.adim{background:#13305f;border-radius:18px;padding:18px;margin:16px 0}
+.no{display:inline-block;width:30px;height:30px;border-radius:50%;background:#f2b632;color:#3a2200;font-weight:900;text-align:center;line-height:30px;margin-right:8px}
+a.btn{display:block;margin-top:12px;background:#f2b632;color:#3a2200;text-decoration:none;font-weight:800;text-align:center;padding:14px;border-radius:14px;font-size:17px}
+small{color:#9fb0cf}</style></head><body><main>
+<h1>🧩 Harfingo test oyuncusu ol</h1>
+<p>Türkiye'nin 81 ilini kelimelerle gezdiren Harfingo'yu herkesten önce oyna. Android telefon ve Google hesabı yeterli; üç adım, bir dakika.</p>
+<div class="adim"><span class="no">1</span><b>Test grubuna katıl</b><p>Açılan sayfada telefondaki Google hesabınla <b>“Gruba katıl”</b>a bas. Grup üyeleri birbirini göremez, sana e-posta gelmez.</p>
+<a class="btn" href="https://groups.google.com/g/harfingo-test" target="_blank" rel="noopener">Gruba katıl</a></div>
+<div class="adim"><span class="no">2</span><b>Test kullanıcısı ol</b><p>Gruba katıldıktan birkaç dakika sonra bu sayfada <b>“Test kullanıcısı ol”</b>a bas.</p>
+<a class="btn" href="https://play.google.com/apps/testing/com.harfingo.harfingo" target="_blank" rel="noopener">Test kullanıcısı ol</a></div>
+<div class="adim"><span class="no">3</span><b>Oyunu indir</b><p>Google Play'den Harfingo'yu indir ve oyna. Görüşlerini Instagram'da <b>@harfingo</b>'ya yazabilirsin.</p>
+<a class="btn" href="https://play.google.com/store/apps/details?id=com.harfingo.harfingo" target="_blank" rel="noopener">Google Play'de aç</a></div>
+<small>“Uygulama bulunamadı” görürsen 1. adımdaki hesabın Play Store'daki hesapla aynı olduğundan emin ol ve birkaç dakika sonra tekrar dene.</small>
+</main></body></html>"""
+
+
+@app.get('/test', response_class=HTMLResponse)
+def test_sayfasi():
+    return HTMLResponse(TEST_SAYFASI, headers={'Cache-Control': 'public, max-age=300'})
+
+
 @app.get('/admin/', response_class=HTMLResponse)
 def admin():
     lv = load('levels.json')['doc']
