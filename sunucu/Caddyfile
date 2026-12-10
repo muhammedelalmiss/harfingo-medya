@@ -2,6 +2,20 @@
 {$HARFINGO_DOMAIN} {
 	encode zstd gzip
 	header -Server
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Strict-Transport-Security "max-age=31536000"
+	}
+
+	# Erişim kaydı: kullanım istatistiği ve fail2ban için. Şifre başlıkları Caddy tarafından gizlenir.
+	log {
+		output file /var/log/caddy/harfingo.log {
+			roll_size 20MiB
+			roll_keep 10
+		}
+		format json
+	}
 
 	@admin path /admin /admin/*
 	handle @admin {
