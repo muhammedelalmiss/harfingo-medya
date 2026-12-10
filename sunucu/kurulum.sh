@@ -54,33 +54,9 @@ mkdir -p /opt/harfingo
 python3 -m venv /opt/harfingo/venv
 /opt/harfingo/venv/bin/pip install --quiet --upgrade pip
 /opt/harfingo/venv/bin/pip install --quiet -r /opt/harfingo/repo/sunucu/api/requirements.txt
-chown -R harfingo:harfingo /opt/harfingo
 git config --system --add safe.directory /opt/harfingo/repo
 
 say "Servisler"
-cat > /etc/systemd/system/harfingo-api.service <<UNIT
-[Unit]
-Description=Harfingo icerik servisi
-After=network.target
-[Service]
-User=harfingo
-WorkingDirectory=/opt/harfingo/repo/sunucu/api
-Environment=HARFINGO_ICERIK=/opt/harfingo/repo/sunucu/icerik
-ExecStart=/opt/harfingo/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8080 --workers 2 --proxy-headers
-Restart=always
-NoNewPrivileges=true
-ProtectSystem=full
-PrivateTmp=true
-[Install]
-WantedBy=multi-user.target
-UNIT
-cat > /etc/systemd/system/harfingo-update.service <<UNIT
-[Unit]
-Description=Harfingo GitHub guncellemesi
-[Service]
-Type=oneshot
-ExecStart=/bin/bash /opt/harfingo/repo/sunucu/update.sh
-UNIT
 cat > /etc/systemd/system/harfingo-update.timer <<UNIT
 [Unit]
 Description=Harfingo guncellemesini 5 dakikada bir calistir
@@ -100,11 +76,12 @@ Environment=HARFINGO_ADMIN_USER=admin
 Environment=HARFINGO_ADMIN_HASH=$HASH
 UNIT
 chmod 600 /etc/systemd/system/caddy.service.d/harfingo.conf
-cp /opt/harfingo/repo/sunucu/Caddyfile /etc/caddy/Caddyfile
-
 systemctl daemon-reload
-systemctl enable --now harfingo-api harfingo-update.timer
+# İçerik servisi, güncelleme servisi, Caddy, fail2ban ve otomatik yeniden başlatma ayarlarını
+# update.sh kurar (sonradan da her 5 dakikada bir aynı ayarları korur).
+bash /opt/harfingo/repo/sunucu/update.sh --force
 systemctl restart caddy
+systemctl enable --now harfingo-api harfingo-update.timer
 
 say "Kontrol"
 sleep 3

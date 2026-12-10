@@ -6,3 +6,9 @@
 - `icerik/levels.json` — uygulamanın bölümleri ve kelimeleri. `tools/dart2json.py` ile `levels_data.dart`'tan üretilir.
 
 Sırlar (şifre, anahtar) bu depoda **tutulmaz**; sunucuda `/etc/systemd/system/caddy.service.d/harfingo.conf` içindedir.
+
+## Güvenlik ve işleyiş
+- `update.sh` root olarak `/usr/local/sbin/harfingo-update` konumundan çalışır; depo ve Python ortamı root'a aittir. İçerik servisi ayrı ve yetkisiz `harfingo` kullanıcısıyla çalışır.
+- Yeni `levels.json` önce `tools/dogrula.py` ile (uygulamadaki kurallarla) denetlenir; geçerliyse `/opt/harfingo/yayin/` klasörüne alınır. Geçersizse yayındaki içerik korunur ve hata `journalctl -u harfingo-update` kaydına düşer. İçerik değişip `version` aynı kalırsa da reddedilir.
+- Caddy erişim kaydı: `/var/log/caddy/harfingo.log` (JSON). fail2ban, yönetim paneline 10 dakikada 8 yanlış şifre deneyen adresi 1 saat engeller.
+- Güvenlik güncellemeleri kendiliğinden kurulur; gerekirse sunucu 04:00'te (TR) yeniden başlar.

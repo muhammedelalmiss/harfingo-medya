@@ -1,23 +1,169 @@
 #!/usr/bin/env bash
-# GitHub'daki değişiklikleri çeker; bir şey değiştiyse servisi yeniler. (systemd zamanlayıcısı 5 dk'da bir çalıştırır)
+# Harfingo sunucu güncellemesi — systemd zamanlayıcısı 5 dakikada bir root olarak çalıştırır.
+#  1) GitHub'daki değişiklikleri çeker.
+#  2) Sunucu ayarlarını bu depodaki hale getirir (her adım yalnızca bir şey değiştiyse iş yapar).
+#  3) Yeni içeriği doğrular; geçerliyse yayına alır, değilse yayındakini korur.
+# Elle: sudo harfingo-update [--force]
 set -euo pipefail
+export HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 REPO=/opt/harfingo/repo
-export HOME=/root
+YAYIN=/opt/harfingo/yayin
+VENV=/opt/harfingo/venv
+FORCE=${1:-}
+log() { echo "$(date -Is) $*"; }
+
+# Dosyayı istenen içerikle yazar; içerik zaten aynıysa dokunmaz. Değiştiyse 0, aynıysa 1 döner.
+yaz() { # yaz HEDEF MOD  (içerik stdin'den)
+  local tmp; tmp=$(mktemp)
+  cat > "$tmp"
+  if [ -f "$1" ] && cmp -s "$tmp" "$1"; then rm -f "$tmp"; return 1; fi
+  install -o root -g root -m "$2" "$tmp" "$1"; rm -f "$tmp"; return 0
+}
+
 git config --system --get-all safe.directory 2>/dev/null | grep -qx "$REPO" || git config --system --add safe.directory "$REPO"
 cd "$REPO"
+
+# --- 1) GitHub ---------------------------------------------------------------
+CHANGED=""
 git fetch --quiet origin main
-if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] && [ "${1:-}" != "--force" ]; then exit 0; fi
 OLD=$(git rev-parse HEAD)
-git reset --quiet --hard origin/main
-CHANGED=$(git diff --name-only "$OLD" HEAD -- sunucu/ || true)
-echo "$(date -Is) güncellendi: $OLD -> $(git rev-parse --short HEAD)"
-if echo "$CHANGED" | grep -q '^sunucu/api/requirements.txt' || [ "${1:-}" = "--force" ]; then
-  /opt/harfingo/venv/bin/pip install --quiet -r sunucu/api/requirements.txt
+if [ "$OLD" != "$(git rev-parse origin/main)" ]; then
+  git reset --quiet --hard origin/main
+  CHANGED=$(git diff --name-only "$OLD" HEAD -- sunucu/ || true)
+  log "güncellendi: ${OLD:0:7} -> $(git rev-parse --short HEAD)"
 fi
-if echo "$CHANGED" | grep -q '^sunucu/api/' || [ "${1:-}" = "--force" ]; then
+
+# --- 2) Sunucu ayarları -----------------------------------------------------
+# Kod ve Python ortamı yalnızca root'a ait olsun: içerik servisi (harfingo kullanıcısı)
+# root'un çalıştırdığı hiçbir dosyayı değiştiremesin.
+if [ "$(stat -c %U "$REPO")" != root ] || [ "$(stat -c %U "$VENV")" != root ] || [ "$(stat -c %U /opt/harfingo)" != root ]; then
+  chown root:root /opt/harfingo
+  chown -R root:root "$REPO" "$VENV"
+  chmod -R go-w "$REPO" "$VENV"
+  log "dosya sahipliği root yapıldı"
+fi
+
+# Bu betiğin kendisi root'a ait bir yerden çalışsın.
+SELF_CHANGED=0
+if ! cmp -s sunucu/update.sh /usr/local/sbin/harfingo-update; then
+  install -o root -g root -m 755 sunucu/update.sh /usr/local/sbin/harfingo-update; SELF_CHANGED=1
+fi
+
+# Python paketleri
+if ! cmp -s sunucu/api/requirements.txt "$VENV/.requirements" || [ "$FORCE" = --force ]; then
+  "$VENV/bin/pip" install --quiet -r sunucu/api/requirements.txt
+  cp sunucu/api/requirements.txt "$VENV/.requirements"
+  CHANGED="$CHANGED"$'\nsunucu/api/requirements.txt'
+fi
+
+# --- 3) İçerik: doğrula, sonra yayına al ------------------------------------
+install -d -o root -g root -m 755 "$YAYIN"
+YENI=sunucu/icerik/levels.json
+if ! cmp -s "$YENI" "$YAYIN/levels.json"; then
+  if SONUC=$(/usr/bin/python3 -I sunucu/tools/dogrula.py "$YENI" "$YAYIN/levels.json"); then
+    install -o root -g root -m 644 "$YENI" "$YAYIN/.levels.json.tmp"
+    mv -f "$YAYIN/.levels.json.tmp" "$YAYIN/levels.json"
+    log "içerik yayında — $SONUC"
+  else
+    log "$SONUC"
+    log "yeni içerik YAYINA ALINMADI; yayındaki içerik korunuyor"
+    ICERIK_HATA=1
+  fi
+fi
+
+# --- systemd birimleri -------------------------------------------------------
+UNITS=0; API_UNIT=0
+cp -p /etc/systemd/system/harfingo-api.service /etc/systemd/system/.harfingo-api.service.onceki 2>/dev/null || true
+if [ -f "$YAYIN/levels.json" ]; then
+yaz /etc/systemd/system/harfingo-api.service 644 <<'UNIT' && UNITS=1 && API_UNIT=1 || true
+[Unit]
+Description=Harfingo icerik servisi
+After=network.target
+[Service]
+User=harfingo
+WorkingDirectory=/opt/harfingo/repo/sunucu/api
+Environment=HARFINGO_ICERIK=/opt/harfingo/yayin
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/harfingo/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8080 --workers 2 --proxy-headers
+Restart=always
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+[Install]
+WantedBy=multi-user.target
+UNIT
+fi
+yaz /etc/systemd/system/harfingo-update.service 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo GitHub guncellemesi
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+TimeoutStartSec=15min
+ExecStart=/usr/local/sbin/harfingo-update
+UNIT
+if [ "$UNITS" = 1 ]; then systemctl daemon-reload; log "systemd birimleri güncellendi"; fi
+
+saglikli() { for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS -m 3 http://127.0.0.1:8080/v1/manifest >/dev/null 2>&1 && return 0; sleep 1; done; return 1; }
+if [ "$API_UNIT" = 1 ] || echo "$CHANGED" | grep -q '^sunucu/api/' || [ "$FORCE" = --force ]; then
   systemctl restart harfingo-api
+  if saglikli; then
+    log "içerik servisi yeniden başlatıldı"
+  elif [ "$API_UNIT" = 1 ] && [ -f /etc/systemd/system/.harfingo-api.service.onceki ]; then
+    cp -p /etc/systemd/system/.harfingo-api.service.onceki /etc/systemd/system/harfingo-api.service
+    systemctl daemon-reload; systemctl restart harfingo-api
+    log "UYARI: yeni servis ayarıyla içerik servisi açılmadı, önceki ayara dönüldü"
+    API_HATA=1
+  else
+    log "UYARI: içerik servisi yeniden başlatıldı ama cevap vermiyor"
+    API_HATA=1
+  fi
 fi
-if echo "$CHANGED" | grep -q '^sunucu/Caddyfile' || [ "${1:-}" = "--force" ]; then
-  cp sunucu/Caddyfile /etc/caddy/Caddyfile && systemctl reload caddy
+
+# --- Caddy: erişim kaydı ve yapılandırma ------------------------------------
+install -d -o caddy -g caddy -m 755 /var/log/caddy
+[ -f /var/log/caddy/harfingo.log ] || install -o caddy -g caddy -m 640 /dev/null /var/log/caddy/harfingo.log
+if ! cmp -s sunucu/Caddyfile /etc/caddy/Caddyfile || [ "$FORCE" = --force ]; then
+  cp -p /etc/caddy/Caddyfile /etc/caddy/Caddyfile.onceki 2>/dev/null || true
+  cp sunucu/Caddyfile /etc/caddy/Caddyfile
+  if systemctl reload caddy; then
+    log "Caddy yapılandırması güncellendi"
+  else
+    cp -p /etc/caddy/Caddyfile.onceki /etc/caddy/Caddyfile && systemctl reload caddy || true
+    log "UYARI: yeni Caddyfile yüklenemedi, önceki yapılandırmaya dönüldü"
+    CADDY_HATA=1
+  fi
 fi
-# icerik/ değişiklikleri için yeniden başlatma gerekmez: servis dosyayı değişince kendisi yeniden okur.
+
+# --- fail2ban: yönetim paneline şifre denemelerini engelle --------------------
+F2B_IZ=$(cat sunucu/fail2ban/*.conf | sha256sum | cut -c1-16)
+if [ "$(cat /var/lib/harfingo-f2b 2>/dev/null)" != "$F2B_IZ" ]; then
+  install -m 644 sunucu/fail2ban/harfingo-admin-filter.conf /etc/fail2ban/filter.d/harfingo-admin.conf
+  install -m 644 sunucu/fail2ban/harfingo-admin-jail.conf /etc/fail2ban/jail.d/harfingo-admin.conf
+  if fail2ban-client -t >/dev/null 2>&1 && systemctl reload fail2ban && sleep 2 && fail2ban-client status harfingo-admin >/dev/null 2>&1; then
+    log "fail2ban yönetim paneli koruması etkin"
+  else
+    rm -f /etc/fail2ban/jail.d/harfingo-admin.conf
+    systemctl reload fail2ban || systemctl restart fail2ban || true
+    log "UYARI: fail2ban yönetim kuralı yüklenemedi, kaldırıldı (SSH koruması etkilenmedi)"
+  fi
+  echo "$F2B_IZ" > /var/lib/harfingo-f2b
+fi
+
+# --- Otomatik güvenlik güncellemeleri: gerekirse gece yeniden başlat ----------
+# Sunucu saati UTC: 01:00 UTC = 04:00 Türkiye.
+yaz /etc/apt/apt.conf.d/52harfingo-yeniden-baslatma 644 <<'APT' && log "otomatik yeniden başlatma ayarlandı (04:00 TR)" || true
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
+Unattended-Upgrade::Automatic-Reboot-Time "01:00";
+APT
+
+[ "$SELF_CHANGED" = 1 ] && log "güncelleme betiği yenilendi"
+if [ -n "${ICERIK_HATA:-}${CADDY_HATA:-}${API_HATA:-}" ]; then exit 1; fi
+exit 0
