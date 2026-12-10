@@ -139,23 +139,31 @@ def hardstory(c):
     text_center(d, W / 2, 1765, c.get('note', 'Cevap yarın sabah 09:00’da'), 32, MUTED, bold=False)
     return im
 
+def test_bar(d, y):
+    """Test oyuncusu çağrısı şeridi (story'lerde bağlantı çıkartmasıyla birlikte kullanılır)."""
+    d.rounded_rectangle([90, y, 990, y + 150], 40, fill=TQ)
+    text_center(d, W / 2, y + 16, 'Harfingo\'yu ilk sen oyna!', 46, (255, 255, 255))
+    text_center(d, W / 2, y + 82, 'Test oyuncusu ol: 49-12-226-254.sslip.io/test', 32, (230, 255, 250), bold=False)
+
 def answer(c):
     im = base(1920); d = ImageDraw.Draw(im, 'RGBA')
     items = c['items']; one = len(items) == 1
     badge(d, W / 2, 140, 'DÜNÜN CEVABI' if one else 'DÜNÜN CEVAPLARI', size=36, h=70)
-    y = 260
+    y = 250
     for it in items:
-        ch = 470 if one else 330
+        ch = 470 if one else 280
         shadowed(im, city(it['plate'], 940, ch), 70, y, 34); d = ImageDraw.Draw(im, 'RGBA')
         y += ch + 40
         if it.get('label'): text_center(d, W / 2, y - 6, it['label'], 32, MUTED); y += 46
         bh = tiles(d, W / 2, y, it['word'], hmax=110 if one else 92, reveal=True); y += bh + 26
-        for l in wrap(d, it['fact'], 36, 900):
-            text_center(d, W / 2, y, l, 36, (255, 255, 255), bold=False); y += 50
-        y += 46
+        for l in wrap(d, it['fact'], 34, 920):
+            text_center(d, W / 2, y, l, 34, (255, 255, 255), bold=False); y += 46
+        y += 34
     nx = c.get('next', 'Yeni soru bu akşam 21:00’de'); ns = fit(d, nx, 44, 680)
-    d.rounded_rectangle([150, 1640, 930, 1750], 55, fill=GOLD)
-    text_center(d, W / 2, 1695 - ns * 0.68, nx, ns, INK)
+    yb = 1530 if c.get('test', True) else 1640
+    d.rounded_rectangle([150, yb, 930, yb + 110], 55, fill=GOLD)
+    text_center(d, W / 2, yb + 55 - ns * 0.68, nx, ns, INK)
+    if c.get('test', True): test_bar(d, 1675)
     return im
 
 def info(c):

@@ -32,3 +32,4 @@ Kapak gönderileri ve bilgi story'leri kaldırıldı. Günlük düzen: 09:00 ans
 - 13 Ara: Şehri bil GAZİANTEP · story sorusu Eskişehir LÜLETAŞI (sabah: İNCİ KEFALİ + PARŞÖMEN)
 - 14 Ara: Şehri bil AMASYA · story sorusu Antalya YANARTAŞ (sabah: SCHLIEMANN + LÜLETAŞI)
 → 15 Ara sabah story'si: SEVERUS (Adıyaman, Cendere Köprüsü) + YANARTAŞ (Antalya, Çıralı)
+- Test oyuncusu çağrısı: her sabah cevap story'sinde turkuaz şerit (v2 answer, test:true varsayılan) + tüm story'lerde /test bağlantı çıkartması.
