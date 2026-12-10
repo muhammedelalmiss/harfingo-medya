@@ -224,6 +224,45 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 UNIT
+yaz /etc/systemd/system/harfingo-oto@.service 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo oyuncu otomasyonu (%i)
+[Service]
+Type=oneshot
+TimeoutStartSec=20min
+EnvironmentFile=-/etc/harfingo/telegram.env
+ExecStart=/usr/local/sbin/harfingo-oto %i
+UNIT
+yaz /etc/systemd/system/harfingo-oto-haftasonu.timer 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo hafta sonu 2x altin (cuma 18:00 TR)
+[Timer]
+OnCalendar=Fri *-*-* 15:00:00 UTC
+Persistent=true
+Unit=harfingo-oto@haftasonu.service
+[Install]
+WantedBy=timers.target
+UNIT
+yaz /etc/systemd/system/harfingo-oto-lig.timer 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo haftalik lig duyurusu (pazartesi 09:30 TR)
+[Timer]
+OnCalendar=Mon *-*-* 06:30:00 UTC
+Persistent=true
+Unit=harfingo-oto@lig.service
+[Install]
+WantedBy=timers.target
+UNIT
+yaz /etc/systemd/system/harfingo-oto-ozelgun.timer 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo ozel gun etkinlikleri (08:00 TR)
+[Timer]
+OnCalendar=*-*-* 05:00:00 UTC
+Persistent=true
+Unit=harfingo-oto@ozelgun.service
+[Install]
+WantedBy=timers.target
+UNIT
 yaz /etc/systemd/system/harfingo-bot.service 644 <<'UNIT' && UNITS=1 && BOT_UNIT=1 || true
 [Unit]
 Description=Harfingo Telegram kontrol paneli
@@ -252,7 +291,7 @@ if ! systemctl is-enabled --quiet harfingo-gunluk.timer 2>/dev/null; then
   systemctl start --no-block harfingo-gunluk.service   # ilk üretimi hemen yap
   log "günlük bulmaca üreticisi etkinleştirildi"
 fi
-for t in harfingo-izle.timer harfingo-ozet.timer harfingo-yedek.timer; do
+for t in harfingo-izle.timer harfingo-ozet.timer harfingo-yedek.timer harfingo-oto-haftasonu.timer harfingo-oto-lig.timer harfingo-oto-ozelgun.timer; do
   systemctl is-enabled --quiet "$t" 2>/dev/null || { systemctl enable --now "$t" >/dev/null 2>&1 && log "$t etkinleştirildi"; }
 done
 

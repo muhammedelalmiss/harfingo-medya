@@ -1,0 +1,150 @@
+#!/opt/harfingo/venv/bin/python
+"""Harfingo oyuncu otomasyonları (systemd zamanlayıcılarıyla çalışır, root).
+
+Kullanım: harfingo-oto haftasonu | lig | ozelgun   [--zorla]
+
+(Günlük "Günün Şehri" hatırlatmasını oyun kendisi yerel bildirimle 19:00'da atıyor; sunucu tekrarlamaz.)
+  haftasonu : cuma 18:00 TR — pazar gecesine kadar 2x altın etkinliği + bildirim
+  lig       : pazartesi 09:30 TR — geçen haftanın lig birincisi duyurusu + bildirim
+  ozelgun   : her sabah 08:00 TR — resmi bayramlarda altın etkinliği + bildirim
+
+Her biri Telegram'dan /otomasyon ile açılıp kapatılabilir (/var/lib/harfingo-icerik/otomasyon.json).
+Aynı iş aynı gün iki kez çalışmaz (/var/lib/harfingo/oto.json). Elle açılmış daha güçlü bir
+etkinliğin üstüne yazılmaz.
+"""
+import json, os, subprocess, sys, time
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
+sys.path.insert(0, '/opt/harfingo/repo/sunucu/tools')
+from play import telegram  # noqa: E402
+
+TR = timezone(timedelta(hours=3))
+EK = Path('/var/lib/harfingo-icerik/ayarlar_ek.json')
+AYAR = Path('/opt/harfingo/yayin/ayarlar.json')
+ACIK = Path('/var/lib/harfingo-icerik/otomasyon.json')
+KAYIT = Path('/var/lib/harfingo/oto.json')
+VARSAYILAN = {'haftasonu': True, 'lig': True, 'ozelgun': True}
+
+# Sabit tarihli resmi günler: (ay, gün) -> (ad, çarpan, kaç gün, başlık, metin)
+OZEL = {
+    (12, 31): ('Yılbaşı', 3, 2, 'Yeni yıl 3x altınla başlıyor! 🎆', 'Yılbaşı boyunca tüm altın ödülleri 3 katı. Mutlu yıllar!'),
+    (4, 23): ('23 Nisan', 2, 1, '23 Nisan kutlu olsun! 🎈', 'Bugüne özel tüm altın ödülleri 2 katı. Haydi oyna!'),
+    (5, 19): ('19 Mayıs', 2, 1, '19 Mayıs kutlu olsun! 🇹🇷', 'Bugüne özel tüm altın ödülleri 2 katı.'),
+    (8, 30): ('30 Ağustos', 2, 1, '30 Ağustos Zafer Bayramı kutlu olsun! 🇹🇷', 'Bugüne özel tüm altın ödülleri 2 katı.'),
+    (10, 29): ('29 Ekim', 3, 1, 'Cumhuriyet Bayramı kutlu olsun! 🇹🇷', 'Bugüne özel tüm altın ödülleri 3 katı. Nice yıllara!'),
+}
+
+def oku(p, v):
+    try:
+        return json.loads(p.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return v
+
+
+def yaz_json(p, d):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    t = p.with_suffix('.tmp'); t.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding='utf-8'); t.replace(p)
+
+
+def bildir(baslik, metin):
+    r = subprocess.run(['/usr/local/sbin/harfingo-bildir', baslik, metin], capture_output=True, text=True, timeout=120,
+                       env={**os.environ, 'HARFINGO_SESSIZ': '1'})
+    return r.returncode == 0
+
+
+def ek_yaz(degisim):
+    d = oku(EK, {})
+    for bolum, alanlar in degisim.items():
+        d.setdefault(bolum, {}).update(alanlar)
+    yaz_json(EK, d)
+    return subprocess.run(['systemctl', 'start', 'harfingo-update.service'], timeout=900).returncode == 0
+
+
+def etkin_carpan(bugun):
+    e = oku(AYAR, {}).get('etkinlik', {}) or {}
+    try:
+        if e.get('bitis') and date.fromisoformat(e['bitis']) >= bugun:
+            return float(e.get('altin_carpani', 1))
+    except ValueError:
+        pass
+    return 1.0
+
+
+def etkinlik_ac(bugun, carpan, gun):
+    if etkin_carpan(bugun) >= carpan:
+        return None  # zaten eşit/daha güçlü bir etkinlik var
+    b = (bugun + timedelta(days=gun - 1)).isoformat()
+    return b if ek_yaz({'etkinlik': {'altin_carpani': float(carpan), 'bitis': b}}) else False
+
+
+def haftasonu(bugun):
+    if bugun.weekday() != 4:
+        return None
+    b = etkinlik_ac(bugun, 2, 3)
+    if b is None:
+        return 'ℹ️ Hafta sonu etkinliği atlandı (daha güçlü bir etkinlik zaten açık)'
+    if b is False:
+        return '⚠️ Hafta sonu etkinliği açılamadı'
+    bildir('Hafta sonu 2x altın başladı! 🎉', 'Pazar gecesine kadar tüm altın ödülleri 2 katı. Kaçırma!')
+    return f'🎉 Hafta sonu 2x altın etkinliği açıldı ({b} sonuna kadar) ve oyunculara bildirildi'
+
+
+def lig(bugun):
+    if bugun.weekday() != 0:
+        return None
+    import firebase
+    if not firebase.hazir():
+        return None
+    dun = bugun - timedelta(days=1)
+    ilk = firebase.ilk('weeks/' + firebase.hafta_anahtari(dun), 'scores', 'score', 3)
+    if not ilk:
+        return 'ℹ️ Geçen hafta ligde kimse yok; duyuru atlandı'
+    ad = ''.join(ch for ch in str(ilk[0].get('name', '') or 'Bir oyuncu') if ch.isprintable())[:20].strip() or 'Bir oyuncu'
+    puan = ilk[0].get('score', 0)
+    baslik = 'Haftanın ligi bitti! 🏆'
+    metin = f'Birinci {ad} ({puan} puan). Yeni hafta başladı, zirve seni bekliyor!'
+    ek_yaz({'duyuru': {'id': 'lig' + bugun.isoformat(), 'baslik': baslik, 'metin': metin, 'buton': '', 'link': '',
+                       'bitis': (bugun + timedelta(days=1)).isoformat()}})
+    bildir(baslik, metin)
+    return f'🏆 Lig duyurusu yayında ve bildirildi: {metin}'
+
+
+def ozelgun(bugun):
+    o = OZEL.get((bugun.month, bugun.day))
+    if not o:
+        return None
+    ad, carpan, gun, baslik, metin = o
+    b = etkinlik_ac(bugun, carpan, gun)
+    if b is None:
+        return f'ℹ️ {ad} etkinliği atlandı (eşit/daha güçlü etkinlik açık)'
+    if b is False:
+        return f'⚠️ {ad} etkinliği açılamadı'
+    ek_yaz({'duyuru': {'id': 'oz' + bugun.isoformat(), 'baslik': baslik, 'metin': metin, 'buton': '', 'link': '', 'bitis': b}})
+    bildir(baslik, metin)
+    return f'🎆 {ad}: {carpan}x altın etkinliği açıldı ({b} sonuna kadar), duyuru ve bildirim gönderildi'
+
+
+ISLER = {'haftasonu': haftasonu, 'lig': lig, 'ozelgun': ozelgun}
+
+if __name__ == '__main__':
+    if len(sys.argv) < 2 or sys.argv[1] not in ISLER:
+        print(__doc__); sys.exit(2)
+    is_ = sys.argv[1]; zorla = '--zorla' in sys.argv
+    simdi = datetime.now(TR); bugun = simdi.date()
+    if not {**VARSAYILAN, **oku(ACIK, {})}.get(is_, True):
+        print(is_, 'kapalı'); sys.exit(0)
+    kayit = oku(KAYIT, {})
+    if kayit.get(is_) == bugun.isoformat() and not zorla:
+        print(is_, 'bugün zaten çalıştı'); sys.exit(0)
+    if is_ == 'haftasonu' and not zorla and simdi.hour >= 23:
+        print('saat geç; atlandı'); sys.exit(0)  # gecikmeli (Persistent) çalışmada gece bildirimi atma
+    try:
+        sonuc = ISLER[is_](bugun)
+    except Exception as e:
+        sonuc = f'⚠️ Otomasyon ({is_}) hata verdi: {type(e).__name__}: {str(e)[:200]}'
+    kayit[is_] = bugun.isoformat(); yaz_json(KAYIT, kayit)
+    if sonuc:
+        print(sonuc)
+        telegram(sonuc)

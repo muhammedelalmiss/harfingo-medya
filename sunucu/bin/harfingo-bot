@@ -148,7 +148,8 @@ def k_yardim(_):
         '/alpha – dahili test sürümünü kapalı teste gönder (sonra oyunculara bildirim önerir)\n'
         '/yorumlar – Google Play yorumlarını şimdi kontrol et\n'
         '/cevap N metin – N numaralı yoruma kendi cevabını yaz\n'
-        '/instagram – haftalık plan onay durumu\n\n'
+        '/instagram – haftalık plan onay durumu\n'
+        '/otomasyon – otomatik bildirim ve etkinlikleri gör / aç / kapat\n\n'
         'Kalıcı her işlem önce onay ister.')
 
 
@@ -468,10 +469,34 @@ def k_yorumlar(_):
     yorum_kontrol(zorla=True)
 
 
+# ---------------- oyuncu otomasyonları ----------------
+OTO_ACIK = Path('/var/lib/harfingo-icerik/otomasyon.json')
+OTO_AD = {'haftasonu': 'Hafta sonu 2x altın (cuma 18:00 → pazar)',
+          'lig': 'Lig birincisi duyurusu (pazartesi 09:30)', 'ozelgun': 'Bayram etkinlikleri (23 Nisan, 19 Mayıs, 30 Ağustos, 29 Ekim, Yılbaşı)'}
+
+
+def k_otomasyon(arg):
+    try:
+        d = json.loads(OTO_ACIK.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        d = {}
+    p = arg.split()
+    if len(p) == 2 and p[0] in ('ac', 'aç', 'kapat') and p[1] in OTO_AD:
+        acik = p[0] != 'kapat'
+        def uygula():
+            d[p[1]] = acik
+            OTO_ACIK.parent.mkdir(parents=True, exist_ok=True)
+            OTO_ACIK.write_text(json.dumps(d), encoding='utf-8')
+            yaz(f'✅ {OTO_AD[p[1]]}: ' + ('açık' if acik else 'kapalı'))
+        return onay_iste(f'⚙️ {OTO_AD[p[1]]} ' + ('AÇILSIN' if acik else 'KAPATILSIN'), uygula)
+    yaz('⚙️ Otomasyonlar\n' + '\n'.join(f'{"✅" if d.get(k, True) else "⏸"} {k} – {v}' for k, v in OTO_AD.items())
+        + '\n\nDeğiştirmek için: /otomasyon kapat haftasonu  ·  /otomasyon ac haftasonu')
+
+
 KOMUTLAR = {'instagram': k_instagram, 'start': k_yardim, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'ozet': k_ozet,
             'bildir': k_bildir, 'duyuru': k_duyuru, 'duyurukaldir': k_duyurukaldir, 'etkinlik': k_etkinlik,
             'etkinlikbitir': k_etkinlikbitir, 'reklam': k_reklam, 'dogrulama': k_dogrulama, 'alpha': k_alpha,
-            'cevap': k_cevap, 'yorumlar': k_yorumlar}
+            'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon}
 
 
 def isle(u):
@@ -511,6 +536,7 @@ def main():
         ('durum', 'Sunucu ve ayar durumu'), ('ozet', 'Dünün özeti'), ('bildir', 'Oyunculara bildirim'),
         ('duyuru', 'Ana sayfa duyurusu'), ('etkinlik', 'Altın etkinliği'), ('reklam', 'Geçiş reklamları'),
         ('alpha', 'Sürümü kapalı teste gönder'), ('yorumlar', 'Play yorumlarını kontrol et'),
+        ('otomasyon', 'Otomatik bildirim ve etkinlikler'),
         ('yardim', 'Komut listesi')]])
     ofs = None
     while True:

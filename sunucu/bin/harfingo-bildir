@@ -2,7 +2,7 @@
 """Tüm oyunculara bildirim gönderir (Firebase Cloud Messaging, "herkes" konusu).
 Kullanım:  harfingo-bildir "Başlık" "Metin"
 Yalnızca 1.2.0 ve sonrası sürümler bildirimi alır; bildirimleri kapatan oyunculara gitmez."""
-import sys
+import os, sys
 sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
 from play import telegram
 
@@ -22,4 +22,5 @@ r = AuthorizedSession(cred).post(
 if r.status_code != 200:
     print(f'Gönderilemedi: HTTP {r.status_code} {r.text[:300]}'); sys.exit(1)
 print('Gönderildi:', r.json().get('name', ''))
-telegram(f'📲 Oyunculara bildirim gönderildi:\n{baslik}\n{metin}')
+if not os.environ.get('HARFINGO_SESSIZ'):
+    telegram(f'📲 Oyunculara bildirim gönderildi:\n{baslik}\n{metin}')
