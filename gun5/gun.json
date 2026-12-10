@@ -1,0 +1,10 @@
+{
+ "story1": {"kind":"answer","items":[{"word":"HARRAN","plate":63,"label":"Günün Sorusu 4","fact":"Şanlıurfa'nın güneyindeki kümbet evli antik kent. Hz. İbrahim'in yaşadığı yer olarak anılır."}],"next":"Bu akşam 21:00: Soru 5 daha da zor"},
+ "post1": {"kind":"cover2","title":"Ege'nin kelimeleri","sub":"İzmir · Muğla · Aydın","pill":"Hangisi senin şehrin?","plates":[35,48,9,20,45,10]},
+ "story2": {"kind":"info","kicker":"Harfingo'yu","title":"İLK SEN OYNA","lines":["49-12-226-254.sslip.io/test adresine gir","Test grubuna katıl, test kullanıcısı ol","Oyunu Google Play'den indir"],"button":"Test oyuncusu ol","note":"Şimdilik sadece Android"},
+ "reel": {"kind":"challenge2","letters":"DSKİAER","words":["KARİDES","DAİRE","KADER","SİRKE","ADRES"]},
+ "post2": {"kind":"hard","no":5,"plate":65,"title":"Van","headline":"Bunu bilen dahi!","answer":"İNCİ KEFALİ","hint":"4 + 6 harf","clues":[
+   "Yaşadığı göl o kadar sodalı ki ondan başka hiçbir balık türü orada barınamaz.",
+   "Her bahar yumurtlamak için akıntıya karşı tatlı su derelerine göç eder.",
+   "Bilimsel adı Alburnus tarichi."]}
+}

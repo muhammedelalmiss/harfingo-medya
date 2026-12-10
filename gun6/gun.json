@@ -1,0 +1,13 @@
+{
+ "story1": {"kind":"answer","items":[{"word":"İNCİ KEFALİ","plate":65,"label":"Günün Sorusu 5","fact":"Van Gölü'nün sodalı suyuna uyum sağlamış tek balık türü."}],"next":"Bugün iki zor soru: 15:00 ve 21:00"},
+ "post1": {"kind":"cover2","title":"81 il, 81 kart","sub":"Hepsini toplayabilir misin?","pill":"Koleksiyonu tamamla","plates":[17,26,2,6,7,47]},
+ "story2": {"kind":"hardstory","plate":26,"title":"Eskişehir","headline":"Bunu bilen çıkar mı?","answer":"LÜLETAŞI","clues":[
+   "Suda yüzecek kadar hafiftir; topraktan ilk çıktığında sabun gibi yumuşaktır.",
+   "Avrupa'da 'deniz köpüğü' adıyla bilinir.",
+   "Ustalar ondan pipo oyar; en ünlü yatakları bu ildedir."]},
+ "reel": {"kind":"challenge2","letters":"NTEKSAE","words":["KESTANE","TEKNE","ANKET","KETEN","KENT"]},
+ "post2": {"kind":"hard","no":6,"plate":17,"title":"Çanakkale","headline":"Sadece bilenler!","answer":"SCHLIEMANN","hint":"10 harf (soyadı)","clues":[
+   "Arkeolog değil, zengin bir tüccardı; Homeros'u okuyup bir efsanenin peşine düştü.",
+   "Bulduğu altınlara 'Priamos'un Hazinesi' dedi ve onları Osmanlı'dan gizlice kaçırdı.",
+   "1870'te Hisarlık Tepesi'nde kazıya başladı."]}
+}

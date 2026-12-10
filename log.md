@@ -16,3 +16,11 @@ Her gün sonuna ekle: tarih, tür, saat, konu, kullanılan il plakaları, Günü
 - 2026-12-12 gun5: Ege (35,48,9,20,45,10) · story test çağrısı · Reels DENİZR (DENİZ, DERİN, ZİNDE) · Soru 5 Van (65) AKDAMAR
 - 2026-12-13 gun6: 81 il 81 kart (17,26,2,6,7,47) · story soru Eskişehir (26) ODUNPAZARI · Reels ORMANK (ORMAN, KORNA, ROMAN) · Soru 6 Çanakkale (17) TRUVA
 - 2026-12-14 gun7: Akdeniz (7,33,31,1,80,32) · story haftalık özet · Reels KALEMT (KALEM, METAL, TEK) · Soru 7 Adıyaman (2) NEMRUT → 2026-12-15 sabah story'sinde NEMRUT cevabını açıkla
+
+## 2026-12-11 — v2: zor sorular ve yeni şablonlar (kullanıcı isteği: daha özenli, sorular çok zor)
+Yeni şablonlar tools/v2.py (hard, hardstory, answer, info, cover2, challenge2). gun4–gun7 baştan üretildi; her klasörde gun.json var.
+- 2026-12-11 gun4: Karadeniz kapak · story bölge sorusu · Reels ZOR KMSAEİR (SERAMİK, MERAK, MASKE, MİRAS, KİMSE) · Soru 4 Şanlıurfa (63) HARRAN
+- 2026-12-12 gun5: sabah HARRAN · Ege kapak · story test çağrısı (/test) · Reels ZOR DSKİAER (KARİDES, DAİRE, KADER, SİRKE, ADRES) · Soru 5 Van (65) İNCİ KEFALİ
+- 2026-12-13 gun6: sabah İNCİ KEFALİ · 81 il 81 kart · story zor soru Eskişehir (26) LÜLETAŞI · Reels ZOR NTEKSAE (KESTANE, TEKNE, ANKET, KETEN, KENT) · Soru 6 Çanakkale (17) SCHLIEMANN
+- 2026-12-14 gun7: sabah SCHLIEMANN + LÜLETAŞI · Akdeniz kapak · story haftalık özet · Reels ZOR RAYNIPA (PANAYIR, AYRAN, PINAR, YARIN, AYNA) · Soru 7 Adıyaman (2) SEVERUS → 2026-12-15 sabah story'sinde SEVERUS (Cendere Köprüsü, Septimius Severus) cevabını açıkla
+Kullanılmayan eski cevaplar (GÖBEKLİTEPE, AKDAMAR, TRUVA, ODUNPAZARI, NEMRUT) ileride zor sorulara dönüştürülebilir.

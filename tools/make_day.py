@@ -1,5 +1,6 @@
 """Harfingo Instagram günlük içerik kiti.
-Kullanım: python3 make_day.py gun.json CIKTI_KLASORU
+Kullanım: python3 make_day.py gun.json CIKTI_KLASORU [anahtar1,anahtar2]
+Yeni (v2, tercih edilen) türler için tools/v2.py başlığına bak: hard, hardstory, answer, info, cover2, challenge2.
 gun.json örneği:
 {
  "post1": {"kind": "cover", "title": "Haftanın şehri", "sub": "Mardin", "plates": [47, 21, 63, 27, 56, 72], "pill": "Çok yakında!"},
@@ -106,8 +107,12 @@ def challenge(c, path):
 
 if __name__ == '__main__':
     spec = json.load(open(sys.argv[1], encoding='utf-8')); out = sys.argv[2]; os.makedirs(out, exist_ok=True)
-    fn = {'cover': cover, 'question': question, 'squestion': squestion, 'text': text}
+    import v2
+    fn = {'cover': cover, 'question': question, 'squestion': squestion, 'text': text, **v2.KINDS}
+    only = sys.argv[3].split(',') if len(sys.argv) > 3 else None
     for key, c in spec.items():
+        if only and key not in only: continue
         if c['kind'] == 'challenge': challenge(c, os.path.join(out, key + '.mp4'))
+        elif c['kind'] == 'challenge2': v2.challenge2(c, os.path.join(out, key + '.mp4'))
         else: fn[c['kind']](c).convert('RGB').save(os.path.join(out, key + '.jpg'), quality=93)
         print('hazır', key)
