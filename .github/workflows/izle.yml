@@ -1,0 +1,59 @@
+# Harfingo sunucusunu dışarıdan izler (sunucu tamamen çökerse kendi alarmını gönderemez).
+# Her ~5 dakikada /health kontrol edilir. Sadece durum DEĞİŞTİĞİNDE haber verir:
+#  - çalışıyor → yanıt yok : iş başarısız olur (GitHub e-posta atar) + Telegram (gizli anahtarlar varsa)
+#  - yanıt yok → çalışıyor : Telegram'a "düzeldi" mesajı
+# Telegram için depo ayarlarında TELEGRAM_TOKEN ve TELEGRAM_CHAT gizli anahtarları gerekir (isteğe bağlı).
+name: Sunucu izleme
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: izle
+  cancel-in-progress: false
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Önceki durum
+        uses: actions/cache/restore@v4
+        with:
+          path: durum.txt
+          key: izle-durum-${{ github.run_id }}
+          restore-keys: izle-durum-
+      - name: Kontrol
+        id: k
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT }}
+        run: |
+          onceki=$(cat durum.txt 2>/dev/null || echo calisiyor)
+          simdi=yanit_yok
+          for i in 1 2 3; do
+            if curl -fsS --max-time 20 -o /dev/null https://49-12-226-254.sslip.io/health; then simdi=calisiyor; break; fi
+            sleep 20
+          done
+          echo "$simdi" > durum.txt
+          echo "önceki=$onceki şimdi=$simdi"
+          tg() { [ -n "$TOKEN" ] && [ -n "$CHAT" ] && curl -fsS --max-time 20 -o /dev/null \
+                 --data-urlencode "chat_id=$CHAT" --data-urlencode "text=$1" "https://api.telegram.org/bot$TOKEN/sendMessage" || true; }
+          if [ "$simdi" = yanit_yok ] && [ "$onceki" = calisiyor ]; then
+            tg "🔴 Harfingo sunucusu 1 dakikadır yanıt vermiyor (GitHub dış izleme). Oyuncular içerik ve satın alma doğrulaması alamayabilir."
+            echo "degisti=coktu" >> "$GITHUB_OUTPUT"
+          elif [ "$simdi" = calisiyor ] && [ "$onceki" = yanit_yok ]; then
+            tg "🟢 Harfingo sunucusu tekrar çalışıyor (GitHub dış izleme)."
+          fi
+      - name: Durumu kaydet
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: durum.txt
+          key: izle-durum-${{ github.run_id }}
+      - name: Çöktüyse işi başarısız say (GitHub e-posta atar)
+        if: steps.k.outputs.degisti == 'coktu'
+        run: |
+          echo "::error::Sunucu yanıt vermiyor: https://49-12-226-254.sslip.io/health"
+          exit 1

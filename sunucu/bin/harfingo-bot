@@ -51,6 +51,10 @@ def calistir(*komut, zaman=900):
     return p.returncode, (p.stdout + p.stderr).strip()
 
 
+def bildirim_gonder(baslik, metin):
+    return '✅ Bildirim gönderildi.' if calistir('/usr/local/sbin/harfingo-bildir', baslik, metin)[0] == 0 else '⚠️ Bildirim gönderilemedi.'
+
+
 # ---------------- ayar katmanı (sunucuya özel, GitHub'daki ayarların üstüne yazılır) ----------------
 def ek_oku():
     try:
@@ -121,7 +125,12 @@ def alphaya_tasi(rel):
     c = s.post(f'{base}/{eid}:commit', timeout=60)
     if c.status_code != 200:
         return f'⚠️ Gönderilemedi: HTTP {c.status_code} {c.text[:300]}'
-    return f'🚀 {yeni["name"] or yeni["versionCodes"]} kapalı teste (Alpha) gönderildi. Google incelemesinden sonra test kullanıcılarına açılır.'
+    ad = yeni["name"] or ', '.join(yeni["versionCodes"])
+    surum = ad.split(' ')[0] if ad else 'yeni sürüm'
+    onay_iste(f'📣 Oyunculara bildirim gitsin mi?\n\n"Harfingo {surum} geldi! 🎉" · "Yeni özellikler seni bekliyor. Google Play\'den güncelle, hemen oyna!"\n\n'
+              'İpucu: Google incelemesi bitince (genelde birkaç saat) onaylaman en iyisi; onay 15 dk geçerli, sonra /bildir ile de gönderebilirsin.',
+              lambda: yaz(bildirim_gonder(f'Harfingo {surum} geldi! 🎉', 'Yeni özellikler seni bekliyor. Google Play\'den güncelle, hemen oyna!')))
+    return f'🚀 {ad} kapalı teste (Alpha) gönderildi. Google incelemesinden sonra test kullanıcılarına açılır.'
 
 
 # ---------------- komutlar ----------------
@@ -136,7 +145,9 @@ def k_yardim(_):
         '/etkinlikbitir – etkinliği bitir\n'
         '/reklam kapat | ac – geçiş reklamları\n'
         '/dogrulama kapat | ac – satın alma doğrulaması (acil durum)\n'
-        '/alpha – dahili test sürümünü kapalı teste gönder\n'
+        '/alpha – dahili test sürümünü kapalı teste gönder (sonra oyunculara bildirim önerir)\n'
+        '/yorumlar – Google Play yorumlarını şimdi kontrol et\n'
+        '/cevap N metin – N numaralı yoruma kendi cevabını yaz\n'
         '/instagram – haftalık plan onay durumu\n\n'
         'Kalıcı her işlem önce onay ister.')
 
@@ -185,8 +196,7 @@ def k_bildir(arg):
     if not baslik or not metin:
         return yaz('Kullanım: /bildir Başlık | Metin')
     onay_iste(f'📲 Tüm oyunculara bildirim:\n\n{baslik}\n{metin}',
-              lambda: yaz('✅ Gönderildi.' if calistir('/usr/local/sbin/harfingo-bildir', baslik, metin)[0] == 0
-                          else '⚠️ Bildirim gönderilemedi.'))
+              lambda: yaz(bildirim_gonder(baslik, metin)))
 
 
 def k_duyuru(arg):
@@ -337,9 +347,131 @@ def k_instagram(_):
         for h, v in sorted(d.items())))
 
 
+# ---------------- Google Play yorumları ----------------
+# Her 30 dakikada bir son yorumlar okunur (Play API yalnızca son 7 günün yazılı yorumlarını verir;
+# kapalı testteki özel geri bildirimler bu API'de görünmez, yayına çıkınca çalışır).
+# Yeni yorum Telegram'a taslak cevapla gelir; "✅ Taslağı gönder" ya da /cevap N metin ile yanıtlanır.
+YORUM_DURUM = Path('/var/lib/harfingo-bot/yorumlar.json')
+_yorum_son = 0
+
+
+def yorum_durum():
+    try:
+        return json.loads(YORUM_DURUM.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {'liste': {}, 'no': 0}
+
+
+def yorum_kaydet(d):
+    YORUM_DURUM.parent.mkdir(parents=True, exist_ok=True)
+    YORUM_DURUM.write_text(json.dumps(d, ensure_ascii=False), encoding='utf-8')
+
+
+def taslak(yildiz, ad):
+    ad = (ad or '').split()[0] if ad and ad.strip() and ad.strip() != 'Bir Google kullanıcısı' else ''
+    hitap = f' {ad}' if ad else ''
+    if yildiz >= 4:
+        t = (f'Çok teşekkürler{hitap}! 🙏 Harfingo\'yu beğenmene çok sevindik. Her gün yeni "Günün Şehri" '
+             f'bulmacası ekliyoruz; iyi oyunlar! Instagram\'da @harfingo\'nun zor sorularına da bekleriz.')
+    elif yildiz == 3:
+        t = (f'Yorumun için teşekkürler{hitap}! Harfingo\'yu daha iyi yapmak için önerilerini çok önemsiyoruz. '
+             f'Neyi geliştirmemizi istersin? pusulagames.studio@gmail.com adresine ya da Instagram @harfingo\'ya yazabilirsin.')
+    else:
+        t = (f'Yaşadığın sorun için üzgünüz{hitap}. Çözmek istiyoruz: pusulagames.studio@gmail.com adresine '
+             f'ya da Instagram @harfingo\'ya ayrıntıyı yazarsan hemen ilgileniriz. Güncellemelerle düzeltmeye devam ediyoruz.')
+    return t[:350]
+
+
+def yorum_yanitla(rid, metin):
+    r = play_oturum().post(f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PAKET}/reviews/{rid}:reply',
+                           json={'replyText': metin[:350]}, timeout=30)
+    if r.status_code != 200:
+        return f'⚠️ Yanıt gönderilemedi: HTTP {r.status_code} {r.text[:200]}'
+    return '✅ Yanıt Google Play\'de yayınlandı.'
+
+
+def yorum_kontrol(zorla=False):
+    global _yorum_son
+    if not zorla and time.time() - _yorum_son < 1800:
+        return
+    _yorum_son = time.time()
+    r = play_oturum().get(f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PAKET}/reviews',
+                          params={'maxResults': 100, 'translationLanguage': 'tr'}, timeout=30)
+    if r.status_code != 200:
+        if zorla:
+            yaz(f'⚠️ Yorumlar okunamadı: HTTP {r.status_code} {r.text[:200]}')
+        return
+    d = yorum_durum(); yeni = 0
+    for rv in r.json().get('reviews', []):
+        rid = rv['reviewId']
+        yorumlar = rv.get('comments', [])
+        kul = next((c['userComment'] for c in yorumlar if 'userComment' in c), None)
+        cevapli = any('developerComment' in c for c in yorumlar)
+        if not kul:
+            continue
+        oz = str(kul.get('lastModified', {}).get('seconds', ''))
+        eski = d['liste'].get(rid)
+        if eski and eski.get('oz') == oz:
+            continue
+        if cevapli and not eski:
+            d['liste'][rid] = {'oz': oz, 'no': 0}; continue
+        d['no'] += 1; no = d['no']
+        yildiz = int(kul.get('starRating', 0)); ad = rv.get('authorName', '')
+        tas = taslak(yildiz, ad)
+        d['liste'][rid] = {'oz': oz, 'no': no, 'taslak': tas}
+        cihaz = kul.get('deviceMetadata', {}).get('productName', '')
+        surum = kul.get('appVersionName', '')
+        metin = (f'💬 Yeni Play yorumu #{no} · {"⭐" * yildiz}{"☆" * (5 - yildiz)}\n'
+                 f'{ad or "Bir kullanıcı"}{" · " + surum if surum else ""}{" · " + cihaz if cihaz else ""}\n\n'
+                 f'“{kul.get("text", "").strip()[:1500]}”\n\n✍️ Taslak cevap:\n{tas}\n\n'
+                 f'Kendi cevabın için: /cevap {no} metin')
+        yaz(metin, reply_markup={'inline_keyboard': [[{'text': '✅ Taslağı gönder', 'callback_data': f'ycev:{no}'},
+                                                      {'text': '🙈 Cevaplama', 'callback_data': f'ygec:{no}'}]]})
+        yeni += 1
+    yorum_kaydet(d)
+    if zorla and not yeni:
+        yaz('Yeni Play yorumu yok. (Kapalı testteki özel geri bildirimler bu listeye gelmez; uygulama yayına çıkınca çalışır.)')
+
+
+def yorum_bul(no):
+    d = yorum_durum()
+    for rid, v in d['liste'].items():
+        if v.get('no') == no:
+            return rid, v
+    return None, None
+
+
+def yorum_dugme(tur, no, mid):
+    rid, v = yorum_bul(int(no))
+    tg('editMessageReplyMarkup', chat_id=SAHIP, message_id=mid, reply_markup={'inline_keyboard': []})
+    if not rid:
+        return yaz('Bu yorum bulunamadı.')
+    if tur == 'ycev':
+        yaz(f'#{no}: ' + yorum_yanitla(rid, v.get('taslak', '')))
+    else:
+        yaz(f'#{no} cevaplanmadı.')
+
+
+def k_cevap(arg):
+    no, _, metin = arg.partition(' ')
+    if not no.isdigit() or not metin.strip():
+        return yaz('Kullanım: /cevap 3 Teşekkürler, düzelttik!')
+    rid, _ = yorum_bul(int(no))
+    if not rid:
+        return yaz('Bu numarada yorum yok.')
+    metin = metin.strip()[:350]
+    onay_iste(f'💬 #{no} numaralı yoruma şu cevap Google Play\'de herkese açık yayınlansın:\n\n{metin}',
+              lambda: yaz(f'#{no}: ' + yorum_yanitla(rid, metin)))
+
+
+def k_yorumlar(_):
+    yorum_kontrol(zorla=True)
+
+
 KOMUTLAR = {'instagram': k_instagram, 'start': k_yardim, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'ozet': k_ozet,
             'bildir': k_bildir, 'duyuru': k_duyuru, 'duyurukaldir': k_duyurukaldir, 'etkinlik': k_etkinlik,
-            'etkinlikbitir': k_etkinlikbitir, 'reklam': k_reklam, 'dogrulama': k_dogrulama, 'alpha': k_alpha}
+            'etkinlikbitir': k_etkinlikbitir, 'reklam': k_reklam, 'dogrulama': k_dogrulama, 'alpha': k_alpha,
+            'cevap': k_cevap, 'yorumlar': k_yorumlar}
 
 
 def isle(u):
@@ -352,6 +484,8 @@ def isle(u):
         mid = c['message']['message_id']
         if tur in ('igok', 'igno'):
             return ig_cevap(tur, kimlik, mid)
+        if tur in ('ycev', 'ygec'):
+            return yorum_dugme(tur, kimlik, mid)
         is_ = bekleyen.pop(kimlik, None)
         if not is_ or time.time() - is_[0] > 900:
             return tg('editMessageText', chat_id=SAHIP, message_id=mid, text='⌛ Bu onayın süresi doldu.')
@@ -376,15 +510,17 @@ def main():
     tg('setMyCommands', commands=[{'command': c, 'description': d} for c, d in [
         ('durum', 'Sunucu ve ayar durumu'), ('ozet', 'Dünün özeti'), ('bildir', 'Oyunculara bildirim'),
         ('duyuru', 'Ana sayfa duyurusu'), ('etkinlik', 'Altın etkinliği'), ('reklam', 'Geçiş reklamları'),
-        ('alpha', 'Sürümü kapalı teste gönder'), ('yardim', 'Komut listesi')]])
+        ('alpha', 'Sürümü kapalı teste gönder'), ('yorumlar', 'Play yorumlarını kontrol et'),
+        ('yardim', 'Komut listesi')]])
     ofs = None
     while True:
         try:
             r = requests.get(f'{API}/getUpdates', params={'timeout': 50, **({'offset': ofs} if ofs else {})}, timeout=70).json()
-            try:
-                ig_kontrol()
-            except Exception:
-                traceback.print_exc()
+            for kontrol in (ig_kontrol, yorum_kontrol):
+                try:
+                    kontrol()
+                except Exception:
+                    traceback.print_exc()
             for u in r.get('result', []):
                 ofs = u['update_id'] + 1
                 try:
