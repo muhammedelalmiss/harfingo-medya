@@ -56,6 +56,15 @@ def ayarlar():
     return Response(raw, media_type='application/json', headers={'Cache-Control': 'no-cache'})
 
 
+@app.get('/v1/instagram/onay')
+def instagram_onay():
+    try:
+        raw = load('instagram_onay.json')['raw']
+    except (OSError, ValueError):
+        raw = b'{}'
+    return Response(raw, media_type='application/json', headers={'Cache-Control': 'no-cache'})
+
+
 @app.get('/admin/', response_class=HTMLResponse)
 def admin():
     lv = load('levels.json')['doc']

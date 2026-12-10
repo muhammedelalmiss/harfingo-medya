@@ -136,7 +136,8 @@ def k_yardim(_):
         '/etkinlikbitir – etkinliği bitir\n'
         '/reklam kapat | ac – geçiş reklamları\n'
         '/dogrulama kapat | ac – satın alma doğrulaması (acil durum)\n'
-        '/alpha – dahili test sürümünü kapalı teste gönder\n\n'
+        '/alpha – dahili test sürümünü kapalı teste gönder\n'
+        '/instagram – haftalık plan onay durumu\n\n'
         'Kalıcı her işlem önce onay ister.')
 
 
@@ -249,7 +250,90 @@ def k_alpha(_):
               lambda: yaz(alphaya_tasi(rel)))
 
 
-KOMUTLAR = {'start': k_yardim, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'ozet': k_ozet,
+# ---------------- Instagram haftalık plan onayı ----------------
+# Haftalık hazırlık görevi harfingo-medya deposuna instagram/plan-YYYY-AA-GG.json koyar.
+# Bot yeni planı önizlemeyle sana gönderir; "✅ Onayla" dersen plan herkese açık olmayan
+# bir dosyaya "onaylı" diye yazılır ve günlük görev o haftanın paylaşımlarını Buffer'a koyar.
+IG_DIR = Path('/opt/harfingo/repo/instagram')
+IG_DURUM = Path('/var/lib/harfingo-bot/instagram.json')
+IG_ONAY = YAYIN / 'instagram_onay.json'
+RAW = 'https://raw.githubusercontent.com/muhammedelalmiss/harfingo-medya/main/'
+_ig_son = 0
+
+
+def ig_durum():
+    try:
+        return json.loads(IG_DURUM.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+def ig_kaydet(d):
+    IG_DURUM.parent.mkdir(parents=True, exist_ok=True)
+    IG_DURUM.write_text(json.dumps(d, ensure_ascii=False), encoding='utf-8')
+    onay = {h: v for h, v in d.items() if v.get('onay')}
+    tmp = IG_ONAY.with_suffix('.tmp')
+    tmp.write_text(json.dumps(onay, ensure_ascii=False), encoding='utf-8')
+    tmp.chmod(0o644)
+    tmp.replace(IG_ONAY)
+
+
+def ig_kontrol():
+    global _ig_son
+    if time.time() - _ig_son < 300:
+        return
+    _ig_son = time.time()
+    d = ig_durum()
+    for f in sorted(IG_DIR.glob('plan-*.json')):
+        hafta = f.stem[5:]
+        if hafta in d:
+            continue
+        try:
+            plan = json.loads(f.read_text(encoding='utf-8'))
+        except ValueError:
+            continue
+        gorseller = []
+        satirlar = [f'📸 Instagram planı · {hafta} haftası', '']
+        for g in plan.get('gunler', []):
+            satirlar.append(f'• {g.get("tarih", "")[5:]} · {g.get("ozet", "")}')
+            for p_ in g.get('paylasimlar', []):
+                if p_.get('tur') == 'post' and len(gorseller) < 10:
+                    gorseller.append({'type': 'photo', 'media': RAW + p_['yol'], 'caption': f'{g.get("tarih", "")[5:]} {p_.get("saat", "")}'})
+                    break
+        if gorseller:
+            tg('sendMediaGroup', chat_id=SAHIP, media=gorseller, disable_notification=True)
+        yaz('\n'.join(satirlar) + '\n\nTüm görseller: ' + RAW.replace('raw.githubusercontent.com', 'github.com').replace('/main/', '/tree/main/'),
+            reply_markup={'inline_keyboard': [[{'text': '✅ Haftayı onayla', 'callback_data': 'igok:' + hafta},
+                                               {'text': '✖️ Onaylama', 'callback_data': 'igno:' + hafta}]]})
+        d[hafta] = {'onay': False, 'gonderildi': datetime.now(TR).isoformat(timespec='seconds')}
+        ig_kaydet(d)
+
+
+def ig_cevap(tur, hafta, mid):
+    d = ig_durum()
+    if hafta not in d:
+        return
+    if tur == 'igok':
+        d[hafta].update(onay=True, onay_zamani=datetime.now(TR).isoformat(timespec='seconds'))
+        metin = f'✅ {hafta} haftası onaylandı. Paylaşımlar her akşam bir sonraki gün için Buffer\'a sıraya konacak.'
+    else:
+        d[hafta].update(onay=False, red=True)
+        metin = f'✖️ {hafta} haftası onaylanmadı; hiçbir şey paylaşılmayacak. Değişiklik istersen Claude\'a yaz.'
+    ig_kaydet(d)
+    tg('editMessageReplyMarkup', chat_id=SAHIP, message_id=mid, reply_markup={'inline_keyboard': []})
+    yaz(metin)
+
+
+def k_instagram(_):
+    d = ig_durum()
+    if not d:
+        return yaz('Henüz Instagram planı yok.')
+    yaz('📸 Instagram planları\n' + '\n'.join(
+        f'• {h}: ' + ('✅ onaylı' if v.get('onay') else ('✖️ reddedildi' if v.get('red') else '⏳ onay bekliyor'))
+        for h, v in sorted(d.items())))
+
+
+KOMUTLAR = {'instagram': k_instagram, 'start': k_yardim, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'ozet': k_ozet,
             'bildir': k_bildir, 'duyuru': k_duyuru, 'duyurukaldir': k_duyurukaldir, 'etkinlik': k_etkinlik,
             'etkinlikbitir': k_etkinlikbitir, 'reklam': k_reklam, 'dogrulama': k_dogrulama, 'alpha': k_alpha}
 
@@ -261,8 +345,10 @@ def isle(u):
             return
         tg('answerCallbackQuery', callback_query_id=c['id'])
         tur, _, kimlik = c.get('data', '').partition(':')
-        is_ = bekleyen.pop(kimlik, None)
         mid = c['message']['message_id']
+        if tur in ('igok', 'igno'):
+            return ig_cevap(tur, kimlik, mid)
+        is_ = bekleyen.pop(kimlik, None)
         if not is_ or time.time() - is_[0] > 900:
             return tg('editMessageText', chat_id=SAHIP, message_id=mid, text='⌛ Bu onayın süresi doldu.')
         tg('editMessageText', chat_id=SAHIP, message_id=mid,
@@ -291,6 +377,10 @@ def main():
     while True:
         try:
             r = requests.get(f'{API}/getUpdates', params={'timeout': 50, **({'offset': ofs} if ofs else {})}, timeout=70).json()
+            try:
+                ig_kontrol()
+            except Exception:
+                traceback.print_exc()
             for u in r.get('result', []):
                 ofs = u['update_id'] + 1
                 try:
