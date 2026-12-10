@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# 5 dakikada bir sunucuyu kontrol eder; bir sorun başlayınca ve bitince Telegram'a yazar.
+set -uo pipefail
+D=/var/lib/harfingo-izle; install -d -m 700 "$D"
+SORUNLAR=()
+curl -fsS -m 5 http://127.0.0.1:8080/v1/manifest >/dev/null 2>&1 || SORUNLAR+=("İçerik servisi cevap vermiyor")
+DOMAIN=$(systemctl show caddy -p Environment --value | tr ' ' '\n' | sed -n 's/^HARFINGO_DOMAIN=//p')
+[ -n "$DOMAIN" ] && { curl -fsS -m 10 "https://$DOMAIN/v1/manifest" >/dev/null 2>&1 || SORUNLAR+=("Site dışarıdan açılmıyor (HTTPS)"); }
+for u in harfingo-api harfingo-update caddy fail2ban; do
+  systemctl is-failed --quiet "$u" && SORUNLAR+=("$u servisi hata durumunda")
+done
+DISK=$(df --output=pcent / | tail -1 | tr -dc 0-9)
+[ "${DISK:-0}" -ge 85 ] && SORUNLAR+=("Disk %$DISK dolu")
+YENI=$(printf '%s\n' "${SORUNLAR[@]}")
+ESKI=$(cat "$D/durum" 2>/dev/null || true)
+if [ "$YENI" != "$ESKI" ]; then
+  if [ -n "$YENI" ]; then
+    harfingo-telegram "⚠️ Harfingo sunucusunda sorun:
+$(printf '• %s\n' "${SORUNLAR[@]}")" && printf '%s' "$YENI" > "$D/durum"
+  else
+    harfingo-telegram "✅ Harfingo sunucusu yeniden normal." && : > "$D/durum"
+  fi
+fi
+exit 0

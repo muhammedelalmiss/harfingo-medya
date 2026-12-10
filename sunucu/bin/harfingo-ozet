@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Her sabah dünün özetini Telegram'a gönderir (sunucunun kendi verileriyle)."""
+import json, os, shutil, subprocess
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+TR = timezone(timedelta(hours=3))
+dun = (datetime.now(TR) - timedelta(days=1)).date()
+bas = datetime(dun.year, dun.month, dun.day, tzinfo=TR).timestamp()
+son = bas + 86400
+
+satis, iade = {}, 0
+p = Path('/var/lib/harfingo/satislar.jsonl')
+if p.exists():
+    for line in p.read_text(encoding='utf-8').splitlines():
+        try:
+            k = json.loads(line)
+            if datetime.fromisoformat(k['zaman']).date() != dun:
+                continue
+            if k['tur'] == 'satis':
+                satis[k['sku']] = satis.get(k['sku'], 0) + 1
+            elif k['tur'] == 'iade':
+                iade += 1
+        except Exception:
+            pass
+
+acilis, indirme, cihaz = 0, 0, set()
+for f in sorted(Path('/var/log/caddy').glob('harfingo*.log')):
+    try:
+        for line in f.open(encoding='utf-8', errors='ignore'):
+            if '/v1/' not in line:
+                continue
+            try:
+                k = json.loads(line)
+            except Exception:
+                continue
+            if not (bas <= k.get('ts', 0) < son):
+                continue
+            uri, st = k.get('request', {}).get('uri', ''), k.get('status')
+            ip = k.get('request', {}).get('client_ip', '')
+            if uri.startswith('/v1/manifest') and st == 200:
+                acilis += 1; cihaz.add(ip)
+            elif uri.startswith('/v1/levels.json') and st == 200:
+                indirme += 1
+    except OSError:
+        pass
+
+import sys
+sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
+from play import URUNLER, telegram  # noqa: E402
+
+def fiyat(sku):
+    f = URUNLER.get(sku, ('', '0'))[1].replace(' ₺', '').replace(',', '.')
+    try: return float(f)
+    except ValueError: return 0.0
+
+ciro = sum(fiyat(s) * n for s, n in satis.items())
+disk = shutil.disk_usage('/')
+guncel = subprocess.run(['journalctl', '-u', 'harfingo-update', '--since', 'yesterday', '--until', 'today',
+                         '--no-pager', '-q', '-g', 'GEÇERSİZ|UYARI'], capture_output=True, text=True).stdout.strip()
+satirlar = [f'📊 Harfingo — {dun.strftime("%d.%m.%Y")} özeti', '']
+if satis:
+    tl = f'{ciro:,.2f}'.replace(',', ' ').replace('.', ',').replace(' ', '.')
+    satirlar.append(f'💰 Satış: {sum(satis.values())} adet, ~{tl} ₺ (TR fiyatıyla)')
+    for s, n in sorted(satis.items(), key=lambda x: -x[1]):
+        satirlar.append(f'   • {URUNLER.get(s, (s,))[0]} × {n}')
+else:
+    satirlar.append('💰 Satış: yok')
+if iade:
+    satirlar.append(f'↩️ İade/iptal: {iade}')
+satirlar.append(f'📱 Sunucuya bağlanan cihaz (1.1.0+): ~{len(cihaz)} · açılış: {acilis} · içerik indirme: {indirme}')
+satirlar.append(f'🖥 Disk: %{disk.used * 100 // disk.total} dolu')
+if Path('/var/run/reboot-required').exists():
+    satirlar.append('🔁 Yeniden başlatma bekleyen güncelleme var (04:00\'te otomatik)')
+if guncel:
+    satirlar.append('⚠️ Güncelleme uyarıları:\n' + guncel[-600:])
+telegram('\n'.join(satirlar))

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Telegram botunu sunucuya bağlar. Belirteç yalnızca bu sunucuda, root'a özel dosyada saklanır.
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "root olarak çalıştır"; exit 1; }
+ENV=/etc/harfingo/telegram.env
+api() { printf 'url = "https://api.telegram.org/bot%s/%s"\n' "$T" "$1" | curl -fsS -m 20 -K - "${@:2}"; }
+
+read -rsp "BotFather'ın verdiği token'ı yapıştır (ekranda görünmez) ve Enter'a bas: " T </dev/tty; echo
+T=$(printf '%s' "$T" | tr -d '[:space:]')
+BOT=$(api getMe 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["username"])' 2>/dev/null) \
+  || { echo "Token geçersiz görünüyor. Tekrar kopyalayıp yeniden dene."; exit 1; }
+echo "Bot bulundu: @$BOT"
+echo "Şimdi Telegram'da @$BOT sohbetine herhangi bir mesaj yaz (ör. merhaba). Bekleniyor..."
+CHAT=""
+for i in $(seq 1 40); do
+  CHAT=$(api getUpdates 2>/dev/null | python3 -c '
+import json,sys
+r=json.load(sys.stdin).get("result",[])
+ids=[u["message"]["chat"]["id"] for u in r if "message" in u and u["message"]["chat"]["type"]=="private"]
+print(ids[-1] if ids else "")' 2>/dev/null || true)
+  [ -n "$CHAT" ] && break
+  sleep 3
+done
+[ -n "$CHAT" ] || { echo "Mesaj gelmedi. Bota bir mesaj yazıp komutu yeniden çalıştır."; exit 1; }
+install -d -m 700 /etc/harfingo
+umask 077
+printf 'TELEGRAM_TOKEN=%s\nTELEGRAM_CHAT=%s\n' "$T" "$CHAT" > "$ENV"
+chmod 600 "$ENV"; unset T
+systemctl restart harfingo-api
+harfingo-telegram "🎉 Harfingo sunucusu bağlandı. Satın almalar, sunucu uyarıları ve günlük özet buraya gelecek."
+echo "Tamam. Telegram'a deneme mesajı gönderildi."

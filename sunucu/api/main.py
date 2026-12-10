@@ -4,9 +4,12 @@ Uygulama açılışta /v1/manifest'e bakar; içerik sürümü telefondakinden ye
 /v1/levels.json'u indirip saklar. Sunucuya ulaşamazsa uygulamanın içindeki kopya kullanılır.
 """
 import hashlib, json, os, time
+from collections import deque
 from pathlib import Path
-from fastapi import FastAPI, Request, Response
+from fastapi import BackgroundTasks, FastAPI, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
+
+import play
 
 ROOT = Path(os.environ.get('HARFINGO_ICERIK', Path(__file__).resolve().parent.parent / 'icerik'))
 app = FastAPI(title='Harfingo', docs_url=None, redoc_url=None, openapi_url=None)
@@ -54,3 +57,45 @@ def admin():
 <p>Sürüm <b>{lv['version']}</b> · özet <code>{lv['hash']}</code></p>
 <p>{len(lv['levelTiers'])} il · {n} seviye · {len(lv['dailyData'])} günlük bulmaca · {len(lv['dictionary'])} sözlük kelimesi</p>
 <table><tr><th>Plaka</th><th>Seviye</th></tr>{rows}</table>"""
+
+
+# --- Google Play satın alma bildirimleri (Pub/Sub push) ------------------------
+# Pub/Sub her isteği Google imzalı bir kimlik belirteciyle (OIDC) gönderir; yalnızca
+# bizim push servis hesabımızın imzaladığı ve bu adrese yönelik istekler kabul edilir.
+RTDN_AUDIENCE = os.environ.get('RTDN_AUDIENCE', 'https://49-12-226-254.sslip.io/v1/play/rtdn')
+RTDN_SA = os.environ.get('RTDN_SA', 'harfingo-rtdn-push@harfingo-8c06e.iam.gserviceaccount.com')
+PAKET = 'com.harfingo.harfingo'
+_gorulen = deque(maxlen=500)
+_greq = None
+
+
+def _dogrula(yetki: str) -> bool:
+    global _greq
+    if not yetki.startswith('Bearer '):
+        return False
+    try:
+        from google.oauth2 import id_token
+        from google.auth.transport import requests as greq
+        _greq = _greq or greq.Request()
+        c = id_token.verify_oauth2_token(yetki[7:], _greq, audience=RTDN_AUDIENCE)
+        return c.get('email') == RTDN_SA and c.get('email_verified') is True
+    except Exception:
+        return False
+
+
+@app.post('/v1/play/rtdn')
+async def rtdn(request: Request, arka: BackgroundTasks):
+    if not _dogrula(request.headers.get('authorization', '')):
+        return Response(status_code=403)
+    try:
+        mid, veri = play.coz(await request.json())
+    except Exception:
+        return Response(status_code=204)  # bozuk mesaj: tekrar gönderilmesin
+    if veri.get('packageName') not in (None, PAKET) or (mid and mid in _gorulen):
+        return Response(status_code=204)
+    _gorulen.append(mid)
+    kayit, metin = play.kayit_ve_metin(veri)
+    if kayit:
+        play.kaydet(kayit)
+        arka.add_task(play.telegram, metin)
+    return Response(status_code=204)

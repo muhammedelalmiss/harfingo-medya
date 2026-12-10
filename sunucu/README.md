@@ -12,3 +12,9 @@ Sırlar (şifre, anahtar) bu depoda **tutulmaz**; sunucuda `/etc/systemd/system/
 - Yeni `levels.json` önce `tools/dogrula.py` ile (uygulamadaki kurallarla) denetlenir; geçerliyse `/opt/harfingo/yayin/` klasörüne alınır. Geçersizse yayındaki içerik korunur ve hata `journalctl -u harfingo-update` kaydına düşer. İçerik değişip `version` aynı kalırsa da reddedilir.
 - Caddy erişim kaydı: `/var/log/caddy/harfingo.log` (JSON). fail2ban, yönetim paneline 10 dakikada 8 yanlış şifre deneyen adresi 1 saat engeller.
 - Güvenlik güncellemeleri kendiliğinden kurulur; gerekirse sunucu 04:00'te (TR) yeniden başlar.
+
+## Telegram ve satın alma bildirimleri
+- Kurulum (bir kez, sunucuda): `sudo harfingo-telegram-kur` — BotFather token'ı sorulur, `/etc/harfingo/telegram.env` (yalnızca root) içine yazılır.
+- `/v1/play/rtdn`: Google Play gerçek zamanlı bildirimleri (Pub/Sub push, OIDC ile doğrulanır) → Telegram + `/var/lib/harfingo/satislar.jsonl`.
+- `harfingo-izle` (5 dk): servis/HTTPS/disk kontrolü; sorun başlayınca ve bitince Telegram'a yazar.
+- `harfingo-ozet` (her gün 09:00 TR): dünkü satışlar, sunucuya bağlanan cihazlar, disk durumu.

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Kullanım: harfingo-telegram "mesaj"   (ya da: komut | harfingo-telegram)
+set -euo pipefail
+ENV=/etc/harfingo/telegram.env
+[ -r "$ENV" ] || exit 0
+. "$ENV"
+[ -n "${TELEGRAM_TOKEN:-}" ] && [ -n "${TELEGRAM_CHAT:-}" ] || exit 0
+METIN=${1:-$(cat)}
+# Belirteç komut satırında görünmesin diye adres curl'e stdin'den verilir.
+printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$TELEGRAM_TOKEN" |
+  curl -fsS -m 15 -K - --data-urlencode "chat_id=$TELEGRAM_CHAT" --data-urlencode "text=$METIN" \
+       --data-urlencode "disable_web_page_preview=true" >/dev/null

@@ -49,6 +49,12 @@ if ! cmp -s sunucu/update.sh /usr/local/sbin/harfingo-update; then
   install -o root -g root -m 755 sunucu/update.sh /usr/local/sbin/harfingo-update; SELF_CHANGED=1
 fi
 
+# Yardımcı komutlar (harfingo-telegram, harfingo-izle, harfingo-ozet, harfingo-telegram-kur)
+install -d -m 700 /etc/harfingo
+for f in sunucu/bin/*; do
+  cmp -s "$f" "/usr/local/sbin/$(basename "$f")" || install -o root -g root -m 755 "$f" "/usr/local/sbin/$(basename "$f")"
+done
+
 # Python paketleri
 if ! cmp -s sunucu/api/requirements.txt "$VENV/.requirements" || [ "$FORCE" = --force ]; then
   "$VENV/bin/pip" install --quiet -r sunucu/api/requirements.txt
@@ -84,6 +90,8 @@ User=harfingo
 WorkingDirectory=/opt/harfingo/repo/sunucu/api
 Environment=HARFINGO_ICERIK=/opt/harfingo/yayin
 Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=-/etc/harfingo/telegram.env
+StateDirectory=harfingo
 ExecStart=/opt/harfingo/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8080 --workers 2 --proxy-headers
 Restart=always
 NoNewPrivileges=true
@@ -108,7 +116,43 @@ Type=oneshot
 TimeoutStartSec=15min
 ExecStart=/usr/local/sbin/harfingo-update
 UNIT
+yaz /etc/systemd/system/harfingo-izle.service 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo sunucu kontrolu
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/harfingo-izle
+UNIT
+yaz /etc/systemd/system/harfingo-izle.timer 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo sunucu kontrolu (5 dakikada bir)
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+[Install]
+WantedBy=timers.target
+UNIT
+yaz /etc/systemd/system/harfingo-ozet.service 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo gunluk Telegram ozeti
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/harfingo/telegram.env
+ExecStart=/usr/bin/python3 -I /usr/local/sbin/harfingo-ozet
+UNIT
+yaz /etc/systemd/system/harfingo-ozet.timer 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo gunluk ozet (09:00 TR = 06:00 UTC)
+[Timer]
+OnCalendar=*-*-* 06:00:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
 if [ "$UNITS" = 1 ]; then systemctl daemon-reload; log "systemd birimleri güncellendi"; fi
+for t in harfingo-izle.timer harfingo-ozet.timer; do
+  systemctl is-enabled --quiet "$t" 2>/dev/null || { systemctl enable --now "$t" >/dev/null 2>&1 && log "$t etkinleştirildi"; }
+done
 
 saglikli() { for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS -m 3 http://127.0.0.1:8080/v1/manifest >/dev/null 2>&1 && return 0; sleep 1; done; return 1; }
 if [ "$API_UNIT" = 1 ] || echo "$CHANGED" | grep -q '^sunucu/api/' || [ "$FORCE" = --force ]; then
