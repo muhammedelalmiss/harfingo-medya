@@ -61,6 +61,12 @@ def parse(path):
 
 if __name__ == '__main__':
     data = parse(sys.argv[1])
+    # Kalıcı seviye kimlikleri (plaka.kademe.sıra). Oyuncu ilerlemesi bu kimliklerle saklanır:
+    # bir kez verilen kimlik değişmez; yeni seviyeler yeni kimlik alır.
+    for plate, tiers in data['levelTiers'].items():
+        for t, lst in enumerate(tiers):
+            for i, lv in enumerate(lst):
+                lv.append(f'{plate}.{t}.{i}')
     body = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
     data_hash = hashlib.sha256(body.encode()).hexdigest()[:12]
     doc = {'format': 1, 'version': datetime.datetime.now(datetime.UTC).strftime('%Y%m%d%H%M'), 'hash': data_hash, **data}
