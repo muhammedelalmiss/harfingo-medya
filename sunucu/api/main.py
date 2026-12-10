@@ -7,6 +7,7 @@ import hashlib, json, os, time
 from collections import deque
 from pathlib import Path
 from fastapi import BackgroundTasks, FastAPI, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse
 
 import play
@@ -98,6 +99,35 @@ async def rtdn(request: Request, arka: BackgroundTasks):
     kayit, metin = play.kayit_ve_metin(veri)
     print(f'rtdn: {mid} {kayit or list(veri)}', flush=True)
     if kayit:
-        play.kaydet(kayit)
-        arka.add_task(play.telegram, metin)
+        arka.add_task(play.zenginlestir, veri, kayit, metin)
     return Response(status_code=204)
+
+
+# --- Uygulamanın satın almayı teslim etmeden önce sorduğu doğrulama ------------
+_istekler = {}
+
+
+@app.post('/v1/play/dogrula')
+async def dogrula(request: Request):
+    ip = request.headers.get('x-forwarded-for', request.client.host if request.client else '?').split(',')[0].strip()
+    simdi = time.time()
+    son = [t for t in _istekler.get(ip, []) if simdi - t < 60]
+    if len(son) >= 30:
+        return JSONResponse({'durum': 'bilinmiyor'}, status_code=429)
+    _istekler[ip] = son + [simdi]
+    if len(_istekler) > 5000:
+        _istekler.clear()
+    try:
+        g = await request.json()
+        sku, token, uid = str(g['sku'])[:64], str(g['token'])[:1000], str(g.get('uid', ''))[:128]
+    except Exception:
+        return JSONResponse({'durum': 'gecersiz', 'neden': 'istek'}, status_code=400)
+    if not play.play_hazir():
+        return JSONResponse({'durum': 'bilinmiyor'}, status_code=503)
+    try:
+        sonuc = await run_in_threadpool(play.dogrula, sku, token, uid)
+    except Exception as e:
+        print(f'dogrula: Play sorgusu başarısız: {type(e).__name__}: {e}', flush=True)
+        return JSONResponse({'durum': 'bilinmiyor'}, status_code=503)
+    print(f'dogrula: {sku} {sonuc}', flush=True)
+    return JSONResponse(sonuc)

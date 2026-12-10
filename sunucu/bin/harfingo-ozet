@@ -9,7 +9,7 @@ dun = (datetime.now(TR) - timedelta(days=1)).date()
 bas = datetime(dun.year, dun.month, dun.day, tzinfo=TR).timestamp()
 son = bas + 86400
 
-satis, iade = {}, 0
+satis, iade, test_satis = {}, 0, 0
 p = Path('/var/lib/harfingo/satislar.jsonl')
 if p.exists():
     for line in p.read_text(encoding='utf-8').splitlines():
@@ -17,7 +17,9 @@ if p.exists():
             k = json.loads(line)
             if datetime.fromisoformat(k['zaman']).date() != dun:
                 continue
-            if k['tur'] == 'satis':
+            if k['tur'] == 'satis' and k.get('test'):
+                test_satis += 1
+            elif k['tur'] == 'satis':
                 satis[k['sku']] = satis.get(k['sku'], 0) + 1
             elif k['tur'] == 'iade':
                 iade += 1
@@ -68,6 +70,8 @@ else:
     satirlar.append('💰 Satış: yok')
 if iade:
     satirlar.append(f'↩️ İade/iptal: {iade}')
+if test_satis:
+    satirlar.append(f'🧪 Test satın alma: {test_satis} (ciroya dahil değil)')
 try:
     sys.path.insert(0, '/opt/harfingo/repo/sunucu/tools')
     import gunluk

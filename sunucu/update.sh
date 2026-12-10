@@ -89,8 +89,10 @@ rm -f "$YENI"
 # --- systemd birimleri -------------------------------------------------------
 UNITS=0; API_UNIT=0
 cp -p /etc/systemd/system/harfingo-api.service /etc/systemd/system/.harfingo-api.service.onceki 2>/dev/null || true
+# Google anahtarı varsa içerik servisine (yalnızca okuma için, kopyası root dışında görünmeden) verilir.
+CRED=""; [ -f /etc/harfingo/gcp.json ] && CRED="LoadCredential=gcp:/etc/harfingo/gcp.json"
 if [ -f "$YAYIN/levels.json" ]; then
-yaz /etc/systemd/system/harfingo-api.service 644 <<'UNIT' && UNITS=1 && API_UNIT=1 || true
+yaz /etc/systemd/system/harfingo-api.service 644 <<UNIT && UNITS=1 && API_UNIT=1 || true
 [Unit]
 Description=Harfingo icerik servisi
 After=network.target
@@ -101,6 +103,7 @@ Environment=HARFINGO_ICERIK=/opt/harfingo/yayin
 Environment=PYTHONDONTWRITEBYTECODE=1
 EnvironmentFile=-/etc/harfingo/telegram.env
 StateDirectory=harfingo
+${CRED}
 ExecStart=/opt/harfingo/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8080 --workers 2 --proxy-headers
 Restart=always
 NoNewPrivileges=true
