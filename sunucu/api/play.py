@@ -64,6 +64,14 @@ def kaydet(kayit: dict):
 
 def telegram(metin: str) -> bool:
     tok, chat = os.environ.get('TELEGRAM_TOKEN'), os.environ.get('TELEGRAM_CHAT')
+    if not tok or not chat:  # elle çalıştırılan komutlar (root): ayarı dosyadan oku
+        try:
+            for satir in open('/etc/harfingo/telegram.env', encoding='utf-8'):
+                k, _, v = satir.strip().partition('=')
+                if k == 'TELEGRAM_TOKEN': tok = tok or v
+                if k == 'TELEGRAM_CHAT': chat = chat or v
+        except OSError:
+            pass
     if not tok or not chat:
         print('telegram ayarı yok (TELEGRAM_TOKEN/TELEGRAM_CHAT)', flush=True)
         return False
