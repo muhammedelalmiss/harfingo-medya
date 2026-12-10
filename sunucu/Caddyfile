@@ -1,0 +1,22 @@
+# Harfingo — Caddy yapılandırması (HTTPS sertifikası kendiliğinden alınır)
+{$HARFINGO_DOMAIN} {
+	encode zstd gzip
+	header -Server
+
+	@admin path /admin /admin/*
+	handle @admin {
+		basic_auth {
+			{$HARFINGO_ADMIN_USER} {$HARFINGO_ADMIN_HASH}
+		}
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /v1/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /health {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle {
+		respond "Harfingo" 200
+	}
+}
