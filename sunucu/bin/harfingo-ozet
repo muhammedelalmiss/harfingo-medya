@@ -68,6 +68,13 @@ else:
     satirlar.append('💰 Satış: yok')
 if iade:
     satirlar.append(f'↩️ İade/iptal: {iade}')
+try:
+    sys.path.insert(0, '/opt/harfingo/repo/sunucu/tools')
+    import gunluk
+    bugun = datetime.now(TR).date()
+    satirlar.append(f'🏙 Bugünün şehri: {gunluk.ILLER[str(gunluk.gunun_ili(bugun))]}')
+except Exception:
+    pass
 satirlar.append(f'📱 Sunucuya bağlanan cihaz (1.1.0+): ~{len(cihaz)} · açılış: {acilis} · içerik indirme: {indirme}')
 satirlar.append(f'🖥 Disk: %{disk.used * 100 // disk.total} dolu')
 if Path('/var/run/reboot-required').exists():

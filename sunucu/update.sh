@@ -11,6 +11,9 @@ YAYIN=/opt/harfingo/yayin
 VENV=/opt/harfingo/venv
 FORCE=${1:-}
 log() { echo "$(date -Is) $*"; }
+# Aynı anda iki güncelleme çalışmasın (zamanlayıcı + günlük bulmaca üreticisi + elle çalıştırma).
+exec 9>/run/harfingo-update.lock
+flock -w 600 9 || { log "başka bir güncelleme sürüyor, atlandı"; exit 0; }
 
 # Dosyayı istenen içerikle yazar; içerik zaten aynıysa dokunmaz. Değiştiyse 0, aynıysa 1 döner.
 yaz() { # yaz HEDEF MOD  (içerik stdin'den)
@@ -62,13 +65,18 @@ if ! cmp -s sunucu/api/requirements.txt "$VENV/.requirements" || [ "$FORCE" = --
   CHANGED="$CHANGED"$'\nsunucu/api/requirements.txt'
 fi
 
-# --- 3) İçerik: doğrula, sonra yayına al ------------------------------------
+# --- 3) İçerik: taban + üretilen günlük bulmacalar → doğrula → yayına al -------
 install -d -o root -g root -m 755 "$YAYIN"
-YENI=sunucu/icerik/levels.json
+install -d -o root -g root -m 755 /var/lib/harfingo-icerik
+YENI="$YAYIN/.aday.json"
+if ! /usr/bin/python3 -I sunucu/tools/gunluk.py birlestir sunucu/icerik/levels.json /var/lib/harfingo-icerik "$YENI" "$YAYIN/levels.json"; then
+  log "UYARI: günlük bulmacalar eklenemedi, yalnızca taban içerik kullanılıyor"
+  cp sunucu/icerik/levels.json "$YENI"
+fi
 if ! cmp -s "$YENI" "$YAYIN/levels.json"; then
   if SONUC=$(/usr/bin/python3 -I sunucu/tools/dogrula.py "$YENI" "$YAYIN/levels.json"); then
-    install -o root -g root -m 644 "$YENI" "$YAYIN/.levels.json.tmp"
-    mv -f "$YAYIN/.levels.json.tmp" "$YAYIN/levels.json"
+    chmod 644 "$YENI"
+    mv -f "$YENI" "$YAYIN/levels.json"
     log "içerik yayında — $SONUC"
   else
     log "$SONUC"
@@ -76,6 +84,7 @@ if ! cmp -s "$YENI" "$YAYIN/levels.json"; then
     ICERIK_HATA=1
   fi
 fi
+rm -f "$YENI"
 
 # --- systemd birimleri -------------------------------------------------------
 UNITS=0; API_UNIT=0
@@ -149,7 +158,31 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 UNIT
+yaz /etc/systemd/system/harfingo-gunluk.service 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo gunluk bulmaca uretici
+[Service]
+Type=oneshot
+TimeoutStartSec=30min
+Nice=10
+EnvironmentFile=-/etc/harfingo/telegram.env
+ExecStart=/usr/local/sbin/harfingo-gunluk
+UNIT
+yaz /etc/systemd/system/harfingo-gunluk.timer 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo gunluk bulmaca uretici (03:20 TR)
+[Timer]
+OnCalendar=*-*-* 00:20:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
 if [ "$UNITS" = 1 ]; then systemctl daemon-reload; log "systemd birimleri güncellendi"; fi
+if ! systemctl is-enabled --quiet harfingo-gunluk.timer 2>/dev/null; then
+  systemctl enable harfingo-gunluk.timer >/dev/null 2>&1 && systemctl start harfingo-gunluk.timer
+  systemctl start --no-block harfingo-gunluk.service   # ilk üretimi hemen yap
+  log "günlük bulmaca üreticisi etkinleştirildi"
+fi
 for t in harfingo-izle.timer harfingo-ozet.timer; do
   systemctl is-enabled --quiet "$t" 2>/dev/null || { systemctl enable --now "$t" >/dev/null 2>&1 && log "$t etkinleştirildi"; }
 done

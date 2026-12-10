@@ -18,3 +18,8 @@ Sırlar (şifre, anahtar) bu depoda **tutulmaz**; sunucuda `/etc/systemd/system/
 - `/v1/play/rtdn`: Google Play gerçek zamanlı bildirimleri (Pub/Sub push, OIDC ile doğrulanır) → Telegram + `/var/lib/harfingo/satislar.jsonl`.
 - `harfingo-izle` (5 dk): servis/HTTPS/disk kontrolü; sorun başlayınca ve bitince Telegram'a yazar.
 - `harfingo-ozet` (her gün 09:00 TR): dünkü satışlar, sunucuya bağlanan cihazlar, disk durumu.
+
+## Günün Şehri: her gün yeni bulmaca
+- `tools/gunluk.py` uygulamadaki gün→il hesabını taklit eder; sırası 2-8 gün sonra gelecek iller için o ilin kelimelerinden yeni kolay/orta/zor bulmaca üretir (`/var/lib/harfingo-icerik/gunluk.json`).
+- `harfingo-gunluk` her gece 03:20 (TR) çalışır, yeni içeriği yayına alır ve Telegram'a bildirir.
+- Yayınlanan içerik = `icerik/levels.json` (taban) + üretilen bulmacalar; her zaman `dogrula.py`'den geçer.

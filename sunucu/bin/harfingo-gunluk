@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Sırası yaklaşan iller için yeni "Günün Şehri" bulmacaları üretir, yayına alır ve Telegram'a bildirir.
+set -euo pipefail
+R=/opt/harfingo/repo/sunucu
+OUT=$(/usr/bin/python3 -I "$R/tools/gunluk.py" uret "$R/icerik/levels.json" /var/lib/harfingo-icerik)
+[ -n "$OUT" ] || exit 0
+echo "$OUT"
+/usr/local/sbin/harfingo-update
+harfingo-telegram "🧩 Yeni Günün Şehri bulmacaları hazır:
+$OUT"
