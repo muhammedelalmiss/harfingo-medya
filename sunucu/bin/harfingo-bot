@@ -286,14 +286,18 @@ def ig_kontrol():
     d = ig_durum()
     for f in sorted(IG_DIR.glob('plan-*.json')):
         hafta = f.stem[5:]
-        if hafta in d:
-            continue
+        ham = f.read_bytes()
+        import hashlib
+        oz = hashlib.sha256(ham).hexdigest()[:16]
+        if d.get(hafta, {}).get('oz') == oz:
+            continue  # bu plan zaten gönderildi (değişirse onay sıfırlanıp yeniden sorulur)
         try:
-            plan = json.loads(f.read_text(encoding='utf-8'))
+            plan = json.loads(ham)
         except ValueError:
             continue
         gorseller = []
-        satirlar = [f'📸 Instagram planı · {hafta} haftası', '']
+        degisti = hafta in d
+        satirlar = [f'📸 Instagram planı · {hafta} haftası' + (' (GÜNCELLENDİ, yeniden onay gerekiyor)' if degisti else ''), '']
         for g in plan.get('gunler', []):
             satirlar.append(f'• {g.get("tarih", "")[5:]} · {g.get("ozet", "")}')
             for p_ in g.get('paylasimlar', []):
@@ -305,7 +309,7 @@ def ig_kontrol():
         yaz('\n'.join(satirlar) + '\n\nTüm görseller: ' + RAW.replace('raw.githubusercontent.com', 'github.com').replace('/main/', '/tree/main/'),
             reply_markup={'inline_keyboard': [[{'text': '✅ Haftayı onayla', 'callback_data': 'igok:' + hafta},
                                                {'text': '✖️ Onaylama', 'callback_data': 'igno:' + hafta}]]})
-        d[hafta] = {'onay': False, 'gonderildi': datetime.now(TR).isoformat(timespec='seconds')}
+        d[hafta] = {'onay': False, 'oz': oz, 'gonderildi': datetime.now(TR).isoformat(timespec='seconds')}
         ig_kaydet(d)
 
 
