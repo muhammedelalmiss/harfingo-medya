@@ -55,7 +55,7 @@ python3 -m venv /opt/harfingo/venv
 /opt/harfingo/venv/bin/pip install --quiet --upgrade pip
 /opt/harfingo/venv/bin/pip install --quiet -r /opt/harfingo/repo/sunucu/api/requirements.txt
 chown -R harfingo:harfingo /opt/harfingo
-git config --global --add safe.directory /opt/harfingo/repo
+git config --system --add safe.directory /opt/harfingo/repo
 
 say "Servisler"
 cat > /etc/systemd/system/harfingo-api.service <<UNIT

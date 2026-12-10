@@ -2,6 +2,8 @@
 # GitHub'daki değişiklikleri çeker; bir şey değiştiyse servisi yeniler. (systemd zamanlayıcısı 5 dk'da bir çalıştırır)
 set -euo pipefail
 REPO=/opt/harfingo/repo
+export HOME=/root
+git config --system --get-all safe.directory 2>/dev/null | grep -qx "$REPO" || git config --system --add safe.directory "$REPO"
 cd "$REPO"
 git fetch --quiet origin main
 if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] && [ "${1:-}" != "--force" ]; then exit 0; fi
