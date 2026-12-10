@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+    inputs:
+      test:
+        description: 'Telegram test mesajı gönder'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -40,6 +45,12 @@ jobs:
           echo "önceki=$onceki şimdi=$simdi"
           tg() { [ -n "$TOKEN" ] && [ -n "$CHAT" ] && curl -fsS --max-time 20 -o /dev/null \
                  --data-urlencode "chat_id=$CHAT" --data-urlencode "text=$1" "https://api.telegram.org/bot$TOKEN/sendMessage" || true; }
+          if [ "${{ inputs.test }}" = "true" ]; then
+            if [ -z "$TOKEN" ] || [ -z "$CHAT" ]; then echo "::error::TELEGRAM_TOKEN / TELEGRAM_CHAT gizli anahtarları bulunamadı"; exit 1; fi
+            curl -fsS --max-time 20 -o /dev/null --data-urlencode "chat_id=$CHAT" \
+              --data-urlencode "text=✅ Dış izleme Telegram'a bağlandı. Sunucu durumu: $simdi" "https://api.telegram.org/bot$TOKEN/sendMessage" \
+              || { echo "::error::Telegram mesajı gönderilemedi (token veya sohbet kimliği hatalı olabilir)"; exit 1; }
+          fi
           if [ "$simdi" = yanit_yok ] && [ "$onceki" = calisiyor ]; then
             tg "🔴 Harfingo sunucusu 1 dakikadır yanıt vermiyor (GitHub dış izleme). Oyuncular içerik ve satın alma doğrulaması alamayabilir."
             echo "degisti=coktu" >> "$GITHUB_OUTPUT"
