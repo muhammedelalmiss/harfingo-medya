@@ -55,6 +55,7 @@ fi
 # Yardımcı komutlar (harfingo-telegram, harfingo-izle, harfingo-ozet, harfingo-telegram-kur)
 install -d -m 700 /etc/harfingo
 for f in sunucu/bin/*; do
+  [ -f "$f" ] || continue
   cmp -s "$f" "/usr/local/sbin/$(basename "$f")" || install -o root -g root -m 755 "$f" "/usr/local/sbin/$(basename "$f")"
 done
 
