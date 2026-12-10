@@ -76,6 +76,12 @@ try:
 except Exception:
     pass
 satirlar.append(f'📱 Sunucuya bağlanan cihaz (1.1.0+): ~{len(cihaz)} · açılış: {acilis} · içerik indirme: {indirme}')
+try:
+    import firebase
+    if firebase.hazir():
+        satirlar += firebase.ozet_satirlari(dun)
+except Exception as e:
+    satirlar.append(f'Firebase bilgisi alınamadı ({type(e).__name__})')
 satirlar.append(f'🖥 Disk: %{disk.used * 100 // disk.total} dolu')
 if Path('/var/run/reboot-required').exists():
     satirlar.append('🔁 Yeniden başlatma bekleyen güncelleme var (04:00\'te otomatik)')

@@ -23,3 +23,7 @@ Sırlar (şifre, anahtar) bu depoda **tutulmaz**; sunucuda `/etc/systemd/system/
 - `tools/gunluk.py` uygulamadaki gün→il hesabını taklit eder; sırası 2-8 gün sonra gelecek iller için o ilin kelimelerinden yeni kolay/orta/zor bulmaca üretir (`/var/lib/harfingo-icerik/gunluk.json`).
 - `harfingo-gunluk` her gece 03:20 (TR) çalışır, yeni içeriği yayına alır ve Telegram'a bildirir.
 - Yayınlanan içerik = `icerik/levels.json` (taban) + üretilen bulmacalar; her zaman `dogrula.py`'den geçer.
+
+## Firebase (salt okunur)
+- Servis hesabı `harfingo-sunucu` (Cloud Datastore Viewer + Firebase Authentication Viewer). Anahtar: `sudo harfingo-anahtar-kur` ile `/etc/harfingo/gcp.json` (yalnızca root).
+- Günlük özete oyuncu sayıları, haftalık lig ve aylık sezon ilk 10'u eklenir; `harfingo-yedek` her gece 03:40 (TR) sıralamaları `/var/backups/harfingo/` altına yedekler (30 gün).

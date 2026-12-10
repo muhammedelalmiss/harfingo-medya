@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Google Cloud servis hesabı anahtarını (JSON) sunucuya güvenle yerleştirir. Anahtar yalnızca root'a açık kalır.
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "root olarak çalıştır"; exit 1; }
+HEDEF=/etc/harfingo/gcp.json
+BEKLENEN=harfingo-sunucu@harfingo-8c06e.iam.gserviceaccount.com
+install -d -m 700 /etc/harfingo
+TMP=$(mktemp); chmod 600 "$TMP"; trap 'rm -f "$TMP"' EXIT
+echo "İndirdiğin JSON dosyasının TAMAMINI kopyala, buraya sağ tıkla (yapıştır)."
+echo "Yapıştırma bitince otomatik algılanır (ekranda görünmez)."
+stty -echo 2>/dev/null || true
+python3 -c '
+import json, sys
+buf = ""
+for line in sys.stdin:
+    buf += line
+    if line.strip().startswith("}"):
+        try:
+            json.loads(buf); break
+        except ValueError:
+            pass
+open(sys.argv[1], "w").write(buf)
+' "$TMP" </dev/tty
+stty echo 2>/dev/null || true; echo
+python3 - "$TMP" "$BEKLENEN" <<'PY' || { echo "Bu geçerli bir harfingo-sunucu anahtarı değil. Dosyanın tamamını kopyaladığından emin ol."; exit 1; }
+import json, sys
+d = json.load(open(sys.argv[1]))
+assert d.get('type') == 'service_account' and d.get('client_email') == sys.argv[2] and 'private_key' in d
+PY
+install -o root -g root -m 600 "$TMP" "$HEDEF"
+echo "Anahtar yerleştirildi. Firebase bağlantısı deneniyor..."
+/opt/harfingo/venv/bin/python - <<'PY'
+import sys
+sys.path.insert(0, '/opt/harfingo/repo/sunucu/tools')
+import firebase
+print('  Tüm zamanlar sıralamasındaki oyuncu sayısı:', firebase.say('', 'players'))
+print('  Firebase kullanıcı sayısı (anonim dahil):', len(firebase.kullanicilar()))
+PY
+harfingo-telegram "🔑 Sunucu Firebase'e bağlandı. Günlük özete oyuncu sayıları ve lig bilgisi eklenecek; sıralamalar her gece yedeklenecek."
+echo "Tamam. Bilgisayarındaki indirilen JSON dosyasını artık silebilirsin."

@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+"""Her gece sıralama verilerini (Firestore) sunucuya yedekler; son 30 gün saklanır."""
+import sys
+from pathlib import Path
+sys.path.insert(0, '/opt/harfingo/repo/sunucu/tools')
+sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
+import firebase
+from play import telegram
+if not firebase.hazir():
+    sys.exit(0)
+try:
+    print(firebase.yedekle(Path('/var/backups/harfingo')))
+except Exception as e:
+    telegram(f'⚠️ Gece Firestore yedeği alınamadı: {type(e).__name__}: {e}'[:500])
+    sys.exit(1)
