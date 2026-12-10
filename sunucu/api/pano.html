@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Harfingo Pano</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#081834;--card:#0f2347;--card2:#13305f;--line:#1f3a6b;--ink:#f2f5fb;--ink2:#a9b8d6;--ink3:#7487ab;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--gold:#f2b632;--good:#0aac23;--warn:#fbb315;--crit:#dc3c3d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px;background:rgba(8,24,52,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:20px;letter-spacing:.2px}header h1 b{color:var(--gold)}
+.durum{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;font-weight:600;font-size:13px}
+.durum.iyi{background:rgba(10,172,35,.15);color:#5fd872}.durum.kotu{background:rgba(220,60,61,.18);color:#ff8a8a}
+.zaman{color:var(--ink3);font-size:12px;margin-left:auto}
+main{padding:18px 20px 40px;max-width:1400px;margin:0 auto}
+.kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.k .e{color:var(--ink2);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.k .d{font-size:28px;font-weight:750;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.k .a{color:var(--ink3);font-size:12px}
+.k.vurgu .d{color:var(--gold)}
+.izgara{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.p{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-width:0}
+.p h2{margin:0 0 10px;font-size:14px;color:var(--ink2);font-weight:650;display:flex;justify-content:space-between;align-items:baseline}
+.p h2 small{color:var(--ink3);font-weight:500;font-size:12px}
+.g8{grid-column:span 8}.g6{grid-column:span 6}.g4{grid-column:span 4}.g12{grid-column:span 12}
+@media(max-width:980px){.g8,.g6,.g4{grid-column:span 12}}
+@media(max-width:520px){main{padding:12px 10px 30px}.kpi{grid-template-columns:repeat(2,1fr);gap:8px}.k{padding:10px 12px}.k .d{font-size:21px}.k .e{font-size:11px}header{padding:10px 12px}.grafik{height:190px}}
+.grafik{position:relative;height:220px}
+.lejant{display:flex;gap:14px;margin:-4px 0 8px;color:var(--ink2);font-size:12px}
+.lejant i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.cubuk{margin:8px 0}.cubuk .ust{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2)}
+.cubuk .alt{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}
+.cubuk .alt span{display:block;height:100%;border-radius:4px;background:var(--s1)}
+ul.l{list-style:none;margin:0;padding:0}ul.l li{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+ul.l li:last-child{border-bottom:0}
+.nokta{width:9px;height:9px;border-radius:50%;flex:none}.nokta.iyi{background:var(--good)}.nokta.kotu{background:var(--crit)}.nokta.notr{background:var(--ink3)}
+.etiket{font-size:11px;color:var(--ink3);margin-left:auto;white-space:nowrap}
+.akis li .ik{width:22px;text-align:center;flex:none}
+.bos{color:var(--ink3);font-size:13px;padding:8px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--ink3);font-weight:600;font-size:12px}
+td.s,th.s{text-align:right;font-variant-numeric:tabular-nums}
+.hata{background:rgba(220,60,61,.15);border:1px solid rgba(220,60,61,.4);color:#ffb3b3;border-radius:12px;padding:10px 14px;margin-bottom:12px;display:none}
+footer{color:var(--ink3);font-size:12px;text-align:center;margin-top:18px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧩 <b>Harfingo</b> Pano</h1>
+  <span id="durum" class="durum iyi">● Yükleniyor</span>
+  <span class="zaman" id="zaman"></span>
+</header>
+<main>
+  <div class="hata" id="hata"></div>
+  <section class="kpi" id="kpi"></section>
+  <section class="izgara">
+    <div class="p g8"><h2>Canlı trafik <small>son 3 saat · dakikalık istek</small></h2>
+      <div class="lejant"><span><i style="background:var(--s1)"></i>İstek</span><span><i style="background:var(--s2)"></i>Hata (5xx)</span></div>
+      <div class="grafik"><canvas id="gDakika" role="img" aria-label="Son 3 saatte dakikalık istek ve hata sayısı"></canvas></div></div>
+    <div class="p g4"><h2>Canlı olaylar <small>son 40</small></h2><ul class="l akis" id="olaylar"></ul></div>
+
+    <div class="p g6"><h2>Oyuncular <small>son 30 gün</small></h2>
+      <div class="lejant"><span><i style="background:var(--s1)"></i>Yeni oyuncu</span><span><i style="background:var(--s2)"></i>O gün aktif</span></div>
+      <div class="grafik"><canvas id="gOyuncu" role="img" aria-label="Son 30 günde yeni ve aktif oyuncu sayısı"></canvas></div></div>
+    <div class="p g6"><h2>Ciro <small>son 30 gün · ₺ (test hariç)</small></h2>
+      <div class="grafik"><canvas id="gCiro" role="img" aria-label="Son 30 günde günlük ciro"></canvas></div></div>
+
+    <div class="p g6"><h2>Uygulama açılışı <small>son 24 saat · saatlik</small></h2>
+      <div class="grafik"><canvas id="gSaat" role="img" aria-label="Son 24 saatte saatlik uygulama açılışı"></canvas></div></div>
+    <div class="p g6"><h2>Yanıt süresi <small>son 3 saat · en yavaş %5 (ms)</small></h2>
+      <div class="grafik"><canvas id="gP95" role="img" aria-label="Son 3 saatte yanıt süresi"></canvas></div></div>
+
+    <div class="p g4"><h2>Sunucu</h2><div id="sistem"></div></div>
+    <div class="p g4"><h2>Servisler ve işler</h2><ul class="l" id="servis"></ul></div>
+    <div class="p g4"><h2>Bu haftanın ligi <small id="ligSay"></small></h2><table id="lig"></table></div>
+
+    <div class="p g6"><h2>Son satışlar</h2><table id="satis"></table></div>
+    <div class="p g6"><h2>Son 7 gün <small>tablo</small></h2><table id="tablo"></table></div>
+  </section>
+  <footer>Veriler her dakika güncellenir · sayfa 30 saniyede bir yenilenir · IP adresleri saklanmaz</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const tl = n => (n || 0).toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ₺';
+const sayi = n => (n ?? 0).toLocaleString('tr-TR');
+const yuzde = v => v == null ? '–' : '%' + (v * 100).toLocaleString('tr-TR', {maximumFractionDigits: 2});
+const saat = ts => new Date(ts * 1000).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'});
+const gunAd = g => new Date(g + 'T12:00:00').toLocaleDateString('tr-TR', {day: 'numeric', month: 'short'});
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+Chart.defaults.color = css('--ink3'); Chart.defaults.font.family = 'system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+Chart.defaults.borderColor = 'rgba(255,255,255,.06)'; Chart.defaults.plugins.legend.display = false;
+Chart.defaults.plugins.tooltip.backgroundColor = '#05112a'; Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.plugins.tooltip.mode = 'index'; Chart.defaults.plugins.tooltip.intersect = false;
+Chart.defaults.maintainAspectRatio = false; Chart.defaults.animation = false;
+const eksen = {x: {grid: {display: false}, ticks: {maxTicksLimit: 8, maxRotation: 0}}, y: {beginAtZero: true, ticks: {maxTicksLimit: 5, precision: 0}}};
+const cizgi = (renk) => ({borderColor: renk, backgroundColor: renk, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: .3});
+const cubuk = (renk) => ({backgroundColor: renk, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 22, categoryPercentage: .8, barPercentage: .9});
+const G = {};
+function grafik(id, tip, veriler, ek = {}) {
+  if (G[id]) { G[id].data = veriler; G[id].update('none'); return; }
+  G[id] = new Chart($(id), {type: tip, data: veriler, options: {scales: eksen, ...ek}});
+}
+const IK = {oyuncu: '🆕', donum: '🎉', uyari: '🚨', duzeldi: '✅'};
+const SERVIS = {'harfingo-api': 'İçerik API', 'harfingo-update': 'Otomatik güncelleme', 'harfingo-bot': 'Telegram botu',
+  'harfingo-gunluk': 'Günlük bulmaca', 'harfingo-yedek': 'Gece yedeği', 'harfingo-ozet': 'Sabah özeti',
+  'harfingo-oto@haftasonu': 'Hafta sonu etkinliği', 'harfingo-oto@lig': 'Lig duyurusu', 'harfingo-oto@ozelgun': 'Bayram etkinliği',
+  'caddy': 'Web sunucusu (HTTPS)', 'fail2ban': 'Saldırı koruması'};
+
+function kart(e, d, a, vurgu) { return `<div class="k${vurgu ? ' vurgu' : ''}"><div class="e">${e}</div><div class="d">${d}</div><div class="a">${a}</div></div>`; }
+
+async function yenile() {
+  let v;
+  try {
+    const r = await fetch('/admin/api/pano', {cache: 'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    v = await r.json();
+    $('hata').style.display = 'none';
+  } catch (e) { $('hata').textContent = 'Veri alınamadı: ' + e.message + ' (toplayıcı yeni kurulduysa 1–2 dakika bekleyin)'; $('hata').style.display = 'block'; return; }
+  const c = v.canli || {}, o = v.oyuncu || {}, s = v.satis || {}, l = v.lig || {}, k = v.cokme || {}, sis = v.sistem || {};
+  const yas = (Date.now() - new Date(v.guncel)) / 1000;
+  $('zaman').textContent = 'Güncellendi: ' + new Date(v.guncel).toLocaleTimeString('tr-TR') + (yas > 180 ? ' ⚠️ (veri eski)' : '');
+  const uy = v.uyarilar || [];
+  $('durum').className = 'durum ' + (uy.length || yas > 180 ? 'kotu' : 'iyi');
+  $('durum').textContent = uy.length ? `● ${uy.length} uyarı açık` : (yas > 180 ? '● Toplayıcı yanıt vermiyor' : '● Tüm sistemler normal');
+  $('kpi').innerHTML =
+    kart('Şu an aktif', sayi(c.aktif_15dk), 'son 15 dakikada açan cihaz', true) +
+    kart('Bugün açılış', sayi(c.bugun_acilis), sayi(c.bugun_cihaz) + ' farklı cihaz') +
+    kart('Toplam oyuncu', sayi(o.toplam), '+' + sayi(o.bugun_yeni) + ' bugün', true) +
+    kart('Aktif oyuncu', sayi(o.aktif_1g), `7 gün: ${sayi(o.aktif_7g)} · 30 gün: ${sayi(o.aktif_30g)}`) +
+    kart('Bugün ciro', tl(s.bugun_ciro), sayi(s.bugun_adet) + ' satış', true) +
+    kart('Bu ay ciro', tl(s.ay_ciro), sayi(s.ay_adet) + ' satış · ' + sayi(s.iade_ay) + ' iade') +
+    kart('Ligde bu hafta', sayi(l.hafta), 'bu ay sezonda ' + sayi(l.sezon)) +
+    kart('Çökme oranı', yuzde(k.cokme), k.gun ? `${gunAd(k.gun)} · donma ${yuzde(k.donma)}` : 'Play verisi bekleniyor');
+
+  const dk = v.dakika || [];
+  grafik('gDakika', 'line', {labels: dk.map(x => saat(x.ts)), datasets: [
+    {label: 'İstek', data: dk.map(x => x.istek), ...cizgi(css('--s1')), fill: {target: 'origin', above: 'rgba(51,140,237,.12)'}},
+    {label: 'Hata', data: dk.map(x => x.hata), ...cizgi(css('--s2'))}]});
+  grafik('gP95', 'line', {labels: dk.map(x => saat(x.ts)), datasets: [{label: 'ms', data: dk.map(x => x.p95), ...cizgi(css('--s3'))}]});
+  const sa = v.saatlik || [];
+  grafik('gSaat', 'bar', {labels: sa.map(x => saat(x.ts)), datasets: [{label: 'Açılış', data: sa.map(x => x.acilis), ...cubuk(css('--s1'))}]});
+  const gn = v.gunluk || [];
+  grafik('gOyuncu', 'bar', {labels: gn.map(x => gunAd(x.gun)), datasets: [
+    {label: 'Yeni oyuncu', data: gn.map(x => x.yeni), ...cubuk(css('--s1')), order: 2},
+    {label: 'Aktif', data: gn.map(x => x.aktif), type: 'line', ...cizgi(css('--s2')), pointRadius: 2, order: 1}]});
+  grafik('gCiro', 'bar', {labels: gn.map(x => gunAd(x.gun)), datasets: [{label: 'Ciro ₺', data: gn.map(x => x.ciro), ...cubuk(css('--s3'))}]},
+    {plugins: {tooltip: {callbacks: {label: t => tl(t.raw)}}}});
+
+  const ol = v.olaylar || [];
+  $('olaylar').innerHTML = ol.length ? ol.map(x => `<li><span class="ik">${IK[x.tur] || '•'}</span>${esc(x.metin)}<span class="etiket">${new Date(x.ts * 1000).toLocaleString('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</span></li>`).join('')
+    : '<li class="bos">Henüz olay yok. Yeni oyuncular, dönüm noktaları ve uyarılar burada görünür.</li>';
+  const cub = (ad, deg, renk) => `<div class="cubuk"><div class="ust"><span>${ad}</span><b>%${deg}</b></div><div class="alt"><span style="width:${Math.min(100, deg)}%;background:${deg >= 90 ? css('--crit') : deg >= 75 ? css('--warn') : renk}"></span></div></div>`;
+  const yukY = Math.round(100 * (sis.yuk?.[0] || 0) / (sis.cekirdek || 1));
+  $('sistem').innerHTML = cub('İşlemci yükü', yukY, css('--s1')) + cub('Bellek', sis.bellek || 0, css('--s1')) + cub('Disk', sis.disk || 0, css('--s1')) +
+    `<div class="a" style="color:var(--ink3);font-size:12px;margin-top:10px">Açık kalma: ${sayi(Math.floor((sis.acik_kalma_saat || 0) / 24))} gün · ${sis.cekirdek || '?'} çekirdek${sis.yeniden_baslat ? ' · 🔁 gece yeniden başlatılacak' : ''}<br>Bugün ${sayi(c.bugun_istek)} istek · ${sayi(c.bugun_hata)} hata</div>`;
+  $('servis').innerHTML = Object.entries(sis.servis || {}).map(([ad, x]) => {
+    const kotu = x.durum === 'failed', calisiyor = x.durum === 'active';
+    const yazi = kotu ? 'Hata' : calisiyor ? 'Çalışıyor' : (x.sonuc === 'success' ? 'Bekliyor (son çalışma başarılı)' : 'Bekliyor');
+    return `<li><span class="nokta ${kotu ? 'kotu' : calisiyor || x.sonuc === 'success' ? 'iyi' : 'notr'}"></span>${esc(SERVIS[ad] || ad)}<span class="etiket">${kotu ? '⚠️ ' : ''}${yazi}</span></li>`;
+  }).join('');
+  $('ligSay').textContent = sayi(l.hafta) + ' oyuncu';
+  $('lig').innerHTML = (l.lider || []).length ? '<tr><th>#</th><th>Oyuncu</th><th class="s">Puan</th></tr>' + l.lider.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.ad)}</td><td class="s">${sayi(p.puan)}</td></tr>`).join('')
+    : '<tr><td class="bos">Bu hafta henüz skor yok.</td></tr>';
+  $('satis').innerHTML = (s.son || []).length ? '<tr><th>Zaman</th><th>Ürün</th><th class="s">Fiyat</th></tr>' + s.son.map(x => `<tr><td>${new Date(x.zaman).toLocaleString('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</td><td>${esc(x.urun)}</td><td class="s">${tl(x.fiyat)}</td></tr>`).join('')
+    : '<tr><td class="bos">Henüz gerçek satış yok (test satın almaları sayılmaz).</td></tr>';
+  $('tablo').innerHTML = '<tr><th>Gün</th><th class="s">Yeni</th><th class="s">Aktif</th><th class="s">Açılış</th><th class="s">Satış</th><th class="s">Ciro</th></tr>' +
+    gn.slice(-7).reverse().map(x => `<tr><td>${gunAd(x.gun)}</td><td class="s">${sayi(x.yeni)}</td><td class="s">${sayi(x.aktif)}</td><td class="s">${sayi(x.acilis)}</td><td class="s">${sayi(x.satis)}</td><td class="s">${tl(x.ciro)}</td></tr>`).join('');
+}
+yenile(); setInterval(yenile, 30000);
+</script>
+</body>
+</html>

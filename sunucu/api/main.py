@@ -90,6 +90,23 @@ def test_sayfasi():
     return HTMLResponse(TEST_SAYFASI, headers={'Cache-Control': 'public, max-age=300'})
 
 
+PANO_HTML = Path(__file__).with_name('pano.html')
+PANO_VERI = Path(os.environ.get('HARFINGO_PANO', '/var/lib/harfingo/pano.json'))
+
+
+@app.get('/admin/pano', response_class=HTMLResponse)
+def pano():
+    return HTMLResponse(PANO_HTML.read_text(encoding='utf-8'), headers={'Cache-Control': 'no-store'})
+
+
+@app.get('/admin/api/pano')
+def pano_veri():
+    try:
+        return Response(PANO_VERI.read_bytes(), media_type='application/json', headers={'Cache-Control': 'no-store'})
+    except OSError:
+        return JSONResponse({'hata': 'pano verisi henüz yok'}, status_code=503, headers={'Cache-Control': 'no-store'})
+
+
 @app.get('/admin/', response_class=HTMLResponse)
 def admin():
     lv = load('levels.json')['doc']
@@ -97,6 +114,7 @@ def admin():
     rows = ''.join(f"<tr><td>{plate}</td><td>{sum(len(t) for t in tiers)}</td></tr>" for plate, tiers in sorted(lv['levelTiers'].items(), key=lambda x: int(x[0])))
     return f"""<!doctype html><meta charset=utf-8><title>Harfingo yönetim</title>
 <style>body{{font-family:system-ui;margin:2rem;max-width:720px}}td,th{{padding:4px 12px;border-bottom:1px solid #ddd}}</style>
+<p><a href=\"/admin/pano\" style=\"font-size:18px\">📊 Canlı panoyu aç</a></p>
 <h1>Harfingo içerik</h1>
 <p>Sürüm <b>{lv['version']}</b> · özet <code>{lv['hash']}</code></p>
 <p>{len(lv['levelTiers'])} il · {n} seviye · {len(lv['dailyData'])} günlük bulmaca · {len(lv['dictionary'])} sözlük kelimesi</p>

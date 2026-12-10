@@ -263,6 +263,20 @@ Unit=harfingo-oto@ozelgun.service
 [Install]
 WantedBy=timers.target
 UNIT
+yaz /etc/systemd/system/harfingo-nabiz.service 644 <<'UNIT' && UNITS=1 && NABIZ_UNIT=1 || true
+[Unit]
+Description=Harfingo nabiz: canli pano verisi ve anlik Telegram bildirimleri
+After=network-online.target
+Wants=network-online.target
+[Service]
+ExecStart=/opt/harfingo/venv/bin/python -u /usr/local/sbin/harfingo-nabiz
+Restart=always
+RestartSec=20
+Nice=5
+NoNewPrivileges=true
+[Install]
+WantedBy=multi-user.target
+UNIT
 yaz /etc/systemd/system/harfingo-bot.service 644 <<'UNIT' && UNITS=1 && BOT_UNIT=1 || true
 [Unit]
 Description=Harfingo Telegram kontrol paneli
@@ -291,6 +305,12 @@ if ! systemctl is-enabled --quiet harfingo-gunluk.timer 2>/dev/null; then
   systemctl start --no-block harfingo-gunluk.service   # ilk üretimi hemen yap
   log "günlük bulmaca üreticisi etkinleştirildi"
 fi
+if ! systemctl is-enabled --quiet harfingo-nabiz 2>/dev/null; then
+  systemctl enable --now harfingo-nabiz >/dev/null 2>&1 && log "canlı pano toplayıcısı başlatıldı"
+elif [ "${NABIZ_UNIT:-0}" = 1 ] || ! cmp -s sunucu/bin/harfingo-nabiz "$VENV/.nabiz"; then
+  systemctl restart --no-block harfingo-nabiz && log "canlı pano toplayıcısı yeniden başlatıldı"
+fi
+cp sunucu/bin/harfingo-nabiz "$VENV/.nabiz"
 for t in harfingo-izle.timer harfingo-ozet.timer harfingo-yedek.timer harfingo-oto-haftasonu.timer harfingo-oto-lig.timer harfingo-oto-ozelgun.timer; do
   systemctl is-enabled --quiet "$t" 2>/dev/null || { systemctl enable --now "$t" >/dev/null 2>&1 && log "$t etkinleştirildi"; }
 done

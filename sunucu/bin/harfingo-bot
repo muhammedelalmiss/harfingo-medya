@@ -136,6 +136,8 @@ def alphaya_tasi(rel):
 # ---------------- komutlar ----------------
 def k_yardim(_):
     yaz('🎮 Harfingo komutları\n\n'
+        '/pano – canlı rakamlar + pano bağlantısı\n'
+        '/bildirimler – anlık bildirim ayarları\n'
         '/durum – sunucu, içerik, ayarlar\n'
         '/ozet – dünün özetini şimdi gönder\n'
         '/bildir Başlık | Metin – tüm oyunculara bildirim\n'
@@ -493,10 +495,63 @@ def k_otomasyon(arg):
         + '\n\nDeğiştirmek için: /otomasyon kapat haftasonu  ·  /otomasyon ac haftasonu')
 
 
+# ---------------- canlı pano ----------------
+PANO = Path('/var/lib/harfingo/pano.json')
+BILDIRIM = Path('/var/lib/harfingo-icerik/bildirim.json')
+BILDIRIM_AD = {'yeni_oyuncu': 'Her yeni oyuncuda anlık bildirim', 'donum': 'Dönüm noktaları (10., 100., 1000. oyuncu…)',
+               'uyari': 'Sunucu uyarıları (hata, yavaşlama, çöken iş)'}
+
+
+def k_pano(_):
+    try:
+        v = json.loads(PANO.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return yaz('Pano verisi henüz yok; toplayıcı birkaç dakika içinde başlar.')
+    c, o, s, l, k = v.get('canli', {}), v.get('oyuncu', {}), v.get('satis', {}), v.get('lig', {}), v.get('cokme', {})
+    sis = v.get('sistem', {}); uy = v.get('uyarilar', [])
+    tl = lambda x: f'{x or 0:,.2f}'.replace(',', ' ').replace('.', ',').replace(' ', '.') + ' ₺'
+    kotu = [a for a, x in sis.get('servis', {}).items() if x.get('durum') == 'failed']
+    yaz('📊 Harfingo · şu an\n\n'
+        f'🟢 Şu an aktif: {c.get("aktif_15dk", 0)} cihaz (15 dk)\n'
+        f'📱 Bugün: {c.get("bugun_acilis", 0)} açılış · {c.get("bugun_cihaz", 0)} cihaz\n'
+        f'👥 Oyuncu: {o.get("toplam", 0)} toplam · bugün +{o.get("bugun_yeni", 0)} · aktif 1g/7g/30g: '
+        f'{o.get("aktif_1g", 0)}/{o.get("aktif_7g", 0)}/{o.get("aktif_30g", 0)}\n'
+        f'💰 Bugün {tl(s.get("bugun_ciro"))} ({s.get("bugun_adet", 0)}) · bu ay {tl(s.get("ay_ciro"))} ({s.get("ay_adet", 0)})\n'
+        f'🏅 Ligde bu hafta: {l.get("hafta", 0)} oyuncu\n'
+        + (f'💥 Çökme oranı: %{k["cokme"] * 100:.2f}\n' if k.get('cokme') is not None else '')
+        + f'🖥 Yük {sis.get("yuk", [0])[0]} · bellek %{sis.get("bellek", 0)} · disk %{sis.get("disk", 0)}\n'
+        + (f'🚨 Açık uyarı: {", ".join(uy)}\n' if uy else '✅ Uyarı yok\n')
+        + (f'⚠️ Hatalı iş: {", ".join(kotu)}\n' if kotu else '')
+        + f'\nPano: https://49-12-226-254.sslip.io/admin/pano')
+
+
+def k_bildirimler(arg):
+    try:
+        d = json.loads(BILDIRIM.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        d = {}
+    p = arg.split()
+    if len(p) == 2 and p[0] in ('ac', 'aç', 'kapat') and p[1] in BILDIRIM_AD:
+        d[p[1]] = p[0] != 'kapat'
+    elif len(p) == 3 and p[0] == 'sessiz' and p[1].isdigit() and p[2].isdigit() and int(p[1]) < 24 and int(p[2]) < 24:
+        d['sessiz_bas'], d['sessiz_bit'] = int(p[1]), int(p[2])
+    elif arg:
+        return yaz('Kullanım: /bildirimler kapat yeni_oyuncu · /bildirimler ac donum · /bildirimler sessiz 0 8')
+    if arg:
+        BILDIRIM.parent.mkdir(parents=True, exist_ok=True)
+        BILDIRIM.write_text(json.dumps(d), encoding='utf-8')
+    sb, se = d.get('sessiz_bas', 0), d.get('sessiz_bit', 8)
+    yaz('🔔 Anlık bildirimler\n' + '\n'.join(f'{"✅" if d.get(a, True) else "⏸"} {a} – {t}' for a, t in BILDIRIM_AD.items())
+        + f'\n🌙 Sessiz saat: {sb:02d}:00–{se:02d}:00 (mesajlar gelir ama ses çıkarmaz; uyarılar her zaman sesli)'
+        + '\n💰 Satış bildirimleri Google Play\'den anında gelir (her zaman açık).'
+        + '\n\nDeğiştir: /bildirimler kapat yeni_oyuncu · /bildirimler sessiz 23 8')
+
+
 KOMUTLAR = {'instagram': k_instagram, 'start': k_yardim, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'ozet': k_ozet,
             'bildir': k_bildir, 'duyuru': k_duyuru, 'duyurukaldir': k_duyurukaldir, 'etkinlik': k_etkinlik,
             'etkinlikbitir': k_etkinlikbitir, 'reklam': k_reklam, 'dogrulama': k_dogrulama, 'alpha': k_alpha,
-            'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon}
+            'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon,
+            'pano': k_pano, 'bildirimler': k_bildirimler}
 
 
 def isle(u):
@@ -533,10 +588,10 @@ def isle(u):
 
 def main():
     tg('setMyCommands', commands=[{'command': c, 'description': d} for c, d in [
-        ('durum', 'Sunucu ve ayar durumu'), ('ozet', 'Dünün özeti'), ('bildir', 'Oyunculara bildirim'),
+        ('pano', 'Canlı rakamlar ve pano'), ('durum', 'Sunucu ve ayar durumu'), ('ozet', 'Dünün özeti'), ('bildir', 'Oyunculara bildirim'),
         ('duyuru', 'Ana sayfa duyurusu'), ('etkinlik', 'Altın etkinliği'), ('reklam', 'Geçiş reklamları'),
         ('alpha', 'Sürümü kapalı teste gönder'), ('yorumlar', 'Play yorumlarını kontrol et'),
-        ('otomasyon', 'Otomatik bildirim ve etkinlikler'),
+        ('otomasyon', 'Otomatik bildirim ve etkinlikler'), ('bildirimler', 'Anlık bildirim ayarları'),
         ('yardim', 'Komut listesi')]])
     ofs = None
     while True:

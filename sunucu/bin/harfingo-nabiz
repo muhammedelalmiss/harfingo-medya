@@ -1,0 +1,444 @@
+#!/opt/harfingo/venv/bin/python
+"""Harfingo nabız: canlı pano verisi + anlık Telegram bildirimleri (root olarak, sürekli çalışır).
+
+Her 60 saniyede:
+  • Caddy erişim kaydı → dakikalık istek / hata / gecikme / açılış / aktif cihaz
+  • Sistem → yük, bellek, disk, servis durumları
+  • Satış kaydı → bugün / bu ay satış ve ciro (test hariç)
+Her 2 dakikada Firebase'den en yeni oyuncular (yeni oyuncu bildirimi), 30 dakikada bir tüm oyuncu listesi,
+15 dakikada bir lig sayıları, 6 saatte bir Play çökme oranı.
+
+Çıktı: /var/lib/harfingo/pano.json (içerik servisi /admin/pano'da gösterir; şifreli).
+Kalıcı durum: /var/lib/harfingo-nabiz/durum.db (yalnızca root).
+Bildirim tercihleri: /var/lib/harfingo-icerik/bildirim.json (Telegram /bildirimler).
+
+Gizlilik: IP adresleri diske yazılmaz; yalnızca bellek içinde, günlük tuzla özetlenerek sayılır.
+"""
+import hashlib, json, os, sqlite3, subprocess, sys, time, traceback
+from collections import defaultdict, deque
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
+sys.path.insert(0, '/opt/harfingo/repo/sunucu/tools')
+from play import URUNLER, telegram  # noqa: E402
+
+TR = timezone(timedelta(hours=3))
+LOG = Path('/var/log/caddy/harfingo.log')
+CIKTI = Path('/var/lib/harfingo/pano.json')
+DB = Path('/var/lib/harfingo-nabiz/durum.db')
+TERCIH = Path('/var/lib/harfingo-icerik/bildirim.json')
+SATIS = Path('/var/lib/harfingo/satislar.jsonl')
+VARSAYILAN = {'yeni_oyuncu': True, 'donum': True, 'uyari': True, 'sessiz_bas': 0, 'sessiz_bit': 8}
+DONUMLER = [10, 25, 50, 100, 250, 500, 750, 1000, 2000, 3000, 5000, 7500, 10000, 25000, 50000, 100000]
+IZLENEN = ['harfingo-api', 'harfingo-update', 'harfingo-bot', 'harfingo-gunluk', 'harfingo-yedek', 'harfingo-ozet',
+           'harfingo-oto@haftasonu', 'harfingo-oto@lig', 'harfingo-oto@ozelgun', 'caddy', 'fail2ban']
+
+
+def simdi():
+    return datetime.now(TR)
+
+
+def fiyat(sku):
+    f = URUNLER.get(sku, ('', '0'))[1].replace(' ₺', '').replace('.', '').replace(',', '.')
+    try:
+        return float(f)
+    except ValueError:
+        return 0.0
+
+
+def tercih():
+    try:
+        return {**VARSAYILAN, **json.loads(TERCIH.read_text(encoding='utf-8'))}
+    except (OSError, ValueError):
+        return dict(VARSAYILAN)
+
+
+def tg(metin, t=None):
+    """Anlık Telegram mesajı; sessiz saatlerde (varsayılan 00–08) sesi kapalı gönderilir, yine de anında gelir."""
+    import urllib.parse, urllib.request
+    env = {}
+    try:
+        for satir in open('/etc/harfingo/telegram.env', encoding='utf-8'):
+            k, _, v = satir.strip().partition('='); env[k] = v
+    except OSError:
+        return telegram(metin)
+    try:
+        urllib.request.urlopen(urllib.request.Request(
+            f'https://api.telegram.org/bot{env["TELEGRAM_TOKEN"]}/sendMessage',
+            data=urllib.parse.urlencode({'chat_id': env['TELEGRAM_CHAT'], 'text': metin, 'disable_web_page_preview': 'true',
+                                         'disable_notification': 'true' if sessiz_mi(t or tercih()) else 'false'}).encode()), timeout=20)
+        return True
+    except Exception as e:
+        print('telegram:', e, flush=True)
+        return False
+
+
+def sessiz_mi(t):
+    """Gece saatleri: mesajlar yine anında gelir ama telefon ses çıkarmaz."""
+    s, e, h = int(t['sessiz_bas']), int(t['sessiz_bit']), simdi().hour
+    if s == e:
+        return False
+    return (s <= h < e) if s < e else (h >= s or h < e)
+
+
+# ---------------- kalıcı durum ----------------
+def db():
+    DB.parent.mkdir(parents=True, exist_ok=True)
+    os.chmod(DB.parent, 0o700)
+    c = sqlite3.connect(DB)
+    c.executescript('''
+      CREATE TABLE IF NOT EXISTS dakika(ts INTEGER PRIMARY KEY, istek INTEGER, hata INTEGER, p95 REAL, acilis INTEGER, cihaz INTEGER);
+      CREATE TABLE IF NOT EXISTS gun(gun TEXT PRIMARY KEY, yeni_oyuncu INTEGER, aktif_oyuncu INTEGER, acilis INTEGER,
+                                     cihaz INTEGER, istek INTEGER, hata INTEGER, satis INTEGER, ciro REAL);
+      CREATE TABLE IF NOT EXISTS oyuncu(uid TEXT PRIMARY KEY, olusma INTEGER);
+      CREATE TABLE IF NOT EXISTS olay(ts INTEGER, tur TEXT, metin TEXT);
+      CREATE TABLE IF NOT EXISTS anahtar(ad TEXT PRIMARY KEY, deger TEXT);
+    ''')
+    return c
+
+
+def oku_anahtar(c, ad, v=None):
+    r = c.execute('SELECT deger FROM anahtar WHERE ad=?', (ad,)).fetchone()
+    return json.loads(r[0]) if r else v
+
+
+def yaz_anahtar(c, ad, v):
+    c.execute('INSERT OR REPLACE INTO anahtar VALUES(?,?)', (ad, json.dumps(v)))
+
+
+def olay(c, tur, metin):
+    c.execute('INSERT INTO olay VALUES(?,?,?)', (int(time.time()), tur, metin))
+
+
+# ---------------- Caddy kaydı (kaldığı yerden okur) ----------------
+class Kayit:
+    def __init__(self):
+        self.ino, self.ofs = None, 0
+        self.baslangic = time.time() - 60  # bundan eski satırlar dakika sayımına eklenmez (yeniden başlatmada çift sayma olmasın)
+        self.tuz_gun, self.tuz = None, b''
+        self.gun_cihaz = set()
+        self.son15 = {}  # cihaz özeti -> son görülme
+        self.dak = defaultdict(lambda: {'istek': 0, 'hata': 0, 'sure': [], 'acilis': 0, 'cihaz': set()})
+
+    def ozet(self, ip):
+        g = simdi().date().isoformat()
+        if g != self.tuz_gun:
+            self.tuz_gun, self.tuz, self.gun_cihaz = g, os.urandom(16), set()
+        return hashlib.sha256(self.tuz + ip.encode()).hexdigest()[:16]
+
+    def oku(self):
+        try:
+            st = LOG.stat()
+        except OSError:
+            return
+        if self.ino is None:
+            # ilk açılış: bugünkü cihazları bulmak için son 8 MB okunur
+            self.ino, self.ofs = st.st_ino, max(0, st.st_size - 8_000_000)
+        elif self.ino != st.st_ino or st.st_size < self.ofs:
+            self.ino, self.ofs = st.st_ino, 0  # kayıt döndü: yeni dosyanın başından
+        with open(LOG, 'rb') as f:
+            f.seek(self.ofs)
+            veri = f.read(20_000_000)
+            son = veri.rfind(b'\n')
+            if son < 0:
+                return
+            self.ofs += son + 1
+        bugun_bas = datetime.combine(simdi().date(), datetime.min.time(), TR).timestamp()
+        for satir in veri[:son].split(b'\n'):
+            try:
+                k = json.loads(satir)
+            except ValueError:
+                continue
+            ts = k.get('ts', 0); uri = k.get('request', {}).get('uri', '')
+            if not uri.startswith('/v1/') or ts < bugun_bas - 86400:
+                continue
+            say = ts >= self.baslangic
+            d = self.dak[int(ts // 60 * 60)] if say else {'istek': 0, 'hata': 0, 'sure': [], 'acilis': 0, 'cihaz': set()}
+            d['istek'] += 1
+            if int(k.get('status', 0)) >= 500:
+                d['hata'] += 1
+            d['sure'].append(float(k.get('duration', 0)))
+            if uri.startswith('/v1/manifest') and k.get('status') == 200:
+                d['acilis'] += 1
+                oz = self.ozet(k.get('request', {}).get('client_ip', ''))
+                d['cihaz'].add(oz)
+                if ts >= bugun_bas:
+                    self.gun_cihaz.add(oz)
+                self.son15[oz] = ts
+
+    def bosalt(self, c):
+        """Tamamlanmış dakikaları veritabanına yazar."""
+        sinir = int(time.time() // 60 * 60)
+        for ts in sorted(k for k in self.dak if k < sinir):
+            d = self.dak.pop(ts)
+            s = sorted(d['sure']); p95 = s[min(len(s) - 1, int(len(s) * 0.95))] * 1000 if s else 0
+            # geç gelen satırlar aynı dakikaya eklenir
+            c.execute('''INSERT INTO dakika VALUES(?,?,?,?,?,?) ON CONFLICT(ts) DO UPDATE SET istek=istek+excluded.istek,
+                         hata=hata+excluded.hata, p95=MAX(p95, excluded.p95), acilis=acilis+excluded.acilis, cihaz=MAX(cihaz, excluded.cihaz)''',
+                      (ts, d['istek'], d['hata'], round(p95, 1), d['acilis'], len(d['cihaz'])))
+        c.execute('DELETE FROM dakika WHERE ts < ?', (int(time.time()) - 14 * 86400,))
+        esik = time.time() - 900
+        self.son15 = {k: v for k, v in self.son15.items() if v >= esik}
+
+
+# ---------------- sistem ----------------
+def sistem():
+    y1, y5, y15 = os.getloadavg()
+    mem = {}
+    for s in open('/proc/meminfo'):
+        a, _, b = s.partition(':'); mem[a] = int(b.split()[0])
+    bel = 100 - mem.get('MemAvailable', 0) * 100 // max(1, mem.get('MemTotal', 1))
+    st = os.statvfs('/'); disk = 100 - st.f_bavail * 100 // max(1, st.f_blocks)
+    up = float(open('/proc/uptime').read().split()[0])
+    servis = {}
+    for u in IZLENEN:
+        r = subprocess.run(['systemctl', 'show', u, '-p', 'ActiveState,Result,ActiveEnterTimestamp,UnitFileState'], capture_output=True, text=True)
+        v = dict(x.split('=', 1) for x in r.stdout.strip().splitlines() if '=' in x)
+        servis[u] = {'durum': v.get('ActiveState', '?'), 'sonuc': v.get('Result', '?')}
+    return {'yuk': [round(y1, 2), round(y5, 2), round(y15, 2)], 'cekirdek': os.cpu_count() or 1, 'bellek': bel, 'disk': disk,
+            'acik_kalma_saat': round(up / 3600, 1), 'servis': servis,
+            'yeniden_baslat': Path('/var/run/reboot-required').exists()}
+
+
+# ---------------- satışlar ----------------
+def satislar():
+    bugun, ay = simdi().date(), simdi().strftime('%Y-%m')
+    s = {'bugun_adet': 0, 'bugun_ciro': 0.0, 'ay_adet': 0, 'ay_ciro': 0.0, 'iade_ay': 0, 'son': [], 'gun': defaultdict(lambda: [0, 0.0])}
+    try:
+        satirlar = SATIS.read_text(encoding='utf-8').splitlines()
+    except OSError:
+        return s
+    for l in satirlar:
+        try:
+            k = json.loads(l); z = datetime.fromisoformat(k['zaman']).astimezone(TR)
+        except Exception:
+            continue
+        if k.get('tur') == 'satis' and not k.get('test'):
+            f = fiyat(k.get('sku', ''))
+            s['gun'][z.date().isoformat()][0] += 1; s['gun'][z.date().isoformat()][1] += f
+            if z.strftime('%Y-%m') == ay:
+                s['ay_adet'] += 1; s['ay_ciro'] += f
+            if z.date() == bugun:
+                s['bugun_adet'] += 1; s['bugun_ciro'] += f
+            s['son'].append({'zaman': z.isoformat(timespec='minutes'), 'urun': URUNLER.get(k.get('sku', ''), (k.get('sku', ''),))[0], 'fiyat': f})
+        elif k.get('tur') == 'iade' and z.strftime('%Y-%m') == ay:
+            s['iade_ay'] += 1
+    s['son'] = s['son'][-10:][::-1]
+    return s
+
+
+# ---------------- Firebase ----------------
+def kisa(uid):
+    return hashlib.sha256(uid.encode()).hexdigest()[:20]
+
+
+def yeni_oyuncular(c, ilk_calisma):
+    import firebase
+    r = firebase.oturum().post(f'https://identitytoolkit.googleapis.com/v1/projects/{firebase.PROJE}/accounts:query',
+                               json={'returnUserInfo': True, 'limit': '100', 'sortBy': 'CREATED_AT', 'order': 'DESC'}, timeout=60)
+    r.raise_for_status()
+    yeni = []
+    for u in r.json().get('userInfo', []):
+        h = kisa(u.get('localId', ''))
+        if c.execute('SELECT 1 FROM oyuncu WHERE uid=?', (h,)).fetchone():
+            continue
+        c.execute('INSERT INTO oyuncu VALUES(?,?)', (h, int(u.get('createdAt', 0))))
+        if not ilk_calisma and int(u.get('createdAt', 0)) / 1000 > time.time() - 86400:
+            yeni.append(u)
+    return yeni
+
+
+def tum_oyuncular(c, tohum):
+    import firebase
+    u = firebase.kullanicilar()
+    if tohum:  # ilk çalışmada mevcut oyuncular "bilinen" sayılır (eski oyuncular için bildirim gitmez)
+        for x in u:
+            c.execute('INSERT OR IGNORE INTO oyuncu VALUES(?,?)', (kisa(x.get('localId', '')), int(x.get('createdAt', 0))))
+    bugun = simdi().date()
+    def son_etkinlik(x):
+        t = int(x.get('lastLoginAt', 0) or 0)
+        if x.get('lastRefreshAt'):
+            try:
+                t = max(t, int(datetime.fromisoformat(x['lastRefreshAt'].replace('Z', '+00:00')).timestamp() * 1000))
+            except ValueError:
+                pass
+        return t / 1000
+    gun = defaultdict(lambda: [0, 0])  # gün -> [yeni, aktif]
+    for x in u:
+        g = datetime.fromtimestamp(int(x.get('createdAt', 0)) / 1000, TR).date().isoformat(); gun[g][0] += 1
+        g2 = datetime.fromtimestamp(son_etkinlik(x), TR).date().isoformat(); gun[g2][1] += 1
+    t = time.time()
+    return {'toplam': len(u), 'gun': dict(gun),
+            'aktif_1g': sum(1 for x in u if son_etkinlik(x) > t - 86400),
+            'aktif_7g': sum(1 for x in u if son_etkinlik(x) > t - 7 * 86400),
+            'aktif_30g': sum(1 for x in u if son_etkinlik(x) > t - 30 * 86400),
+            'bugun_yeni': gun.get(bugun.isoformat(), [0, 0])[0]}
+
+
+def lig():
+    import firebase
+    b = simdi().date()
+    return {'hafta': firebase.say('weeks/' + firebase.hafta_anahtari(b), 'scores'),
+            'sezon': firebase.say('seasons/' + firebase.ay_anahtari(b), 'players'),
+            'lider': [{'ad': str(p.get('name', '?'))[:20], 'puan': p.get('score', 0)}
+                      for p in firebase.ilk('weeks/' + firebase.hafta_anahtari(b), 'scores', 'score', 5)]}
+
+
+def cokme():
+    import vitals
+    g = simdi().date() - timedelta(days=2)  # Play verisi ~2 gün gecikmeli
+    r = vitals.oran('crashRateMetricSet', 'crashRate', g)
+    a = vitals.oran('anrRateMetricSet', 'anrRate', g)
+    return {'gun': g.isoformat(), 'cokme': r[0] if r else None, 'donma': a[0] if a else None, 'kullanici': r[1] if r else 0}
+
+
+# ---------------- uyarılar ----------------
+class Uyari:
+    """Bir sorun başlayınca bir kez, bitince bir kez yazar (sürekli mesaj atmaz)."""
+    def __init__(self, c):
+        self.c = c
+        self.acik = oku_anahtar(c, 'uyarilar', {})
+
+    def durum(self, ad, var, metin, duzeldi):
+        if var and ad not in self.acik:
+            self.acik[ad] = int(time.time())
+            olay(self.c, 'uyari', metin)
+            if tercih()['uyari']:
+                telegram('🚨 ' + metin)  # uyarılar her zaman sesli
+        elif not var and ad in self.acik:
+            dk = (int(time.time()) - self.acik.pop(ad)) // 60
+            olay(self.c, 'duzeldi', duzeldi)
+            if tercih()['uyari']:
+                tg(f'✅ {duzeldi} ({dk} dk sürdü)')
+        yaz_anahtar(self.c, 'uyarilar', self.acik)
+
+
+def kontrol(c, u, sis):
+    son = c.execute('SELECT SUM(istek), SUM(hata), MAX(p95) FROM dakika WHERE ts >= ?', (int(time.time()) - 300,)).fetchone()
+    istek, hata, p95 = son[0] or 0, son[1] or 0, son[2] or 0
+    u.durum('hata', istek >= 20 and hata / max(1, istek) > 0.05,
+            f'Sunucu hataları arttı: son 5 dakikada {istek} isteğin {hata} tanesi hata verdi (%{hata * 100 // max(1, istek)}).',
+            'Sunucu hata oranı normale döndü')
+    u.durum('yavas', istek >= 10 and p95 > 2000, f'Sunucu yavaşladı: yanıt süresi {p95 / 1000:.1f} sn (normali 0,1 sn altı).',
+            'Sunucu yanıt süresi normale döndü')
+    u.durum('bellek', sis['bellek'] >= 92, f'Bellek %{sis["bellek"]} dolu.', 'Bellek kullanımı normale döndü')
+    u.durum('yuk', sis['yuk'][2] > sis['cekirdek'] * 2, f'İşlemci aşırı yüklü (15 dk ortalama yük {sis["yuk"][2]}).', 'İşlemci yükü normale döndü')
+    for ad, v in sis['servis'].items():
+        if ad in ('harfingo-api', 'harfingo-update', 'caddy', 'fail2ban'):
+            continue  # bunlar harfingo-izle tarafından zaten izleniyor
+        u.durum('servis:' + ad, v['durum'] == 'failed', f'{ad} işi başarısız oldu. (journalctl -u {ad} ile ayrıntı)', f'{ad} yeniden çalışıyor')
+
+
+# ---------------- ana döngü ----------------
+def main():
+    c = db(); kay = Kayit(); u = Uyari(c)
+    ilk = c.execute('SELECT COUNT(*) FROM oyuncu').fetchone()[0] == 0
+    cache = {'oyuncu': oku_anahtar(c, 'oyuncu_onbellek', {}), 'lig': {}, 'cokme': oku_anahtar(c, 'cokme', {})}
+    zaman = defaultdict(float)
+    bekleyen_yeni = oku_anahtar(c, 'bekleyen_yeni', [])
+    while True:
+        bas = time.time()
+        try:
+            kay.oku(); kay.bosalt(c)
+            sis = sistem()
+            t = tercih()
+            if time.time() - zaman['tum'] > 1800 or not cache['oyuncu']:
+                try:
+                    cache['oyuncu'] = tum_oyuncular(c, ilk); yaz_anahtar(c, 'oyuncu_onbellek', cache['oyuncu']); zaman['tum'] = time.time()
+                    if ilk:
+                        c.commit(); ilk = False
+                except Exception as e:
+                    print('oyuncu listesi:', e, flush=True); zaman['tum'] = time.time() - 1500
+            if time.time() - zaman['yeni'] > 120:
+                zaman['yeni'] = time.time()
+                try:
+                    for x in yeni_oyuncular(c, ilk):
+                        bugun_bas = datetime.combine(simdi().date(), datetime.min.time(), TR).timestamp() * 1000
+                        toplam = max(cache['oyuncu'].get('toplam', 0), c.execute('SELECT COUNT(*) FROM oyuncu').fetchone()[0])
+                        cache['oyuncu']['toplam'] = toplam
+                        cache['oyuncu']['bugun_yeni'] = c.execute('SELECT COUNT(*) FROM oyuncu WHERE olusma >= ?', (bugun_bas,)).fetchone()[0]
+                        olay(c, 'oyuncu', f'Yeni oyuncu (toplam {toplam})')
+                        bekleyen_yeni.append(toplam)
+                        if toplam in DONUMLER:
+                            olay(c, 'donum', f'{toplam}. oyuncu!')
+                            if t['donum']:
+                                tg(f'🎉 Harfingo {toplam}. oyuncusuna ulaştı! Bugün {cache["oyuncu"]["bugun_yeni"]} yeni oyuncu katıldı.', t)
+                    ilk = False
+                except Exception as e:
+                    print('yeni oyuncu:', e, flush=True)
+            if bekleyen_yeni and t['yeni_oyuncu']:
+                n = len(bekleyen_yeni); top = cache['oyuncu'].get('toplam', bekleyen_yeni[-1])
+                bg = cache['oyuncu'].get('bugun_yeni', n)
+                if tg(f'🆕 Yeni oyuncu katıldı! Toplam {top} · bugün {bg}' if n == 1 else
+                      f'🆕 {n} yeni oyuncu katıldı! Toplam {top} · bugün {bg}', t):
+                    bekleyen_yeni = []
+            elif bekleyen_yeni and not t['yeni_oyuncu']:
+                bekleyen_yeni = []
+            yaz_anahtar(c, 'bekleyen_yeni', bekleyen_yeni)
+            if time.time() - zaman['lig'] > 900:
+                zaman['lig'] = time.time()
+                try:
+                    cache['lig'] = lig()
+                except Exception as e:
+                    print('lig:', e, flush=True)
+            if time.time() - zaman['cokme'] > 6 * 3600:
+                zaman['cokme'] = time.time()
+                try:
+                    cache['cokme'] = cokme(); yaz_anahtar(c, 'cokme', cache['cokme'])
+                except Exception as e:
+                    print('çökme:', e, flush=True)
+            kontrol(c, u, sis)
+            sat = satislar()
+            yaz_cikti(c, kay, sis, sat, cache)
+            c.commit()
+        except Exception:
+            traceback.print_exc()
+        time.sleep(max(5, 60 - (time.time() - bas)))
+
+
+def yaz_cikti(c, kay, sis, sat, cache):
+    t = int(time.time()); bugun = simdi().date()
+    bugun_bas = int(datetime.combine(bugun, datetime.min.time(), TR).timestamp())
+    dak = c.execute('SELECT ts, istek, hata, p95, acilis, cihaz FROM dakika WHERE ts >= ? ORDER BY ts', (t - 86400,)).fetchall()
+    # saatlik toplama (24 saat)
+    saat = defaultdict(lambda: [0, 0, 0.0, 0, 0])
+    for ts, i, h, p, a, cz in dak:
+        s = saat[ts // 3600 * 3600]; s[0] += i; s[1] += h; s[2] = max(s[2], p); s[3] += a; s[4] = max(s[4], cz)
+    b = c.execute('SELECT SUM(istek), SUM(hata), SUM(acilis) FROM dakika WHERE ts >= ?', (bugun_bas,)).fetchone()
+    oy = cache.get('oyuncu') or {}
+    # günlük tablo: bugünü güncelle
+    gunluk = oy.get('gun', {})
+    c.execute('INSERT OR REPLACE INTO gun VALUES(?,?,?,?,?,?,?,?,?)', (
+        bugun.isoformat(), gunluk.get(bugun.isoformat(), [0, 0])[0], gunluk.get(bugun.isoformat(), [0, 0])[1], b[2] or 0,
+        len(kay.gun_cihaz), b[0] or 0, b[1] or 0, sat['bugun_adet'], round(sat['bugun_ciro'], 2)))
+    son30 = []
+    for i in range(29, -1, -1):
+        g = (bugun - timedelta(days=i)).isoformat()
+        r = c.execute('SELECT acilis, cihaz FROM gun WHERE gun=?', (g,)).fetchone()
+        son30.append({'gun': g, 'yeni': gunluk.get(g, [0, 0])[0], 'aktif': gunluk.get(g, [0, 0])[1],
+                      'acilis': r[0] if r else 0, 'cihaz': r[1] if r else 0,
+                      'satis': sat['gun'].get(g, [0, 0])[0], 'ciro': round(sat['gun'].get(g, [0, 0.0])[1], 2)})
+    olaylar = [{'ts': ts, 'tur': tur, 'metin': m} for ts, tur, m in
+               c.execute('SELECT ts, tur, metin FROM olay ORDER BY ts DESC LIMIT 40').fetchall()]
+    c.execute('DELETE FROM olay WHERE ts < ?', (t - 30 * 86400,))
+    sat_c = {k: v for k, v in sat.items() if k != 'gun'}
+    veri = {
+        'guncel': simdi().isoformat(timespec='seconds'),
+        'canli': {'aktif_15dk': len(kay.son15), 'bugun_cihaz': len(kay.gun_cihaz), 'bugun_acilis': b[2] or 0,
+                  'bugun_istek': b[0] or 0, 'bugun_hata': b[1] or 0},
+        'oyuncu': {k: v for k, v in oy.items() if k != 'gun'},
+        'satis': sat_c, 'lig': cache.get('lig') or {}, 'cokme': cache.get('cokme') or {},
+        'sistem': sis, 'saatlik': [{'ts': k, 'istek': v[0], 'hata': v[1], 'p95': v[2], 'acilis': v[3], 'cihaz': v[4]} for k, v in sorted(saat.items())],
+        'dakika': [{'ts': r[0], 'istek': r[1], 'hata': r[2], 'p95': r[3]} for r in dak[-180:]],
+        'gunluk': son30, 'olaylar': olaylar, 'uyarilar': list(oku_anahtar(c, 'uyarilar', {}).keys()),
+        'tercih': tercih(),
+    }
+    tmp = CIKTI.with_suffix('.tmp')
+    tmp.write_text(json.dumps(veri, ensure_ascii=False), encoding='utf-8')
+    os.chmod(tmp, 0o644)
+    tmp.replace(CIKTI)
+
+
+if __name__ == '__main__':
+    main()
