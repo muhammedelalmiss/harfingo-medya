@@ -10,7 +10,16 @@ from pathlib import Path
 import requests
 
 ENV = Path('/etc/harfingo/instagram.env')
-API = 'https://graph.instagram.com/v22.0'
+IG_ID = '17841480316393348'  # @harfingo
+
+
+def _taban():
+    """Instagram Login belirteci (IG…) → graph.instagram.com/me; Birleşik Giriş sistem kullanıcısı belirteci (EAA…,
+    süresiz) → graph.facebook.com/<IG hesap kimliği>."""
+    t = ayar().get('IG_TOKEN', '')
+    if t.startswith('IG'):
+        return 'https://graph.instagram.com/v22.0', 'me'
+    return 'https://graph.facebook.com/v22.0', ayar().get('IG_ID') or IG_ID
 
 
 def ayar():
@@ -30,7 +39,10 @@ def hazir():
 
 
 def _get(yol, **p):
-    r = requests.get(f'{API}/{yol}', params={**p, 'access_token': ayar()['IG_TOKEN']}, timeout=30)
+    api, ben = _taban()
+    if yol == 'me' or yol.startswith('me/'):
+        yol = ben + yol[2:]
+    r = requests.get(f'{api}/{yol}', params={**p, 'access_token': ayar()['IG_TOKEN']}, timeout=30)
     if r.status_code != 200:
         raise RuntimeError(f'Instagram {r.status_code}: {r.text[:200]}')
     return r.json()
@@ -39,8 +51,8 @@ def _get(yol, **p):
 def yenile(zorla=False):
     """Belirteci 7 günde bir yeniler (60 günlük süre sıfırlanır). Yeni belirteç dosyaya yazılır."""
     a = ayar()
-    if not a.get('IG_TOKEN'):
-        return False
+    if not a.get('IG_TOKEN') or not a['IG_TOKEN'].startswith('IG'):
+        return False  # sistem kullanıcısı belirteci süresizdir
     if not zorla and time.time() - float(a.get('IG_YENILENDI', 0) or 0) < 7 * 86400:
         return False
     r = requests.get('https://graph.instagram.com/refresh_access_token',
@@ -58,7 +70,7 @@ def yenile(zorla=False):
 
 
 def hesap():
-    return _get('me', fields='user_id,username,followers_count,follows_count,media_count')
+    return _get('me', fields='username,followers_count,follows_count,media_count')
 
 
 def gonderiler(n=20):
