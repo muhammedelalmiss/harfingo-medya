@@ -1,0 +1,185 @@
+#!/opt/harfingo/venv/bin/python
+"""Yayın (üretim) hazırlık paketi.
+
+Google, kişisel geliştirici hesaplarında üretime çıkmak için 12 test kullanıcısıyla 14 gün kesintisiz kapalı test
+ve ardından Play Console'da "Üretime erişim başvurusu" formu istiyor. Bu araç:
+  * kapalı test verilerini toplar (gün sayısı, oynayan test kullanıcıları, günlük aktiflik, çökme oranı,
+    Play kanallarındaki sürümler ve sürüm notları, mağaza metinleri, Play yorumları, Instagram),
+  * eksikleri kontrol listesi olarak işaretler,
+  * başvuru formunun 9 sorusuna verilerle doldurulmuş Türkçe cevap taslakları yazar,
+  * hepsini tek bir .md belge olarak Telegram'a gönderir.
+Hiçbir şeyi yayınlamaz ve başvuruyu kendisi yapmaz; başvuru kullanıcıyla birlikte, bilinçli yapılır.
+Çalışma: harfingo-ozet şartlar sağlanınca bir kez çağırır; ayrıca Telegram'da /hazirlik ile her an.
+"""
+import json, sqlite3, sys, time
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+sys.path.insert(0, '/opt/harfingo/repo/sunucu/tools')
+sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
+import requests  # noqa: E402
+
+TR = timezone(timedelta(hours=3))
+PAKET = 'com.harfingo.harfingo'
+KAPALI = Path('/var/lib/harfingo-icerik/kapali_test.json')
+CIKTI = Path('/var/lib/harfingo/yayin-hazirlik.md')
+
+
+def oku(p, v):
+    try:
+        return json.loads(Path(p).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return v
+
+
+def play_bilgi():
+    from google.oauth2 import service_account
+    from google.auth.transport.requests import AuthorizedSession
+    s = AuthorizedSession(service_account.Credentials.from_service_account_file(
+        '/etc/harfingo/gcp.json', scopes=['https://www.googleapis.com/auth/androidpublisher']))
+    base = f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PAKET}/edits'
+    e = s.post(base, json={}, timeout=30); e.raise_for_status(); eid = e.json()['id']
+    out = {'kanallar': {}, 'liste': {}}
+    try:
+        t = s.get(f'{base}/{eid}/tracks', timeout=30); t.raise_for_status()
+        for tr in t.json().get('tracks', []):
+            out['kanallar'][tr['track']] = tr.get('releases', [])
+        l = s.get(f'{base}/{eid}/listings', timeout=30); l.raise_for_status()
+        for x in l.json().get('listings', []):
+            out['liste'][x['language']] = x
+    finally:
+        s.delete(f'{base}/{eid}', timeout=30)
+    return out
+
+
+def topla():
+    v = {'hatalar': []}
+    td = oku(KAPALI, {})
+    bas = datetime.fromisoformat(td.get('baslangic', '2026-12-11')).date()
+    v['baslangic'] = bas; v['gun'] = (datetime.now(TR).date() - bas).days + 1
+    try:
+        import firebase
+        if firebase.hazir():
+            k = firebase.kullanicilar(); sinir = time.time() - 14 * 86400
+            v['oyuncu_toplam'] = len(k)
+            v['oyuncu_14g'] = sum(1 for u in k if int(u.get('lastLoginAt', 0) or 0) / 1000 >= sinir)
+            v['oyuncu_yeni'] = sum(1 for u in k if int(u.get('createdAt', 0) or 0) / 1000 >= time.mktime(bas.timetuple()))
+    except Exception as e:
+        v['hatalar'].append(f'Firebase: {type(e).__name__}')
+    try:
+        c = sqlite3.connect('/var/lib/harfingo-nabiz/durum.db')
+        satir = c.execute('SELECT gun, aktif_oyuncu, acilis FROM gun WHERE gun >= ? ORDER BY gun', (bas.isoformat(),)).fetchall()
+        aktif = [r[1] or 0 for r in satir]
+        v['gunluk'] = satir
+        v['aktif_ort'] = round(sum(aktif) / len(aktif), 1) if aktif else 0
+        v['aktif_gun'] = sum(1 for a in aktif if a > 0)
+        v['acilis_toplam'] = sum(r[2] or 0 for r in satir)
+    except Exception as e:
+        v['hatalar'].append(f'Pano verisi: {type(e).__name__}')
+    try:
+        import vitals
+        v['vitals'] = vitals.ozet_satirlari()
+    except Exception as e:
+        v['vitals'] = []; v['hatalar'].append(f'Vitals: {type(e).__name__}')
+    try:
+        v['play'] = play_bilgi()
+    except Exception as e:
+        v['play'] = {'kanallar': {}, 'liste': {}}; v['hatalar'].append(f'Play: {type(e).__name__}: {str(e)[:80]}')
+    yz = oku('/var/lib/harfingo-bot/yorumlar.json', {}).get('liste', {})
+    v['play_yorum'] = len(yz)
+    v['ig'] = (oku('/var/lib/harfingo/pano.json', {}).get('instagram') or {})
+    return v
+
+
+def notlar(rels):
+    out = []
+    for r in rels or []:
+        for n in r.get('releaseNotes', []):
+            if n.get('language', '').startswith('tr'):
+                out.append(f'{r.get("name", "")}: {n.get("text", "").strip()}')
+    return out
+
+
+def belge(v):
+    p = v['play']; kan = p['kanallar']; liste = p['liste']
+    tr = liste.get('tr-TR') or next(iter(liste.values()), {})
+    alpha = kan.get('alpha', []); dahili = kan.get('internal', []); uretim = kan.get('production', [])
+    o14 = v.get('oyuncu_14g'); gun = v['gun']
+    def isaret(ok):
+        return '✅' if ok else ('⏳' if ok is None else '❌')
+    kontrol = [
+        (gun >= 14, f'Kapalı test süresi: {min(gun, 14)}/14 gün (başlangıç {v["baslangic"]:%d.%m.%Y})'),
+        ((o14 or 0) >= 12 if o14 is not None else None, f'Son 14 günde oynayan: ~{o14 if o14 is not None else "?"}/12 (Firebase girişleri; Google kendi sayısını Play Console\'da gösterir)'),
+        (bool(alpha), 'Kapalı test (Alpha) kanalında yayında sürüm: ' + (', '.join(r.get('name', '?') for r in alpha) or 'yok')),
+        (bool(tr.get('title')), f'Mağaza başlığı: {tr.get("title", "yok")}'),
+        (0 < len(tr.get('shortDescription', '')) <= 80, f'Kısa açıklama: {len(tr.get("shortDescription", ""))}/80 karakter'),
+        (len(tr.get('fullDescription', '')) >= 300, f'Uzun açıklama: {len(tr.get("fullDescription", ""))}/4000 karakter'),
+        (True if 'en-US' in liste else None, 'İngilizce mağaza metni: ' + ('var' if 'en-US' in liste else 'yok (isteğe bağlı, yurt dışı erişimi artırır)')),
+        (None, 'Veri güvenliği formu: 11.12.2026\'da güncellenip incelemeye gönderildi — Play Console\'da "Onaylandı" görünüyor mu?'),
+        (None, 'İçerik derecelendirmesi, hedef kitle, reklam beyanı, uygulama erişimi: Play Console → Uygulama içeriği\'nde hepsi yeşil mi?'),
+        (None, 'Gizlilik politikası: https://muhammedelalmiss.github.io/harfingo-medya/gizlilik.html'),
+    ]
+    vit = ' '.join(v.get('vitals', [])) or 'çökme verisi yok'
+    degisiklik = notlar(dahili) + [n for n in notlar(alpha) if n not in notlar(dahili)]
+    ig = v.get('ig') or {}
+    s = [f'# Harfingo — Üretim başvurusu hazırlık paketi', f'_Oluşturma: {datetime.now(TR):%d.%m.%Y %H:%M}_', '',
+         '## Kontrol listesi', *[f'- {isaret(ok)} {m}' for ok, m in kontrol], '',
+         '## Kapalı test verileri',
+         f'- Test süresi: {gun} gün · oynayan (son 14 gün): ~{o14} · testte yeni gelen: {v.get("oyuncu_yeni", "?")} · toplam hesap: {v.get("oyuncu_toplam", "?")}',
+         f'- Ortalama günlük aktif oyuncu: {v.get("aktif_ort", "?")} · oyuncu olan gün: {v.get("aktif_gun", "?")}/{len(v.get("gunluk", []))} · toplam oyun açılışı: {v.get("acilis_toplam", "?")}',
+         f'- Kararlılık: {vit}',
+         f'- Play yorumları: {v["play_yorum"]} · Instagram: @{ig.get("kullanici", "harfingo")} {ig.get("takipci", "?")} takipçi',
+         f'- Kanallar: dahili {", ".join(r.get("name", "?") for r in dahili) or "-"} · alpha {", ".join(r.get("name", "?") for r in alpha) or "-"} · üretim {", ".join(r.get("name", "?") for r in uretim) or "-"}',
+         '', '## Başvuru formu — cevap taslakları',
+         '_Play Console → Kontrol paneli → "Üretime erişim başvurusu". Köşeli parantezli yerleri kendi deneyiminle düzelt; Google samimi ve somut cevapları tercih ediyor._', '',
+         '**1. Kapalı test için kullanıcıları nasıl buldunuz?**',
+         'Arkadaş ve aile çevremizden başladık, ardından oyunun Instagram hesabı @harfingo\'da her gün paylaşılan bulmaca Reels\'leri ve story\'lerdeki '
+         '"test oyuncusu ol" çağrısıyla gönüllü oyuncular topladık. Katılım herkese açık bir Google Grubu ve tek sayfalık bir rehber '
+         '(gruba katıl → test kullanıcısı ol → indir) üzerinden yapıldı.', '',
+         '**2. Test kullanıcısı bulmak ne kadar kolaydı?** → [Biraz zor / Orta] (kendi deneyimine göre seç)', '',
+         '**3. Test süresince kullanıcı etkileşimini anlatın.**',
+         f'{gun} günlük kapalı testte son 14 günde ~{o14} test kullanıcısı oyunu oynadı; günlük ortalama {v.get("aktif_ort", "?")} aktif oyuncu ve toplam '
+         f'{v.get("acilis_toplam", "?")} oyun açılışı ölçtük. Oyuncular günlük bulmacayı ve haftalık ligi düzenli oynadı. '
+         f'Sunucumuz günlük aktifliği, çökmeleri ve satın alma doğrulamalarını izledi. [Öne çıkan bir oyuncu davranışı ekle]', '',
+         '**4. Test kullanıcılarından gelen geri bildirimleri ve nasıl topladığınızı özetleyin.**',
+         'Geri bildirimleri Play Store test geri bildirimi, Instagram DM ve yorumları ile doğrudan mesajlarla topladık. '
+         '[En sık gelen 2-3 geri bildirimi yaz: ör. zorluk dengesi, bildirim saati, ipucu fiyatı]', '',
+         '**5. Uygulamanızın hedef kitlesi kim?**',
+         'Kelime ve bulmaca oyunlarını seven, Türkiye\'nin şehirlerini ve kültürünü öğrenmekten keyif alan Türkçe konuşan oyuncular. [Play Console\'daki hedef yaş grubunla aynı yaz]', '',
+         '**6. Uygulamanız kullanıcılara nasıl değer sağlıyor?**',
+         'Harfingo, 81 ili kelime bulmacalarıyla gezdiren yerli bir kelime oyunu: her şehirde o yöreye ait kelimeler, anlamları ve kısa bilgiler var. '
+         'Oyuncular kelime dağarcığını geliştirirken Türkiye\'nin coğrafyasını ve kültürünü öğreniyor; günlük bulmaca ve haftalık lig düzenli oynama alışkanlığı sağlıyor. '
+         '[Reklam ve satın alma modelini kısaca ekle, ör. hangi reklamlar var, ne satın alınabiliyor]', '',
+         '**7. İlk yılda kaç yükleme bekliyorsunuz?** → [10.000–100.000] (Instagram büyümesine göre seç)', '',
+         '**8. Kapalı testte öğrendiklerinize göre uygulamada neleri değiştirdiniz?**',
+         *(['Test sürecindeki sürüm notlarımızdan:'] + [f'- {n}' for n in degisiklik[:8]] if degisiklik else ['[Test sırasında yaptığın değişiklikleri yaz]']),
+         '[Gerekirse geri bildirimle doğrudan ilişkili değişiklikleri ekle]', '',
+         '**9. Uygulamanın üretime hazır olduğuna nasıl karar verdiniz?**',
+         f'{gun} gün boyunca kesintisiz test ettik; kararlılık verileri ({vit}) Play\'in kötü davranış eşiklerinin altında, satın alma ve sunucu doğrulaması '
+         'test kullanıcılarında sorunsuz çalıştı, test kullanıcılarının bildirdiği sorunları giderdik ve içerik (81 il) tamamlandı.', '']
+    if v['hatalar']:
+        s += ['## Toplanamayan veriler', *[f'- {h}' for h in v['hatalar']], '']
+    return '\n'.join(s), kontrol
+
+
+def gonder(metin, kontrol):
+    env = {}
+    for satir in open('/etc/harfingo/telegram.env', encoding='utf-8'):
+        k, _, x = satir.strip().partition('='); env[k] = x
+    eksik = sum(1 for ok, _ in kontrol if ok is False); bak = sum(1 for ok, _ in kontrol if ok is None)
+    CIKTI.parent.mkdir(parents=True, exist_ok=True); CIKTI.write_text(metin, encoding='utf-8')
+    with open(CIKTI, 'rb') as f:
+        requests.post(f'https://api.telegram.org/bot{env["TELEGRAM_TOKEN"]}/sendDocument', timeout=60,
+                      data={'chat_id': env['TELEGRAM_CHAT'],
+                            'caption': f'🚀 Üretim başvurusu hazırlık paketi\n{len(kontrol) - eksik - bak} hazır · {eksik} eksik · {bak} senin bakman gereken\n'
+                                       'İçinde kontrol listesi ve başvuru formunun 9 sorusuna taslak cevaplar var. Başvuruyu birlikte yapalım.'},
+                      files={'document': (f'harfingo-uretim-basvurusu-{date.today():%Y%m%d}.md', f, 'text/markdown')}).raise_for_status()
+
+
+if __name__ == '__main__':
+    v = topla()
+    metin, kontrol = belge(v)
+    if '--yazdir' in sys.argv:
+        print(metin)
+    else:
+        gonder(metin, kontrol)

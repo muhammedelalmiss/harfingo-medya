@@ -123,8 +123,10 @@ try:
             oyn = sum(1 for u in firebase.kullanicilar() if int(u.get('lastLoginAt', 0) or 0) / 1000 >= sinir)
         satirlar.append(f'🧪 Kapalı test: gün {min(gun, 14)}/14 · son 14 günde oynayan ~{oyn}/12 (tahmini)')
         if gun >= 14 and oyn >= 12 and not td.get('hazir_bildirildi'):
-            satirlar.append('🚀 Üretim (yayın) başvurusu için şartlar sağlanmış görünüyor! Play Console → Kontrol paneli → "Üretime erişim başvurusu". '
-                            'Başvuruyu birlikte yapalım.')
+            satirlar.append('🚀 Üretim (yayın) başvurusu için şartlar sağlanmış görünüyor! Hazırlık paketi (kontrol listesi + başvuru cevap taslakları) '
+                            'ayrı mesajla geliyor. Başvuruyu birlikte yapalım.')
+            import subprocess
+            subprocess.Popen(['/opt/harfingo/venv/bin/python', '/usr/local/sbin/harfingo-yayin-hazirlik'])
             td['hazir_bildirildi'] = True
             tdosya.parent.mkdir(parents=True, exist_ok=True); tdosya.write_text(json.dumps(td), encoding='utf-8')
 except Exception as e:

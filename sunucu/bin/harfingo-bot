@@ -152,7 +152,8 @@ def k_yardim(_):
         '/yorumlar – Google Play yorumlarını şimdi kontrol et\n'
         '/cevap N metin – N numaralı yoruma kendi cevabını yaz\n'
         '/instagram – haftalık plan onay durumu\n'
-        '/otomasyon – otomatik bildirim ve etkinlikleri gör / aç / kapat\n\n'
+        '/otomasyon – otomatik bildirim ve etkinlikleri gör / aç / kapat\n'
+        '/hazirlik – üretim (yayın) başvurusu hazırlık paketi\n\n'
         'Kalıcı her işlem önce onay ister.')
 
 
@@ -499,6 +500,14 @@ def k_otomasyon(arg):
         + '\n\nDeğiştirmek için: /otomasyon kapat haftasonu  ·  /otomasyon ac haftasonu')
 
 
+def k_hazirlik(_):
+    import subprocess
+    yaz('🚀 Üretim başvurusu hazırlık paketi hazırlanıyor (1 dk)…')
+    r = subprocess.run(['/opt/harfingo/venv/bin/python', '/usr/local/sbin/harfingo-yayin-hazirlik'], capture_output=True, text=True, timeout=300)
+    if r.returncode:
+        yaz('⚠️ Hazırlık paketi oluşturulamadı: ' + (r.stderr or r.stdout)[-300:])
+
+
 # ---------------- canlı pano ----------------
 PANO = Path('/var/lib/harfingo/pano.json')
 BILDIRIM = Path('/var/lib/harfingo-icerik/bildirim.json')
@@ -580,7 +589,7 @@ def k_davet(arg):
 KOMUTLAR = {'instagram': k_instagram, 'start': k_yardim, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'ozet': k_ozet,
             'bildir': k_bildir, 'duyuru': k_duyuru, 'duyurukaldir': k_duyurukaldir, 'etkinlik': k_etkinlik,
             'etkinlikbitir': k_etkinlikbitir, 'reklam': k_reklam, 'dogrulama': k_dogrulama, 'alpha': k_alpha,
-            'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon,
+            'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon, 'hazirlik': k_hazirlik,
             'pano': k_pano, 'bildirimler': k_bildirimler, 'davet': k_davet}
 
 
@@ -621,7 +630,7 @@ def main():
         ('pano', 'Canlı rakamlar ve pano'), ('davet', 'Test oyuncusu daveti (QR + mesaj)'), ('durum', 'Sunucu ve ayar durumu'), ('ozet', 'Dünün özeti'), ('bildir', 'Oyunculara bildirim'),
         ('duyuru', 'Ana sayfa duyurusu'), ('etkinlik', 'Altın etkinliği'), ('reklam', 'Geçiş reklamları'),
         ('alpha', 'Sürümü kapalı teste gönder'), ('yorumlar', 'Play yorumlarını kontrol et'),
-        ('otomasyon', 'Otomatik bildirim ve etkinlikler'), ('bildirimler', 'Anlık bildirim ayarları'),
+        ('otomasyon', 'Otomatik bildirim ve etkinlikler'), ('hazirlik', 'Üretim başvurusu hazırlık paketi'), ('bildirimler', 'Anlık bildirim ayarları'),
         ('yardim', 'Komut listesi')]])
     ofs = None
     while True:
