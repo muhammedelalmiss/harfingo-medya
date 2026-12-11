@@ -39,3 +39,6 @@ Kullanıcı isteği: her Reels sesli olacak. tools/ses.py telifsiz müziği ve e
 
 ## 2026-12-11 — Instagram yorum cevapları + haftanın şampiyonları
 Kullanıcı şablonları bir kez onayladı ("bir kez onay veririm"). sunucu/tools/ig_oto.py: 10 dk da bir son 3 günün yorumlarına şablon cevap; pazartesi 09:00 önizleme, 09:30 şampiyonlar story (Caddy /ig/*). Aç/kapat: /otomasyon ig_yorum, ig_sampiyon.
+
+## 2026-12-11 — Paylaşımlar Buffer yerine sunucudan
+Kullanıcı onayı ("geçelim"). sunucu/bin/harfingo-igyayin (her dakika): onaylı günlerin (Telegram haftalık onayı ya da instagram/onay-ek.json) paylaşımlarını saati gelince Graph API ile yayınlar. 13 Aralıktan itibaren; 11-12 Aralık Buffer da kaldı. Haftalık görev performansı /v1/instagram/istatistik?k=... adresinden okur.

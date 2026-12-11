@@ -1,0 +1,231 @@
+#!/opt/harfingo/venv/bin/python
+"""Instagram paylaşımcısı — Buffer'ın yerine (11.12.2026'dan itibaren, 13 Aralık paylaşımlarından başlar).
+
+Her dakika (harfingo-igyayin.timer) çalışır:
+  * Bugünün planı: depo/instagram/gunler/YYYY-MM-DD.txt
+        === HH:MM | story|reel|post | gunN/dosya | alt: ...
+        <açıklama metni (post/reel)>
+  * Yalnızca ONAYLI günler paylaşılır:
+        - haftalık plan (instagram/plan-*.json) Telegram'da "✅ Haftayı onayla" ile onaylanmış ve plan o günden
+          beri değişmemişse, ya da
+        - gün instagram/onay-ek.json listesinde ise (kullanıcının sohbette verdiği tek tek onaylar).
+  * Saati gelen paylaşım (en fazla 90 dk gecikmeyle) dosyası rastgele adla /var/lib/harfingo-ig'ye kopyalanıp
+    https://<alan>/ig/... adresinden Instagram'a verilir; sonuç Telegram'a yazılır.
+  * Her paylaşım bir kez denenir (+ medya hazırlanamadıysa 2 yeniden deneme); yayınlandıktan sonra asla tekrar edilmez.
+Kapatmak: /otomasyon kapat ig_yayin
+"""
+import fcntl, hashlib, json, os, random, re, shutil, sys, time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+sys.path.insert(0, '/opt/harfingo/repo/sunucu/tools')
+import instagram  # noqa: E402
+
+TR = timezone(timedelta(hours=3))
+REPO = Path('/opt/harfingo/repo')
+GUNLER = REPO / 'instagram' / 'gunler'
+EK_ONAY = REPO / 'instagram' / 'onay-ek.json'
+BOT_DURUM = Path('/var/lib/harfingo-bot/instagram.json')
+DURUM = Path('/var/lib/harfingo/ig_yayin.json')
+MEDYA = Path('/var/lib/harfingo-ig')
+OTO = Path('/var/lib/harfingo-icerik/otomasyon.json')
+ALAN = os.environ.get('HARFINGO_DOMAIN') or '49-12-226-254.sslip.io'
+BASLANGIC = '2026-12-13'   # öncesi Buffer'da
+GECIKME = timedelta(minutes=90)
+
+
+def tg(metin):
+    import requests
+    env = {}
+    try:
+        for s in open('/etc/harfingo/telegram.env', encoding='utf-8'):
+            k, _, v = s.strip().partition('='); env[k] = v
+        requests.post(f'https://api.telegram.org/bot{env["TELEGRAM_TOKEN"]}/sendMessage',
+                      data={'chat_id': env['TELEGRAM_CHAT'], 'text': metin, 'disable_web_page_preview': 'true'}, timeout=20)
+    except Exception as e:
+        print('telegram:', e, flush=True)
+
+
+def oku(p, v):
+    try:
+        return json.loads(Path(p).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return v
+
+
+def kaydet(d):
+    DURUM.parent.mkdir(parents=True, exist_ok=True)
+    tmp = DURUM.with_suffix('.tmp'); tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding='utf-8'); tmp.replace(DURUM)
+
+
+def plan_oku(gun):
+    f = GUNLER / f'{gun}.txt'
+    if not f.exists():
+        return []
+    out = []
+    for blok in re.split(r'^(?==== )', f.read_text(encoding='utf-8'), flags=re.M):
+        if not blok.startswith('=== '):
+            continue
+        bas, _, govde = blok.partition('\n')
+        p = [x.strip() for x in bas[4:].split('|')]
+        if len(p) < 3 or not re.fullmatch(r'\d\d:\d\d', p[0]):
+            continue
+        alt = next((x[4:].strip() for x in p[3:] if x.startswith('alt:')), '')
+        out.append({'saat': p[0], 'tur': p[1].lower(), 'yol': p[2], 'alt': alt, 'metin': govde.strip()})
+    return out
+
+
+def onayli(gun):
+    """(onaylı mı, neden)"""
+    if gun in oku(EK_ONAY, {}).get('gunler', []):
+        return True, 'sohbette onaylandı'
+    bot = oku(BOT_DURUM, {})
+    for f in sorted((REPO / 'instagram').glob('plan-*.json')):
+        try:
+            plan = json.loads(f.read_bytes())
+        except ValueError:
+            continue
+        if gun not in [g.get('tarih') for g in plan.get('gunler', [])]:
+            continue
+        hafta = f.stem[5:]; b = bot.get(hafta, {})
+        oz = hashlib.sha256(f.read_bytes()).hexdigest()[:16]
+        if b.get('onay') and b.get('oz') == oz:
+            return True, f'{hafta} haftası onaylı'
+        return False, f'{hafta} haftası onay bekliyor'
+    return False, 'plan yok'
+
+
+def medya_hazirla(yol):
+    kaynak = (REPO / yol).resolve()
+    if REPO.resolve() not in kaynak.parents or not kaynak.is_file():
+        raise RuntimeError(f'dosya yok: {yol}')
+    MEDYA.mkdir(parents=True, exist_ok=True); os.chmod(MEDYA, 0o755)
+    ad = f'{random.randrange(16 ** 12):012x}{kaynak.suffix.lower()}'
+    hedef = MEDYA / ad; shutil.copyfile(kaynak, hedef); os.chmod(hedef, 0o644)
+    return f'https://{ALAN}/ig/{ad}', hedef
+
+
+def paylas(p):
+    url, dosya = medya_hazirla(p['yol'])
+    try:
+        if p['tur'] == 'story':
+            alan = {'video_url': url, 'media_type': 'STORIES'} if url.endswith('.mp4') else {'image_url': url, 'media_type': 'STORIES'}
+        elif p['tur'] == 'reel':
+            alan = {'video_url': url, 'media_type': 'REELS', 'caption': p['metin'], 'share_to_feed': 'true'}
+        else:
+            alan = {'image_url': url, 'caption': p['metin']}
+            if p['alt']:
+                alan['alt_text'] = p['alt'][:1000]
+        try:
+            k = instagram._post('me/media', **alan)['id']
+        except RuntimeError as e:
+            if 'alt_text' in alan and 'alt_text' in str(e):
+                alan.pop('alt_text'); k = instagram._post('me/media', **alan)['id']
+            else:
+                raise
+        bitis = time.time() + 600
+        while True:
+            d = instagram._get(k, fields='status_code,status')
+            if d.get('status_code') == 'FINISHED':
+                break
+            if d.get('status_code') in ('ERROR', 'EXPIRED'):
+                raise RuntimeError(f'Instagram medyayı işleyemedi: {d.get("status")}')
+            if time.time() > bitis:
+                raise RuntimeError('Instagram medyayı 10 dakikada işlemedi')
+            time.sleep(5)
+        try:
+            mid = instagram._post('me/media_publish', creation_id=k)['id']
+        except Exception as e:
+            raise RuntimeError(f'media_publish: {e}')
+        try:
+            link = instagram._get(mid, fields='permalink').get('permalink', '')
+        except Exception:
+            link = ''
+        return mid, link
+    finally:
+        # Instagram dosyayı indirdi; story/reel/post yayınlandıktan sonra kopyaya gerek yok (1 gün sonra temizlenir)
+        pass
+
+
+def temizle():
+    sinir = time.time() - 2 * 86400
+    for f in MEDYA.glob('*'):
+        if f.name.startswith('sampiyon-'):
+            continue
+        try:
+            if f.stat().st_mtime < sinir:
+                f.unlink()
+        except OSError:
+            pass
+
+
+def main():
+    if not oku(OTO, {}).get('ig_yayin', True):
+        return
+    if not instagram.hazir():
+        return
+    kilit = open('/run/harfingo-igyayin.lock', 'w')
+    try:
+        fcntl.flock(kilit, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return
+    simdi = datetime.now(TR); gun = simdi.date().isoformat()
+    if gun < BASLANGIC:
+        return
+    d = oku(DURUM, {})
+    plan = plan_oku(gun)
+    if plan and f'onay:{gun}' not in d:
+        ok, neden = onayli(gun)
+        if not ok and simdi.hour >= 8:
+            d[f'onay:{gun}'] = neden; kaydet(d)
+            tg(f'⏸ Instagram: bugünün ({gun}) {len(plan)} paylaşımı ONAYSIZ olduğu için paylaşılmayacak ({neden}).')
+    for p in plan:
+        anahtar = f'{gun}|{p["saat"]}|{p["yol"]}'
+        k = d.get(anahtar, {})
+        if k.get('durum') in ('yayinda', 'iptal', 'deneniyor'):
+            continue
+        if k.get('durum') == 'hata' and time.time() - k.get('ts', 0) < 300:
+            continue
+        h, m = map(int, p['saat'].split(':'))
+        zaman = simdi.replace(hour=h, minute=m, second=0, microsecond=0)
+        if simdi < zaman:
+            continue
+        if simdi - zaman > GECIKME:
+            d[anahtar] = {'durum': 'iptal', 'neden': 'süresi geçti'}; kaydet(d)
+            tg(f'⚠️ Instagram: {p["saat"]} {p["tur"]} ({p["yol"]}) zamanında paylaşılamadı, atlandı.')
+            continue
+        ok, neden = onayli(gun)
+        if not ok:
+            continue
+        if k.get('deneme', 0) >= 3:
+            continue
+        d[anahtar] = {'durum': 'deneniyor', 'deneme': k.get('deneme', 0) + 1, 'zaman': simdi.isoformat(timespec='seconds')}; kaydet(d)
+        try:
+            mid, link = paylas(p)
+            d[anahtar] = {'durum': 'yayinda', 'id': mid, 'link': link, 'zaman': datetime.now(TR).isoformat(timespec='seconds')}
+            kaydet(d)
+            ad = {'story': 'Story', 'reel': 'Reels', 'post': 'Gönderi'}.get(p['tur'], p['tur'])
+            tg(f'📸 Paylaşıldı: {p["saat"]} {ad} — {(p["metin"] or p["alt"]).splitlines()[0][:70]}' + (f'\n{link}' if link else ''))
+        except Exception as e:
+            hata = str(e)[:300]
+            # Yayın isteği gittiyse (media_publish) belirsizlik var: tekrar deneme yok, kullanıcıya sor.
+            tekrar = 'media_publish' not in hata and d[anahtar]['deneme'] < 3 and 'işleyemedi' not in hata
+            d[anahtar] = {'durum': 'hata' if tekrar else 'iptal', 'deneme': d[anahtar]['deneme'], 'hata': hata, 'ts': time.time()}
+            kaydet(d)
+            tg(f'⚠️ Instagram {p["saat"]} {p["tur"]} paylaşılamadı: {hata}' + ('\n5 dk sonra tekrar denenecek.' if tekrar else
+               ('\nInstagram\'da çıkıp çıkmadığına bakar mısın? Tekrar denenmeyecek.' if 'media_publish' in hata else '')))
+        break  # tur başına bir paylaşım
+    # 'deneniyor'da takılı kalanlar (süreç öldüyse): 20 dk sonra yayında mı diye bakmadan iptal + bildirim
+    for a, k in list(d.items()):
+        if isinstance(k, dict) and k.get('durum') == 'deneniyor':
+            try:
+                if datetime.now(TR) - datetime.fromisoformat(k['zaman']) > timedelta(minutes=20):
+                    d[a] = {**k, 'durum': 'iptal', 'neden': 'yarıda kaldı'}; kaydet(d)
+                    tg(f'⚠️ Instagram paylaşımı yarıda kaldı ({a}). Instagram\'da çıkıp çıkmadığına bakar mısın?')
+            except Exception:
+                pass
+    temizle()
+
+
+if __name__ == '__main__':
+    main()

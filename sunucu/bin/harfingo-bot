@@ -267,7 +267,7 @@ def k_alpha(_):
 # ---------------- Instagram haftalık plan onayı ----------------
 # Haftalık hazırlık görevi harfingo-medya deposuna instagram/plan-YYYY-AA-GG.json koyar.
 # Bot yeni planı önizlemeyle sana gönderir; "✅ Onayla" dersen plan herkese açık olmayan
-# bir dosyaya "onaylı" diye yazılır ve günlük görev o haftanın paylaşımlarını Buffer'a koyar.
+# bir dosyaya "onaylı" diye yazılır; harfingo-igyayin o haftanın paylaşımlarını saati gelince doğrudan Instagram'a koyar.
 IG_DIR = Path('/opt/harfingo/repo/instagram')
 IG_DURUM = Path('/var/lib/harfingo-bot/instagram.json')
 IG_ONAY = YAYIN / 'instagram_onay.json'
@@ -333,7 +333,7 @@ def ig_cevap(tur, hafta, mid):
         return
     if tur == 'igok':
         d[hafta].update(onay=True, onay_zamani=datetime.now(TR).isoformat(timespec='seconds'))
-        metin = f'✅ {hafta} haftası onaylandı. Paylaşımlar her akşam bir sonraki gün için Buffer\'a sıraya konacak.'
+        metin = f'✅ {hafta} haftası onaylandı. Paylaşımlar günü saati gelince sunucudan doğrudan Instagram\'a gidecek.'
     else:
         d[hafta].update(onay=False, red=True)
         metin = f'✖️ {hafta} haftası onaylanmadı; hiçbir şey paylaşılmayacak. Değişiklik istersen Claude\'a yaz.'
@@ -477,7 +477,8 @@ OTO_ACIK = Path('/var/lib/harfingo-icerik/otomasyon.json')
 OTO_AD = {'haftasonu': 'Hafta sonu 2x altın (cuma 18:00 → pazar)',
           'lig': 'Lig birincisi duyurusu (pazartesi 09:30)', 'sezon': 'Sezon şampiyonu duyurusu (her ayın 1\'i 09:45)', 'ozelgun': 'Bayram etkinlikleri (23 Nisan, 19 Mayıs, 30 Ağustos, 29 Ekim, Yılbaşı)',
           'ig_yorum': 'Instagram yorumlarına otomatik cevap (10 dk\'da bir)',
-          'ig_sampiyon': 'Instagram haftanın şampiyonları story\'si (pazartesi 09:30)'}
+          'ig_sampiyon': 'Instagram haftanın şampiyonları story\'si (pazartesi 09:30)',
+          'ig_yayin': 'Instagram paylaşımları (onaylı günler, saati gelince)'}
 
 
 def k_otomasyon(arg):

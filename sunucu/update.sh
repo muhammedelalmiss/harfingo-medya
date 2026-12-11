@@ -291,6 +291,24 @@ Unit=harfingo-oto@ozelgun.service
 [Install]
 WantedBy=timers.target
 UNIT
+yaz /etc/systemd/system/harfingo-igyayin.service 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo Instagram paylasimcisi (onayli gunlerin paylasimlari)
+After=network-online.target
+[Service]
+Type=oneshot
+TimeoutStartSec=20min
+ExecStart=/opt/harfingo/venv/bin/python /usr/local/sbin/harfingo-igyayin
+UNIT
+yaz /etc/systemd/system/harfingo-igyayin.timer 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo Instagram paylasimcisi (her dakika)
+[Timer]
+OnCalendar=*-*-* *:*:20
+AccuracySec=5s
+[Install]
+WantedBy=timers.target
+UNIT
 yaz /etc/systemd/system/harfingo-nabiz.service 644 <<'UNIT' && UNITS=1 && NABIZ_UNIT=1 || true
 [Unit]
 Description=Harfingo nabiz: canli pano verisi ve anlik Telegram bildirimleri
@@ -339,7 +357,7 @@ elif [ "${NABIZ_UNIT:-0}" = 1 ] || ! cat sunucu/bin/harfingo-nabiz sunucu/tools/
   systemctl restart --no-block harfingo-nabiz && log "canlı pano toplayıcısı yeniden başlatıldı"
 fi
 cat sunucu/bin/harfingo-nabiz sunucu/tools/*.py > "$VENV/.nabiz"
-for t in harfingo-izle.timer harfingo-ozet.timer harfingo-yedek.timer harfingo-oto-haftasonu.timer harfingo-oto-lig.timer harfingo-oto-ozelgun.timer harfingo-oto-sezon.timer harfingo-rapor.timer; do
+for t in harfingo-izle.timer harfingo-ozet.timer harfingo-yedek.timer harfingo-oto-haftasonu.timer harfingo-oto-lig.timer harfingo-oto-ozelgun.timer harfingo-oto-sezon.timer harfingo-rapor.timer harfingo-igyayin.timer; do
   systemctl is-enabled --quiet "$t" 2>/dev/null || { systemctl enable --now "$t" >/dev/null 2>&1 && log "$t etkinleştirildi"; }
 done
 

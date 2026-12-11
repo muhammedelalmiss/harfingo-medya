@@ -65,6 +65,25 @@ def instagram_onay():
     return Response(raw, media_type='application/json', headers={'Cache-Control': 'no-cache'})
 
 
+@app.get('/v1/instagram/istatistik')
+def instagram_istatistik(k: str = ''):
+    """Haftalık planlama görevi için Instagram performansı (son paylaşımlar + takipçi serisi). Anahtarla korunur."""
+    import hmac
+    try:
+        beklenen = json.loads(Path('/opt/harfingo/repo/instagram/istatistik-anahtar.json').read_text(encoding='utf-8'))['sha256']
+        ig = json.loads(Path('/var/lib/harfingo/pano.json').read_text(encoding='utf-8')).get('instagram') or {}
+    except (OSError, ValueError, KeyError):
+        return JSONResponse({'hata': 'veri yok'}, status_code=503)
+    if not k or not hmac.compare_digest(hashlib.sha256(k.encode()).hexdigest(), beklenen):
+        return JSONResponse({'hata': 'yetkisiz'}, status_code=403)
+    try:
+        yayin = json.loads(Path('/var/lib/harfingo/ig_yayin.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        yayin = {}
+    return JSONResponse({'instagram': ig, 'paylasim_kaydi': {a: v for a, v in yayin.items() if '|' in a}},
+                        headers={'Cache-Control': 'no-store'})
+
+
 TEST_SAYFASI = """<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Harfingo – Test oyuncusu ol</title>
 <style>body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0a1f44;color:#fff}
