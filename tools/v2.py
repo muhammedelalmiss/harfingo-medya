@@ -143,7 +143,7 @@ def test_bar(d, y):
     """Test oyuncusu çağrısı şeridi (story'lerde bağlantı çıkartmasıyla birlikte kullanılır)."""
     d.rounded_rectangle([90, y, 990, y + 150], 40, fill=TQ)
     text_center(d, W / 2, y + 16, 'Harfingo\'yu ilk sen oyna!', 46, (255, 255, 255))
-    text_center(d, W / 2, y + 82, 'Test oyuncusu ol: 49-12-226-254.sslip.io/test', 32, (230, 255, 250), bold=False)
+    text_center(d, W / 2, y + 82, 'Profildeki linke dokun, test oyuncusu ol', 34, (230, 255, 250), bold=False)
 
 def answer(c):
     im = base(1920); d = ImageDraw.Draw(im, 'RGBA')

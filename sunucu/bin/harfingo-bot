@@ -137,6 +137,7 @@ def alphaya_tasi(rel):
 def k_yardim(_):
     yaz('🎮 Harfingo komutları\n\n'
         '/pano – canlı rakamlar + pano bağlantısı\n'
+        '/davet [ad] – test oyuncusu daveti (QR kod + iletilecek hazır mesaj)\n'
         '/bildirimler – anlık bildirim ayarları\n'
         '/durum – sunucu, içerik, ayarlar\n'
         '/ozet – dünün özetini şimdi gönder\n'
@@ -549,11 +550,35 @@ def k_bildirimler(arg):
         + '\n\nDeğiştir: /bildirimler kapat yeni_oyuncu · /bildirimler sessiz 23 8')
 
 
+# ---------------- test oyuncusu daveti ----------------
+TEST_LINK = 'https://49-12-226-254.sslip.io/test'
+
+
+def k_davet(arg):
+    """Arkadaşa iletilecek hazır davet: QR kodlu görsel + metin. Google Grupları'na API ile üye eklenemediği için
+    davet edilen kişi bağlantıdan tek dokunuşla kendisi katılır (grup herkese açık)."""
+    import io
+    ad = arg.strip()
+    metin = (f'{"Selam " + ad + "! " if ad else ""}🧩 Harfingo\'yu herkesten önce oynamak ister misin? '
+             f'Türkiye\'nin 81 ilini kelimelerle gezdiren bir kelime oyunu yaptık.\n\n'
+             f'1) Bu bağlantıya gir: {TEST_LINK}\n2) "Gruba katıl" → "Test kullanıcısı ol" → Google Play\'den indir.\n\n'
+             'Sadece Android, 1 dakika sürüyor. Görüşlerini çok merak ediyoruz! 🙏')
+    try:
+        import segno
+        b = io.BytesIO(); segno.make(TEST_LINK, error='m').save(b, kind='png', scale=12, border=3, dark='#0a1f44'); b.seek(0)
+        requests.post(f'{API}/sendPhoto', data={'chat_id': SAHIP, 'caption': '📲 QR kod: telefonla okutan direkt test sayfasına gider.'},
+                      files={'photo': ('harfingo-test.png', b, 'image/png')}, timeout=60)
+    except Exception as e:
+        print('qr:', e, flush=True)
+    yaz('👇 Bu mesajı uzun basıp "İlet" ile WhatsApp/Telegram\'da istediğin kişiye gönder:')
+    yaz(metin)
+
+
 KOMUTLAR = {'instagram': k_instagram, 'start': k_yardim, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'ozet': k_ozet,
             'bildir': k_bildir, 'duyuru': k_duyuru, 'duyurukaldir': k_duyurukaldir, 'etkinlik': k_etkinlik,
             'etkinlikbitir': k_etkinlikbitir, 'reklam': k_reklam, 'dogrulama': k_dogrulama, 'alpha': k_alpha,
             'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon,
-            'pano': k_pano, 'bildirimler': k_bildirimler}
+            'pano': k_pano, 'bildirimler': k_bildirimler, 'davet': k_davet}
 
 
 def isle(u):
@@ -590,7 +615,7 @@ def isle(u):
 
 def main():
     tg('setMyCommands', commands=[{'command': c, 'description': d} for c, d in [
-        ('pano', 'Canlı rakamlar ve pano'), ('durum', 'Sunucu ve ayar durumu'), ('ozet', 'Dünün özeti'), ('bildir', 'Oyunculara bildirim'),
+        ('pano', 'Canlı rakamlar ve pano'), ('davet', 'Test oyuncusu daveti (QR + mesaj)'), ('durum', 'Sunucu ve ayar durumu'), ('ozet', 'Dünün özeti'), ('bildir', 'Oyunculara bildirim'),
         ('duyuru', 'Ana sayfa duyurusu'), ('etkinlik', 'Altın etkinliği'), ('reklam', 'Geçiş reklamları'),
         ('alpha', 'Sürümü kapalı teste gönder'), ('yorumlar', 'Play yorumlarını kontrol et'),
         ('otomasyon', 'Otomatik bildirim ve etkinlikler'), ('bildirimler', 'Anlık bildirim ayarları'),
