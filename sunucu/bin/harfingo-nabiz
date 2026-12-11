@@ -207,6 +207,7 @@ def sistem():
     bel = 100 - mem.get('MemAvailable', 0) * 100 // max(1, mem.get('MemTotal', 1))
     st = os.statvfs('/'); disk = 100 - st.f_bavail * 100 // max(1, st.f_blocks)
     up = float(open('/proc/uptime').read().split()[0])
+    sertifika_gun = _sertifika_gun()
     servis = {}
     for u in IZLENEN:
         r = subprocess.run(['systemctl', 'show', u, '-p', 'ActiveState,Result,ActiveEnterTimestamp,UnitFileState'], capture_output=True, text=True)
@@ -214,7 +215,38 @@ def sistem():
         servis[u] = {'durum': v.get('ActiveState', '?'), 'sonuc': v.get('Result', '?')}
     return {'yuk': [round(y1, 2), round(y5, 2), round(y15, 2)], 'cekirdek': os.cpu_count() or 1, 'bellek': bel, 'disk': disk,
             'acik_kalma_saat': round(up / 3600, 1), 'servis': servis,
-            'yeniden_baslat': Path('/var/run/reboot-required').exists()}
+            'yeniden_baslat': Path('/var/run/reboot-required').exists(), 'sertifika_gun': sertifika_gun}
+
+
+def _guvenlik_bugun():
+    try:
+        d = json.loads(Path('/var/lib/harfingo/guvenlik.json').read_text(encoding='utf-8'))
+        g = d.get('gunler', {}).get(simdi().date().isoformat(), {})
+        son = (d.get('girisler') or [{}])[-1]
+        return {'ssh_basarisiz': g.get('ssh_basarisiz', 0), 'ssh_adres': len(g.get('ssh_adres', [])), 'engel': g.get('engel', 0),
+                'sel': g.get('sel', 0), 'giris': g.get('giris', 0), 'son_giris': son.get('zaman', '')}
+    except (OSError, ValueError):
+        return {}
+
+
+_SERT = {'t': 0, 'gun': None}
+
+
+def _sertifika_gun():
+    """HTTPS sertifikasının bitmesine kalan gün (6 saatte bir bakılır)."""
+    if time.time() - _SERT['t'] < 6 * 3600:
+        return _SERT['gun']
+    _SERT['t'] = time.time()
+    try:
+        import socket, ssl
+        alan = os.environ.get('HARFINGO_DOMAIN') or '49-12-226-254.sslip.io'
+        ctx = ssl.create_default_context()
+        with socket.create_connection(('127.0.0.1', 443), timeout=10) as sk, ctx.wrap_socket(sk, server_hostname=alan) as ts:
+            bitis = ssl.cert_time_to_seconds(ts.getpeercert()['notAfter'])
+        _SERT['gun'] = int((bitis - time.time()) // 86400)
+    except Exception as e:
+        print('sertifika:', e, flush=True); _SERT['gun'] = None
+    return _SERT['gun']
 
 
 # ---------------- satışlar ----------------
@@ -432,6 +464,11 @@ def kontrol(c, u, sis):
     u.durum('yavas', istek >= 10 and p95 > 2000, f'Sunucu yavaşladı: yanıt süresi {p95 / 1000:.1f} sn (normali 0,1 sn altı).',
             'Sunucu yanıt süresi normale döndü')
     u.durum('bellek', sis['bellek'] >= 92, f'Bellek %{sis["bellek"]} dolu.', 'Bellek kullanımı normale döndü')
+    u.durum('disk', sis['disk'] >= 85, f'Disk %{sis["disk"]} dolu. Eski kayıt ve yedekler temizlenmeli (söylersen hallederim).',
+            'Disk kullanımı normale döndü')
+    if sis.get('sertifika_gun') is not None:
+        u.durum('sertifika', sis['sertifika_gun'] < 14, f'HTTPS sertifikasının bitmesine {sis["sertifika_gun"]} gün kaldı ve yenilenmedi '
+                '(normalde Caddy 30 gün kala kendisi yeniler). Oyun sunucuya bağlanamayabilir.', 'HTTPS sertifikası yenilendi')
     u.durum('yuk', sis['yuk'][2] > sis['cekirdek'] * 2, f'İşlemci aşırı yüklü (15 dk ortalama yük {sis["yuk"][2]}).', 'İşlemci yükü normale döndü')
     for ad, v in sis['servis'].items():
         if ad in ('harfingo-api', 'harfingo-update', 'caddy', 'fail2ban'):
@@ -590,7 +627,7 @@ def yaz_cikti(c, kay, sis, sat, cache):
         'canli': {'aktif_15dk': len(kay.son15), 'bugun_cihaz': len(kay.gun_cihaz), 'bugun_acilis': b[2] or 0,
                   'bugun_istek': b[0] or 0, 'bugun_hata': b[1] or 0},
         'oyuncu': {k: v for k, v in oy.items() if k != 'gun'},
-        'satis': sat_c, 'lig': cache.get('lig') or {}, 'cokme': cache.get('cokme') or {}, 'instagram': cache.get('ig') or {},
+        'satis': sat_c, 'lig': cache.get('lig') or {}, 'cokme': cache.get('cokme') or {}, 'instagram': cache.get('ig') or {}, 'guvenlik': _guvenlik_bugun(),
         'sistem': sis, 'saatlik': [{'ts': k, 'istek': v[0], 'hata': v[1], 'p95': v[2], 'acilis': v[3], 'cihaz': v[4]} for k, v in sorted(saat.items())],
         'dakika': [{'ts': r[0], 'istek': r[1], 'hata': r[2], 'p95': r[3]} for r in dak[-180:]],
         'gunluk': son30, 'olaylar': olaylar, 'uyarilar': list(oku_anahtar(c, 'uyarilar', {}).keys()),

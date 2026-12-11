@@ -112,6 +112,7 @@ const IK = {oyuncu: '🆕', donum: '🎉', uyari: '🚨', duzeldi: '✅', hata: 
 const SERVIS = {'harfingo-api': 'İçerik API', 'harfingo-update': 'Otomatik güncelleme', 'harfingo-bot': 'Telegram botu',
   'harfingo-gunluk': 'Günlük bulmaca', 'harfingo-yedek': 'Gece yedeği', 'harfingo-ozet': 'Sabah özeti',
   'harfingo-oto@haftasonu': 'Hafta sonu etkinliği', 'harfingo-oto@lig': 'Lig duyurusu', 'harfingo-oto@ozelgun': 'Bayram etkinliği', 'harfingo-oto@sezon': 'Sezon şampiyonu', 'harfingo-rapor': 'Haftalık rapor',
+  'harfingo-guvenlik': 'Güvenlik nöbetçisi', 'harfingo-igyayin': 'Instagram paylaşımcısı',
   'caddy': 'Web sunucusu (HTTPS)', 'fail2ban': 'Saldırı koruması'};
 
 function kart(e, d, a, vurgu) { return `<div class="k${vurgu ? ' vurgu' : ''}"><div class="e">${e}</div><div class="d">${d}</div><div class="a">${a}</div></div>`; }
@@ -170,7 +171,8 @@ async function yenile() {
   const cub = (ad, deg, renk) => `<div class="cubuk"><div class="ust"><span>${ad}</span><b>%${deg}</b></div><div class="alt"><span style="width:${Math.min(100, deg)}%;background:${deg >= 90 ? css('--crit') : deg >= 75 ? css('--warn') : renk}"></span></div></div>`;
   const yukY = Math.round(100 * (sis.yuk?.[0] || 0) / (sis.cekirdek || 1));
   $('sistem').innerHTML = cub('İşlemci yükü', yukY, css('--s1')) + cub('Bellek', sis.bellek || 0, css('--s1')) + cub('Disk', sis.disk || 0, css('--s1')) +
-    `<div class="a" style="color:var(--ink3);font-size:12px;margin-top:10px">Açık kalma: ${sayi(Math.floor((sis.acik_kalma_saat || 0) / 24))} gün · ${sis.cekirdek || '?'} çekirdek${sis.yeniden_baslat ? ' · 🔁 gece yeniden başlatılacak' : ''}<br>Bugün ${sayi(c.bugun_istek)} istek · ${sayi(c.bugun_hata)} hata</div>`;
+    `<div class="a" style="color:var(--ink3);font-size:12px;margin-top:10px">Açık kalma: ${sayi(Math.floor((sis.acik_kalma_saat || 0) / 24))} gün · ${sis.cekirdek || '?'} çekirdek${sis.yeniden_baslat ? ' · 🔁 gece yeniden başlatılacak' : ''}<br>Bugün ${sayi(c.bugun_istek)} istek · ${sayi(c.bugun_hata)} hata${sis.sertifika_gun != null ? ` · 🔒 sertifika ${sis.sertifika_gun} gün` : ''}`
+    + (v.guvenlik && v.guvenlik.ssh_basarisiz != null ? `<br>🛡 Bugün ${sayi(v.guvenlik.ssh_basarisiz)} SSH şifre denemesi (${sayi(v.guvenlik.ssh_adres)} adres) · ${sayi(v.guvenlik.engel)} engel${v.guvenlik.sel ? ` · ${v.guvenlik.sel} HTTP sel` : ''}${v.guvenlik.son_giris ? ` · son giriş ${esc(v.guvenlik.son_giris.slice(5, 16).replace('T', ' '))}` : ''}` : '') + `</div>`;
   $('servis').innerHTML = Object.entries(sis.servis || {}).map(([ad, x]) => {
     const kotu = x.durum === 'failed', calisiyor = x.durum === 'active';
     const yazi = kotu ? 'Hata' : calisiyor ? 'Çalışıyor' : (x.sonuc === 'success' ? 'Bekliyor (son çalışma başarılı)' : 'Bekliyor');
