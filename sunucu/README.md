@@ -38,3 +38,15 @@ Sırlar (şifre, anahtar) bu depoda **tutulmaz**; sunucuda `/etc/systemd/system/
 - /durum, /ozet, /bildir, /duyuru, /duyurukaldir, /etkinlik, /etkinlikbitir, /reklam, /dogrulama, /alpha.
 - Telegram'dan verilen ayarlar `/var/lib/harfingo-icerik/ayarlar_ek.json` içinde tutulur ve GitHub'daki `ayarlar.json`'ın üstüne yazılır.
 - Çökme oranı ve hata kümeleri (Play Developer Reporting API) günlük özete eklenir; gece yedeği Telegram'a belge olarak da gönderilir.
+
+## Yedekten geri yükleme
+Yedekler iki yerde durur: sunucuda `/var/backups/harfingo/` ve (sunucu dışı kopya) Telegram sohbetinde belge olarak.
+- **Oyuncu verisi (Firestore)**, her gece: `firestore-AAAAGGSS.json.gz`. Firestore yönetici araçlarıyla ya da `sunucu/tools/firebase.py` ile geri yazılır (Claude'a "şu yedeği geri yükle" demen yeterli).
+- **Sunucu durumu**, pazar geceleri: `sunucu-durum-AAAAGGSS.tar.gz`. Pano geçmişi, otomasyon ayarları, Instagram paylaşım kaydı ve bot durumu içerir. Yeni ya da bozulan sunucuda:
+  ```
+  sudo systemctl stop harfingo-nabiz harfingo-bot
+  sudo tar xzf sunucu-durum-AAAAGGSS.tar.gz -C /
+  sudo systemctl start harfingo-nabiz harfingo-bot
+  ```
+- Şifreler ve anahtarlar (`/etc/harfingo`) bilerek yedeklenmez; yeni sunucuda `harfingo-*-kur` yardımcılarıyla yeniden girilir.
+- Elle hemen durum paketi almak için: `sudo /opt/harfingo/venv/bin/python /usr/local/sbin/harfingo-yedek --durum`

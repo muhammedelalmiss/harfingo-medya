@@ -1,29 +1,85 @@
 #!/usr/bin/env python3
-"""Her gece sıralama verilerini (Firestore) sunucuya yedekler; son 30 gün saklanır."""
-import sys
+"""Gece yedeği (03:40 TR).
+
+1) Her gece: sıralama verileri (Firestore) → /var/backups/harfingo (30 gün) + Telegram'a belge (sunucu dışı kopya).
+2) Pazar geceleri: sunucu durum paketi (pano geçmişi, otomasyon/ayar dosyaları, Instagram paylaşım kaydı, bot durumu)
+   → /var/backups/harfingo (60 gün) + Telegram'a belge. /etc/harfingo (şifreler, anahtarlar) ASLA pakete girmez.
+Geri yükleme: sunucu/README.md → "Yedekten geri yükleme".
+"""
+import datetime, os, sqlite3, sys, tarfile, tempfile, time
 from pathlib import Path
 sys.path.insert(0, '/opt/harfingo/repo/sunucu/tools')
 sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
+import requests
 import firebase
 from play import telegram
-if not firebase.hazir():
-    sys.exit(0)
-try:
-    ozet = firebase.yedekle(Path('/var/backups/harfingo'))
+
+HEDEF = Path('/var/backups/harfingo')
+DURUM_KOKLERI = ('/var/lib/harfingo', '/var/lib/harfingo-icerik', '/var/lib/harfingo-bot', '/var/lib/harfingo-nabiz')
+
+
+def tg_ayar():
+    d = {}
+    try:
+        for satir in open('/etc/harfingo/telegram.env', encoding='utf-8'):
+            k, _, v = satir.strip().partition('='); d[k] = v
+    except OSError:
+        pass
+    return d.get('TELEGRAM_TOKEN'), d.get('TELEGRAM_CHAT')
+
+
+def belge_gonder(dosya, aciklama):
+    tok, chat = tg_ayar()
+    if not (tok and chat) or dosya.stat().st_size > 45 * 1024 * 1024:
+        return False
+    with open(dosya, 'rb') as f:
+        requests.post(f'https://api.telegram.org/bot{tok}/sendDocument', timeout=120,
+                      data={'chat_id': chat, 'caption': aciklama, 'disable_notification': 'true'},
+                      files={'document': (dosya.name, f, 'application/gzip')}).raise_for_status()
+    return True
+
+
+def firestore_yedegi():
+    if not firebase.hazir():
+        return
+    ozet = firebase.yedekle(HEDEF)
     print(ozet)
-    # Sunucu dışı kopya: yedeği Telegram sohbetine belge olarak gönder (yalnızca sen görürsün)
-    import requests
-    tok = chat = None
-    for satir in open('/etc/harfingo/telegram.env', encoding='utf-8'):
-        k, _, v = satir.strip().partition('=')
-        if k == 'TELEGRAM_TOKEN': tok = v
-        if k == 'TELEGRAM_CHAT': chat = v
-    dosya = sorted(Path('/var/backups/harfingo').glob('firestore-*.json.gz'))[-1]
-    if tok and chat:
-        with open(dosya, 'rb') as f:
-            requests.post(f'https://api.telegram.org/bot{tok}/sendDocument', timeout=60,
-                          data={'chat_id': chat, 'caption': f'🗄 Gece yedeği · {ozet}', 'disable_notification': 'true'},
-                          files={'document': (dosya.name, f, 'application/gzip')}).raise_for_status()
+    dosya = sorted(HEDEF.glob('firestore-*.json.gz'))[-1]
+    belge_gonder(dosya, f'🗄 Gece yedeği · {ozet}')
+
+
+def durum_paketi():
+    HEDEF.mkdir(parents=True, exist_ok=True)
+    ad = HEDEF / f'sunucu-durum-{datetime.date.today():%Y%m%d}.tar.gz'
+    with tarfile.open(ad, 'w:gz') as tar:
+        for kok in DURUM_KOKLERI:
+            if not Path(kok).is_dir():
+                continue
+            for f in sorted(Path(kok).rglob('*')):
+                if not f.is_file() or f.suffix in ('.tmp', '.lock') or f.stat().st_size > 40 * 1024 * 1024:
+                    continue
+                if f.suffix == '.db':  # canlı SQLite: tutarlı kopya
+                    with tempfile.NamedTemporaryFile(suffix='.db') as t:
+                        k = sqlite3.connect(f); y = sqlite3.connect(t.name); k.backup(y); y.close(); k.close()
+                        tar.add(t.name, arcname=str(f).lstrip('/'))
+                else:
+                    tar.add(f, arcname=str(f).lstrip('/'))
+    os.chmod(ad, 0o600)
+    for eski in HEDEF.glob('sunucu-durum-*.tar.gz'):
+        if eski.stat().st_mtime < time.time() - 60 * 86400:
+            eski.unlink()
+    belge_gonder(ad, f'🗄 Haftalık sunucu durum yedeği ({ad.stat().st_size // 1024} KB)')
+    return ad
+
+
+hata = False
+try:
+    firestore_yedegi()
 except Exception as e:
-    telegram(f'⚠️ Gece Firestore yedeği alınamadı: {type(e).__name__}: {e}'[:500])
-    sys.exit(1)
+    telegram(f'⚠️ Gece Firestore yedeği alınamadı: {type(e).__name__}: {e}'[:500]); hata = True
+if datetime.date.today().weekday() == 6 or '--durum' in sys.argv:
+    try:
+        print(durum_paketi())
+    except Exception as e:
+        telegram(f'⚠️ Haftalık sunucu durum yedeği alınamadı: {type(e).__name__}: {e}'[:500]); hata = True
+sys.exit(1 if hata else 0)
