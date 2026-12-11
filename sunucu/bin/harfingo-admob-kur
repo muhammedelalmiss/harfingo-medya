@@ -2,13 +2,16 @@
 # AdMob raporlarını sunucuya bağlar (salt okunur). İstemci bilgileri ve yenileme belirteci yalnızca root'a özel dosyada saklanır.
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "root olarak çalıştır"; exit 1; }
-read -rp "OAuth İstemci Kimliği (Client ID) yapıştır: " CID </dev/tty
+VARSAYILAN_CID=879037817226-6jn2lbvl9ukuq17g701ugqfht57utm56.apps.googleusercontent.com
+read -rp "OAuth İstemci Kimliği (Client ID) — boş bırakıp Enter'a basarsan Harfingo Sunucu AdMob istemcisi kullanılır: " CID </dev/tty
+CID=${CID:-$VARSAYILAN_CID}
 read -rsp "İstemci Gizli Anahtarı (Client secret) yapıştır (ekranda görünmez): " CSEC </dev/tty; echo
 CID=$(printf '%s' "$CID" | tr -d '[:space:]'); CSEC=$(printf '%s' "$CSEC" | tr -d '[:space:]')
 URL="https://accounts.google.com/o/oauth2/v2/auth?client_id=${CID}&redirect_uri=http%3A%2F%2Flocalhost&response_type=code&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fadmob.readonly&access_type=offline&prompt=consent"
 echo
-echo "1) Şu adresi bilgisayarındaki tarayıcıda aç ve AdMob hesabının bağlı olduğu Google hesabıyla izin ver:"
-echo "   $URL"
+echo "1) Bilgisayarındaki Chrome'da şu kısa adresi aç (adres çubuğuna yazman yeterli):"
+echo "      49-12-226-254.sslip.io/admob-baglan"
+echo "   AdMob hesabının bağlı olduğu Google hesabını seç ve izin ver."
 echo "2) 'Google bu uygulamayı doğrulamadı' uyarısı çıkarsa: Gelişmiş → 'Harfingo Sunucu'ya git (güvenli değil)'."
 echo "3) İzin verince tarayıcı 'localhost' adresinde hata sayfası gösterir; bu normal. Adres çubuğundaki adresin tamamını kopyala."
 read -rsp "Kopyaladığın adresi buraya yapıştır (ekranda görünmez): " DONUS </dev/tty; echo

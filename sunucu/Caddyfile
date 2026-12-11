@@ -28,6 +28,9 @@
 	handle /v1/* {
 		reverse_proxy 127.0.0.1:8080
 	}
+	handle /admob-baglan {
+		reverse_proxy 127.0.0.1:8080
+	}
 	handle /test {
 		reverse_proxy 127.0.0.1:8080
 	}

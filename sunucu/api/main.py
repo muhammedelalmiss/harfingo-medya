@@ -90,6 +90,18 @@ def test_sayfasi():
     return HTMLResponse(TEST_SAYFASI, headers={'Cache-Control': 'public, max-age=300'})
 
 
+ADMOB_CID = '879037817226-6jn2lbvl9ukuq17g701ugqfht57utm56.apps.googleusercontent.com'
+
+
+@app.get('/admob-baglan')
+def admob_baglan():
+    """harfingo-admob-kur için kısa adres: Google izin sayfasına yönlendirir (istemci kimliği gizli değildir)."""
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse('https://accounts.google.com/o/oauth2/v2/auth?client_id=' + ADMOB_CID +
+                            '&redirect_uri=http%3A%2F%2Flocalhost&response_type=code'
+                            '&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fadmob.readonly&access_type=offline&prompt=consent')
+
+
 PANO_HTML = Path(__file__).with_name('pano.html')
 PANO_VERI = Path(os.environ.get('HARFINGO_PANO', '/var/lib/harfingo/pano.json'))
 
