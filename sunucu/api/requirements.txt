@@ -3,3 +3,4 @@ uvicorn[standard]==0.32.*
 google-auth==2.*
 requests==2.*
 segno==1.*
+Pillow==11.*

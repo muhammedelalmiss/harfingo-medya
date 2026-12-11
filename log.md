@@ -36,3 +36,6 @@ Kapak gönderileri ve bilgi story'leri kaldırıldı. Günlük düzen: 09:00 ans
 
 ## 2026-12-11 — Reels sesli
 Kullanıcı isteği: her Reels sesli olacak. tools/ses.py telifsiz müziği ve efektleri (pop, tik, whoosh, zil, final) kendisi sentezliyor; v2.challenge2/cityguess otomatik kullanıyor, make_day sessiz Reels çıkarsa hata veriyor. gun5–7 Reels sesli yeniden üretildi, 12 Aralık Buffer videoları değiştirildi.
+
+## 2026-12-11 — Instagram yorum cevapları + haftanın şampiyonları
+Kullanıcı şablonları bir kez onayladı ("bir kez onay veririm"). sunucu/tools/ig_oto.py: 10 dk da bir son 3 günün yorumlarına şablon cevap; pazartesi 09:00 önizleme, 09:30 şampiyonlar story (Caddy /ig/*). Aç/kapat: /otomasyon ig_yorum, ig_sampiyon.

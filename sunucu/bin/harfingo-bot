@@ -475,7 +475,9 @@ def k_yorumlar(_):
 # ---------------- oyuncu otomasyonları ----------------
 OTO_ACIK = Path('/var/lib/harfingo-icerik/otomasyon.json')
 OTO_AD = {'haftasonu': 'Hafta sonu 2x altın (cuma 18:00 → pazar)',
-          'lig': 'Lig birincisi duyurusu (pazartesi 09:30)', 'sezon': 'Sezon şampiyonu duyurusu (her ayın 1\'i 09:45)', 'ozelgun': 'Bayram etkinlikleri (23 Nisan, 19 Mayıs, 30 Ağustos, 29 Ekim, Yılbaşı)'}
+          'lig': 'Lig birincisi duyurusu (pazartesi 09:30)', 'sezon': 'Sezon şampiyonu duyurusu (her ayın 1\'i 09:45)', 'ozelgun': 'Bayram etkinlikleri (23 Nisan, 19 Mayıs, 30 Ağustos, 29 Ekim, Yılbaşı)',
+          'ig_yorum': 'Instagram yorumlarına otomatik cevap (10 dk\'da bir)',
+          'ig_sampiyon': 'Instagram haftanın şampiyonları story\'si (pazartesi 09:30)'}
 
 
 def k_otomasyon(arg):

@@ -335,10 +335,10 @@ if ! systemctl is-enabled --quiet harfingo-gunluk.timer 2>/dev/null; then
 fi
 if ! systemctl is-enabled --quiet harfingo-nabiz 2>/dev/null; then
   systemctl enable --now harfingo-nabiz >/dev/null 2>&1 && log "canlı pano toplayıcısı başlatıldı"
-elif [ "${NABIZ_UNIT:-0}" = 1 ] || ! cmp -s sunucu/bin/harfingo-nabiz "$VENV/.nabiz"; then
+elif [ "${NABIZ_UNIT:-0}" = 1 ] || ! cat sunucu/bin/harfingo-nabiz sunucu/tools/*.py | cmp -s - "$VENV/.nabiz"; then
   systemctl restart --no-block harfingo-nabiz && log "canlı pano toplayıcısı yeniden başlatıldı"
 fi
-cp sunucu/bin/harfingo-nabiz "$VENV/.nabiz"
+cat sunucu/bin/harfingo-nabiz sunucu/tools/*.py > "$VENV/.nabiz"
 for t in harfingo-izle.timer harfingo-ozet.timer harfingo-yedek.timer harfingo-oto-haftasonu.timer harfingo-oto-lig.timer harfingo-oto-ozelgun.timer harfingo-oto-sezon.timer harfingo-rapor.timer; do
   systemctl is-enabled --quiet "$t" 2>/dev/null || { systemctl enable --now "$t" >/dev/null 2>&1 && log "$t etkinleştirildi"; }
 done

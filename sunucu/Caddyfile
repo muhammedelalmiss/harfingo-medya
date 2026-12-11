@@ -34,6 +34,10 @@
 	handle /test {
 		reverse_proxy 127.0.0.1:8080
 	}
+	handle_path /ig/* {
+		root * /var/lib/harfingo-ig
+		file_server
+	}
 	handle /health {
 		reverse_proxy 127.0.0.1:8080
 	}

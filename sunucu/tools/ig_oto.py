@@ -1,0 +1,245 @@
+"""Instagram otomasyonu (nabız her 10 dakikada çağırır).
+
+1) Yorum cevapları — kullanıcının bir kez onayladığı şablonlarla (11.12.2026):
+   * Günün Sorusu gönderisi: doğru cevap → tebrik (ilk bilene özel), çok yakın → "yazımına bak",
+     yanlış tahmin → ipucu (yalnızca cevap story'si çıkana kadar), diğer yorum → teşekkür.
+   * Diğer gönderi/Reels: dönüşümlü teşekkür.
+   Her kişiye bir gönderide en fazla bir cevap; bağlantı içeren yorumlara ve kendi yorumlarımıza cevap yok;
+   son 3 günün gönderileri; tur başına en fazla 25 cevap.
+2) Haftanın şampiyonları story'si — pazartesi 09:00'da önizleme Telegram'a, 09:30'da paylaşılır.
+   Son 7 günün Günün Sorusu yorumlarında en çok doğru bilen ilk 3 kişi.
+Aç/kapat: /otomasyon ac|kapat ig_yorum · ig_sampiyon  (/var/lib/harfingo-icerik/otomasyon.json)
+"""
+import difflib, glob, json, os, random, re, time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import instagram
+
+TR = timezone(timedelta(hours=3))
+DURUM = Path('/var/lib/harfingo/ig_oto.json')
+OTO = Path('/var/lib/harfingo-icerik/otomasyon.json')
+MEDYA = Path('/var/lib/harfingo-ig')          # Caddy /ig/* olarak herkese açık sunar (Instagram buradan çeker)
+ALAN = os.environ.get('HARFINGO_DOMAIN', '49-12-226-254.sslip.io')
+REPO = Path('/opt/harfingo/repo')
+VARLIK = REPO / 'sunucu' / 'varlik'
+
+S_ILK = '🥇 İlk doğru cevap senden geldi @{u}! Tebrikler 🎉'
+S_DOGRU = ['✅ Doğru! Tebrikler @{u} 🎉', '✅ Bildin @{u}! Az kişi bulabildi 👏', '✅ Harikasın @{u}! Yarın 21:00\'de yeni soru var 🧩']
+S_YAKIN = '😮 Çok yaklaştın @{u}! Yazımına bir daha bak 👀'
+S_YANLIS = ['🙈 Bu değil @{u}. İpucu: {ipucu}. Bir daha dene!', '❌ Maalesef değil @{u}, ama pes etmek yok! İpucu: {ipucu}']
+S_SORU_DIGER = '🙌 Teşekkürler @{u}! Tahminini yazmayı unutma 😉'
+S_GENEL = ['🔥 Teşekkürler @{u}! Yeni bulmacalar için takipte kal 👀', '🙌 Süpersin @{u}! Her gün 21:00\'de yeni soru var 🧩',
+           '😄 @{u} bir sonrakinde de bekleriz!']
+
+
+def acik(ad):
+    try:
+        return json.loads(OTO.read_text(encoding='utf-8')).get(ad, True)
+    except (OSError, ValueError):
+        return True
+
+
+def _durum():
+    try:
+        return json.loads(DURUM.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+def _kaydet(d):
+    DURUM.parent.mkdir(parents=True, exist_ok=True)
+    d['cevaplanan'] = d.get('cevaplanan', [])[-3000:]
+    d['kisi'] = d.get('kisi', [])[-3000:]
+    tmp = DURUM.with_suffix('.tmp'); tmp.write_text(json.dumps(d, ensure_ascii=False), encoding='utf-8'); tmp.replace(DURUM)
+
+
+def sorular():
+    """Günün Sorusu no → (cevap, ipucu) — depodaki gun*/gun.json dosyalarından."""
+    out = {}
+    for f in glob.glob(str(REPO / 'gun*' / 'gun.json')):
+        try:
+            p2 = json.load(open(f, encoding='utf-8')).get('post2', {})
+            if p2.get('no') and p2.get('answer'):
+                out[int(p2['no'])] = (p2['answer'], p2.get('hint') or f'{len(p2["answer"].replace(" ", ""))} harf')
+        except Exception:
+            pass
+    return out
+
+
+def _zaman(s):
+    return datetime.fromisoformat(s.replace('+0000', '+00:00'))
+
+
+def _cevap_story_cikti_mi(paylasim):
+    """Cevap ertesi sabah 09:00 story'sinde açıklanır."""
+    yerel = paylasim.astimezone(TR)
+    acik_t = (yerel + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
+    return datetime.now(TR) >= acik_t
+
+
+def _tahmin_mi(metin):
+    m = re.sub(r'[^\w\s]', ' ', metin).split()
+    return 0 < len(m) <= 3 and all(w.isalpha() for w in m)
+
+
+def _secim(liste, anahtar):
+    return liste[abs(hash(anahtar)) % len(liste)]
+
+
+def yorum_turu(gonderiler, tg=print, en_fazla=25):
+    """Son 3 günün gönderilerine gelen yeni yorumları şablonla cevaplar. Gönderilen cevap sayısını döndürür."""
+    if not acik('ig_yorum') or not instagram.hazir():
+        return 0, []
+    d = _durum(); cevaplanan = set(d.get('cevaplanan', [])); kisi = set(d.get('kisi', []))
+    ben = (d.get('ben') or instagram.hesap().get('username') or 'harfingo').lower(); d['ben'] = ben
+    soru = sorular(); n = 0; ozet = []
+    simdi = datetime.now(timezone.utc)
+    for g in gonderiler:
+        if n >= en_fazla:
+            break
+        try:
+            z = _zaman(g['timestamp'])
+        except Exception:
+            continue
+        if simdi - z > timedelta(days=3) or not g.get('comments_count'):
+            continue
+        m = re.search(r'GÜNÜN SORUSU · (\d+)', g.get('caption') or '')
+        cevap = soru.get(int(m.group(1))) if m else None
+        yz = sorted(instagram.yorumlar(g['id']), key=lambda y: y.get('timestamp', ''))
+        hedef = instagram.sade(cevap[0]) if cevap else ''
+        ilk_dogru = next((y['id'] for y in yz if hedef and hedef in instagram.sade(y.get('text', ''))), None)
+        for y in yz:
+            if n >= en_fazla:
+                break
+            u = (y.get('username') or '').strip(); metin = y.get('text') or ''
+            anahtar = f'{g["id"]}:{u.lower()}'
+            if y['id'] in cevaplanan or not u or u.lower() == ben or anahtar in kisi:
+                continue
+            if 'http' in metin.lower() or 'www.' in metin.lower():
+                cevaplanan.add(y['id']); continue
+            if cevap:
+                s = instagram.sade(metin)
+                if hedef and hedef in s:
+                    mesaj = S_ILK if y['id'] == ilk_dogru else _secim(S_DOGRU, y['id'])
+                elif _tahmin_mi(metin):
+                    if _cevap_story_cikti_mi(z):
+                        cevaplanan.add(y['id']); continue
+                    yakin = difflib.SequenceMatcher(None, s, hedef).ratio() >= 0.75
+                    mesaj = S_YAKIN if yakin else _secim(S_YANLIS, y['id'])
+                else:
+                    mesaj = S_SORU_DIGER
+            else:
+                mesaj = _secim(S_GENEL, y['id'])
+            mesaj = mesaj.format(u=u, ipucu=cevap[1] if cevap else '')
+            try:
+                instagram.yorum_cevapla(y['id'], mesaj)
+            except Exception as e:
+                print('ig cevap:', e, flush=True)
+                if '#4' in str(e) or 'limit' in str(e).lower():
+                    break
+                cevaplanan.add(y['id']); continue
+            cevaplanan.add(y['id']); kisi.add(anahtar); n += 1
+            ozet.append(f'@{u}: {metin[:40]} → {mesaj[:2]}')
+            time.sleep(3)
+    d['cevaplanan'] = list(cevaplanan); d['kisi'] = list(kisi); _kaydet(d)
+    return n, ozet
+
+
+# ---------------- haftanın şampiyonları ----------------
+def sampiyonlar(gonderiler):
+    soru = sorular(); say = {}; ilk = {}
+    simdi = datetime.now(timezone.utc)
+    for g in gonderiler:
+        m = re.search(r'GÜNÜN SORUSU · (\d+)', g.get('caption') or '')
+        if not m or int(m.group(1)) not in soru:
+            continue
+        try:
+            z = _zaman(g['timestamp'])
+        except Exception:
+            continue
+        if simdi - z > timedelta(days=7, hours=12):
+            continue
+        hedef = instagram.sade(soru[int(m.group(1))][0])
+        for y in instagram.yorumlar(g['id']):
+            u = (y.get('username') or '').lower()
+            if u and u != 'harfingo' and hedef in instagram.sade(y.get('text', '')):
+                say.setdefault(u, set()).add(g['id'])
+                ilk[u] = min(ilk.get(u, '9'), y.get('timestamp', '9'))
+    sira = sorted(say, key=lambda u: (-len(say[u]), ilk[u]))[:3]
+    return [(u, len(say[u])) for u in sira]
+
+
+def sampiyon_gorseli(liste, yol):
+    from PIL import Image, ImageDraw, ImageFont
+    W, H = 1080, 1920
+    f = lambda s, b=True: ImageFont.truetype(str(VARLIK / ('Poppins-Bold.ttf' if b else 'Poppins-Medium.ttf')), s)
+    im = Image.new('RGB', (W, H)); d = ImageDraw.Draw(im)
+    for y in range(H):
+        t = y / H; d.line([(0, y), (W, y)], fill=(int(15 + 8 * t), int(43 + 21 * t), int(91 + 36 * t)))
+    def orta(y, s, size, fill, bold=True):
+        w = d.textlength(s, font=f(size, bold)); d.text(((W - w) / 2, y), s, font=f(size, bold), fill=fill)
+    GOLD, INK = (242, 182, 50), (22, 38, 74)
+    w = d.textlength('HAFTANIN ŞAMPİYONLARI', font=f(40)) + 80
+    d.rounded_rectangle([(W - w) / 2, 150, (W + w) / 2, 230], 40, fill=(240, 108, 60))
+    orta(163, 'HAFTANIN ŞAMPİYONLARI', 40, (255, 255, 255))
+    orta(290, 'Günün Sorusu', 96, (255, 215, 106))
+    orta(420, 'Bu hafta en çok doğru bilenler', 44, (255, 255, 255), False)
+    renk = [(242, 182, 50), (200, 208, 222), (205, 127, 50)]
+    y = 600
+    for i, (u, k) in enumerate(liste):
+        h = 220 if i == 0 else 180
+        d.rounded_rectangle([90, y, W - 90, y + h], 44, fill=(255, 255, 255, 40) if False else (36, 70, 128))
+        r = 62 if i == 0 else 52; cx, cy = 200, y + h / 2
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=renk[i])
+        ww = d.textlength(str(i + 1), font=f(70 if i == 0 else 58)); d.text((cx - ww / 2, cy - (52 if i == 0 else 42)), str(i + 1), font=f(70 if i == 0 else 58), fill=INK)
+        ad = '@' + u
+        sz = 64 if i == 0 else 54
+        while d.textlength(ad, font=f(sz)) > 620 and sz > 34:
+            sz -= 2
+        d.text((300, cy - 2), ad, font=f(sz), fill=(255, 255, 255), anchor='ls')
+        d.text((300, cy + 16), f'{k} doğru cevap', font=f(40, False), fill=(174, 189, 219), anchor='lt')
+        y += h + 40
+    orta(1480, 'Sen de bu listeye gir!', 58, (255, 255, 255))
+    orta(1565, 'Her gün 21:00\'de yeni soru', 44, GOLD, False)
+    try:
+        logo = Image.open(VARLIK / 'logo.png').convert('RGBA').resize((90, 90))
+        im.paste(logo, (W // 2 - 170, 1720), logo)
+    except OSError:
+        pass
+    d.text((W // 2 - 60, 1738), '@harfingo', font=f(44), fill=(255, 255, 255))
+    MEDYA.mkdir(parents=True, exist_ok=True); os.chmod(MEDYA, 0o755)
+    im.save(yol, quality=92); os.chmod(yol, 0o644)
+    return yol
+
+
+def sampiyon_turu(gonderiler, tg_foto, tg):
+    """Pazartesi 09:00 önizleme, 09:30 paylaşım (TR). Her hafta bir kez."""
+    if not acik('ig_sampiyon') or not instagram.hazir():
+        return
+    simdi = datetime.now(TR)
+    if simdi.weekday() != 0 or simdi.hour < 9:
+        return
+    hafta = simdi.strftime('%G-%V'); d = _durum(); s = d.get('sampiyon', {})
+    if s.get('hafta') != hafta:
+        liste = sampiyonlar(gonderiler)
+        s = {'hafta': hafta, 'liste': liste, 'paylasildi': False}
+        if not liste:
+            s['paylasildi'] = True
+            tg('🏆 Haftanın şampiyonu: bu hafta Günün Sorusu\'nu doğru bilen olmadı, story paylaşılmayacak.')
+        else:
+            ad = f'sampiyon-{hafta}-{random.randrange(10**6):06d}.jpg'
+            sampiyon_gorseli(liste, MEDYA / ad); s['dosya'] = ad
+            tg_foto(MEDYA / ad, '🏆 Haftanın şampiyonları story\'si 09:30\'da paylaşılacak:\n'
+                    + '\n'.join(f'{i + 1}. @{u} ({k} doğru)' for i, (u, k) in enumerate(liste))
+                    + '\n\nİstemezsen: /otomasyon kapat ig_sampiyon')
+        d['sampiyon'] = s; _kaydet(d)
+        return
+    if not s.get('paylasildi') and (simdi.hour, simdi.minute) >= (9, 30) and s.get('dosya'):
+        s['paylasildi'] = True; d['sampiyon'] = s; _kaydet(d)  # hata olursa tekrar denemesin (çift paylaşım riski)
+        try:
+            mid = instagram.story_paylas(f'https://{ALAN}/ig/{s["dosya"]}')
+            tg(f'🏆 Şampiyonlar story\'si paylaşıldı ({", ".join("@" + u for u, _ in s["liste"])}).')
+            print('ig sampiyon story', mid, flush=True)
+        except Exception as e:
+            tg(f'⚠️ Şampiyonlar story\'si paylaşılamadı: {str(e)[:200]}')

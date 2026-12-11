@@ -74,6 +74,22 @@ def tg(metin, t=None):
         return False
 
 
+def tg_foto(yol, aciklama):
+    """Telegram'a fotoğraf + açıklama."""
+    import requests
+    env = {}
+    try:
+        for satir in open('/etc/harfingo/telegram.env', encoding='utf-8'):
+            k, _, v = satir.strip().partition('='); env[k] = v
+        with open(yol, 'rb') as f:
+            requests.post(f'https://api.telegram.org/bot{env["TELEGRAM_TOKEN"]}/sendPhoto',
+                          data={'chat_id': env['TELEGRAM_CHAT'], 'caption': aciklama[:1000]}, files={'photo': f}, timeout=60)
+        return True
+    except Exception as e:
+        print('telegram foto:', e, flush=True)
+        return tg(aciklama)
+
+
 def sessiz_mi(t):
     """Gece saatleri: mesajlar yine anında gelir ama telefon ses çıkarmaz."""
     s, e, h = int(t['sessiz_bas']), int(t['sessiz_bit']), simdi().hour
@@ -492,6 +508,20 @@ def main():
                         cache['ig'] = r; yaz_anahtar(c, 'ig', r)
                 except Exception as e:
                     print('instagram:', e, flush=True)
+            if time.time() - zaman.get('igoto', 0) > 600:
+                zaman['igoto'] = time.time()
+                try:
+                    import instagram, ig_oto
+                    if instagram.hazir():
+                        gl = instagram.gonderiler(15)
+                        k, ozet = ig_oto.yorum_turu(gl)
+                        if k:
+                            olay(c, 'instagram', f'{k} yoruma otomatik cevap')
+                            if t.get('ig_yorum_bildir', True):
+                                tg(f'💬 Instagram: {k} yoruma cevap verildi\n' + '\n'.join(ozet[:10]), t)
+                        ig_oto.sampiyon_turu(gl, tg_foto, lambda m: tg(m, t))
+                except Exception as e:
+                    print('ig oto:', e, flush=True)
             if cache.get('ig') and simdi().hour >= 9 and oku_anahtar(c, 'ig_soru_gun') != simdi().date().isoformat():
                 yaz_anahtar(c, 'ig_soru_gun', simdi().date().isoformat())
                 try:

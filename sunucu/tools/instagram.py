@@ -48,6 +48,33 @@ def _get(yol, **p):
     return r.json()
 
 
+def _post(yol, **p):
+    api, ben = _taban()
+    if yol == 'me' or yol.startswith('me/'):
+        yol = ben + yol[2:]
+    r = requests.post(f'{api}/{yol}', data={**p, 'access_token': ayar()['IG_TOKEN']}, timeout=60)
+    if r.status_code != 200:
+        raise RuntimeError(f'Instagram {r.status_code}: {r.text[:300]}')
+    return r.json()
+
+
+def yorum_cevapla(yorum_id, mesaj):
+    return _post(f'{yorum_id}/replies', message=mesaj).get('id')
+
+
+def story_paylas(gorsel_url):
+    """Herkese açık bir JPEG adresinden story paylaşır; medya kimliğini döndürür."""
+    k = _post('me/media', image_url=gorsel_url, media_type='STORIES')['id']
+    for _ in range(20):
+        d = _get(k, fields='status_code')
+        if d.get('status_code') == 'FINISHED':
+            break
+        if d.get('status_code') == 'ERROR':
+            raise RuntimeError('Instagram medyayı işleyemedi')
+        time.sleep(3)
+    return _post('me/media_publish', creation_id=k).get('id')
+
+
 def yenile(zorla=False):
     """Belirteci 7 günde bir yeniler (60 günlük süre sıfırlanır). Yeni belirteç dosyaya yazılır."""
     a = ayar()
@@ -94,7 +121,8 @@ def yorumlar(medya_id, n=100):
 
 
 def sade(s):
-    """Türkçe harf ve boşluk duyarsız karşılaştırma için."""
+    """Büyük/küçük harf, boşluk ve Türkçe karakter duyarsız karşılaştırma için (kefalı = KEFALİ = kefali)."""
     s = s.replace('İ', 'i').replace('I', 'ı').lower()
+    s = s.translate(str.maketrans('ıışğüöç', 'iisguoc'))
     s = ''.join(c for c in unicodedata.normalize('NFC', s) if c.isalnum())
     return s
