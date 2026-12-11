@@ -518,6 +518,8 @@ def k_pano(_):
         f'{o.get("aktif_1g", 0)}/{o.get("aktif_7g", 0)}/{o.get("aktif_30g", 0)}\n'
         f'💰 Bugün {tl(s.get("bugun_ciro"))} ({s.get("bugun_adet", 0)}) · bu ay {tl(s.get("ay_ciro"))} ({s.get("ay_adet", 0)})\n'
         f'🏅 Ligde bu hafta: {l.get("hafta", 0)} oyuncu\n'
+        + (f'📸 Instagram: {v["instagram"]["takipci"]} takipçi\n' if (v.get('instagram') or {}).get('takipci') is not None else '')
+        + ''
         + (f'💥 Çökme oranı: %{k["cokme"] * 100:.2f}\n' if k.get('cokme') is not None else '')
         + f'🖥 Yük {sis.get("yuk", [0])[0]} · bellek %{sis.get("bellek", 0)} · disk %{sis.get("disk", 0)}\n'
         + (f'🚨 Açık uyarı: {", ".join(uy)}\n' if uy else '✅ Uyarı yok\n')

@@ -317,6 +317,75 @@ def hata_metni(i):
             + (f'\nAyrıntı: {i["issueUri"]}' if i.get('issueUri') else ''))
 
 
+IG_DONUM = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000]
+
+
+def instagram_topla(c, t):
+    """Saatlik: takipçi, son paylaşımların istatistikleri; takipçi dönüm noktası bildirimi."""
+    import instagram
+    if not instagram.hazir():
+        return None
+    try:
+        instagram.yenile()
+    except Exception as e:
+        print('instagram yenileme:', e, flush=True)
+    h = instagram.hesap()
+    seri = oku_anahtar(c, 'ig_takipci', {})
+    bugun = simdi().date().isoformat()
+    onceki = max(seri.values()) if seri else None
+    seri[bugun] = h.get('followers_count', 0)
+    seri = dict(sorted(seri.items())[-90:]); yaz_anahtar(c, 'ig_takipci', seri)
+    if onceki is not None:
+        for d in IG_DONUM:
+            if onceki < d <= seri[bugun]:
+                olay(c, 'donum', f'Instagram {d} takipçi!')
+                if t['donum']:
+                    tg(f'📸 Instagram {d} takipçiye ulaştı! (@{h.get("username")})', t)
+    g = instagram.gonderiler(20)
+    return {'kullanici': h.get('username'), 'takipci': h.get('followers_count', 0), 'gonderi_sayisi': h.get('media_count', 0),
+            'seri': [{'gun': k, 'takipci': v} for k, v in seri.items()][-30:],
+            'gonderiler': [{k: x.get(k) for k in ('id', 'timestamp', 'media_product_type', 'media_type', 'caption', 'permalink', 'like_count',
+                                                 'comments_count', 'reach', 'views', 'saved', 'shares', 'total_interactions')} for x in g]}
+
+
+def soru_cevaplari(c, t, ig):
+    """Her sabah: dünkü Günün Sorusu gönderisine gelen yorumlarda doğru cevap sayısı → Telegram."""
+    import glob, instagram
+    cevap = {}
+    for f in glob.glob('/opt/harfingo/repo/gun*/gun.json'):
+        try:
+            p2 = json.load(open(f, encoding='utf-8')).get('post2', {})
+            if p2.get('no') and p2.get('answer'):
+                cevap[int(p2['no'])] = p2['answer']
+        except Exception:
+            pass
+    import re
+    for x in ig.get('gonderiler', []):
+        m = re.search(r'GÜNÜN SORUSU · (\d+)', x.get('caption') or '')
+        if not m:
+            continue
+        try:
+            z = datetime.fromisoformat(x['timestamp'].replace('+0000', '+00:00'))
+        except Exception:
+            continue
+        if not (timedelta(hours=8) < datetime.now(timezone.utc) - z < timedelta(hours=40)):
+            continue
+        no = int(m.group(1)); dogru_cevap = cevap.get(no)
+        if not x.get('id') or not dogru_cevap:
+            continue
+        yz = instagram.yorumlar(x['id'])
+        hedef = instagram.sade(dogru_cevap)
+        dogru = [y for y in yz if hedef and hedef in instagram.sade(y.get('text', ''))]
+        ilk = sorted(dogru, key=lambda y: y.get('timestamp', ''))[:1]
+        metin = (f'🧩 Dünkü Günün Sorusu #{no} ({dogru_cevap}): {len(yz)} yorum, {len(dogru)} doğru cevap'
+                 + (f' · ilk bilen @{ilk[0].get("username")}' if ilk and ilk[0].get('username') else '')
+                 + f' · {x.get("views") or x.get("reach") or 0} görüntülenme')
+        olay(c, 'instagram', metin[2:])
+        tg(metin, t)
+        return True
+    return False
+
+
 # ---------------- uyarılar ----------------
 class Uyari:
     """Bir sorun başlayınca bir kez, bitince bir kez yazar (sürekli mesaj atmaz)."""
@@ -358,7 +427,7 @@ def kontrol(c, u, sis):
 def main():
     c = db(); kay = Kayit(); u = Uyari(c)
     ilk = c.execute('SELECT COUNT(*) FROM oyuncu').fetchone()[0] == 0
-    cache = {'oyuncu': oku_anahtar(c, 'oyuncu_onbellek', {}), 'lig': {}, 'cokme': oku_anahtar(c, 'cokme', {})}
+    cache = {'oyuncu': oku_anahtar(c, 'oyuncu_onbellek', {}), 'lig': {}, 'cokme': oku_anahtar(c, 'cokme', {}), 'ig': oku_anahtar(c, 'ig', {})}
     zaman = defaultdict(float)
     bekleyen_yeni = oku_anahtar(c, 'bekleyen_yeni', [])
     while True:
@@ -415,6 +484,20 @@ def main():
                             telegram(hata_metni(i))
                 except Exception as e:
                     print('hata kümeleri:', e, flush=True)
+            if time.time() - zaman['ig'] > 3600:
+                zaman['ig'] = time.time()
+                try:
+                    r = instagram_topla(c, t)
+                    if r:
+                        cache['ig'] = r; yaz_anahtar(c, 'ig', r)
+                except Exception as e:
+                    print('instagram:', e, flush=True)
+            if cache.get('ig') and simdi().hour >= 9 and oku_anahtar(c, 'ig_soru_gun') != simdi().date().isoformat():
+                yaz_anahtar(c, 'ig_soru_gun', simdi().date().isoformat())
+                try:
+                    soru_cevaplari(c, t, cache['ig'])
+                except Exception as e:
+                    print('instagram yorumlar:', e, flush=True)
             if time.time() - zaman['cokme'] > 6 * 3600:
                 zaman['cokme'] = time.time()
                 try:
@@ -461,7 +544,7 @@ def yaz_cikti(c, kay, sis, sat, cache):
         'canli': {'aktif_15dk': len(kay.son15), 'bugun_cihaz': len(kay.gun_cihaz), 'bugun_acilis': b[2] or 0,
                   'bugun_istek': b[0] or 0, 'bugun_hata': b[1] or 0},
         'oyuncu': {k: v for k, v in oy.items() if k != 'gun'},
-        'satis': sat_c, 'lig': cache.get('lig') or {}, 'cokme': cache.get('cokme') or {},
+        'satis': sat_c, 'lig': cache.get('lig') or {}, 'cokme': cache.get('cokme') or {}, 'instagram': cache.get('ig') or {},
         'sistem': sis, 'saatlik': [{'ts': k, 'istek': v[0], 'hata': v[1], 'p95': v[2], 'acilis': v[3], 'cihaz': v[4]} for k, v in sorted(saat.items())],
         'dakika': [{'ts': r[0], 'istek': r[1], 'hata': r[2], 'p95': r[3]} for r in dak[-180:]],
         'gunluk': son30, 'olaylar': olaylar, 'uyarilar': list(oku_anahtar(c, 'uyarilar', {}).keys()),

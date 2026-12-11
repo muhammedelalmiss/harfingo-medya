@@ -77,6 +77,10 @@ footer{color:var(--ink3);font-size:12px;text-align:center;margin-top:18px}
     <div class="p g4"><h2>Servisler ve işler</h2><ul class="l" id="servis"></ul></div>
     <div class="p g4"><h2>Bu haftanın ligi <small id="ligSay"></small></h2><table id="lig"></table></div>
 
+    <div class="p g4"><h2>Instagram takipçi <small id="igAd">son 30 gün</small></h2>
+      <div class="grafik"><canvas id="gIg" role="img" aria-label="Son 30 günde Instagram takipçi sayısı"></canvas></div></div>
+    <div class="p g8"><h2>Instagram paylaşımları <small>son 20 · görüntülenme sırasıyla</small></h2><div style="overflow-x:auto"><table id="ig"></table></div></div>
+
     <div class="p g6"><h2>Son satışlar</h2><table id="satis"></table></div>
     <div class="p g6"><h2>Son 7 gün <small>tablo</small></h2><table id="tablo"></table></div>
   </section>
@@ -104,7 +108,7 @@ function grafik(id, tip, veriler, ek = {}) {
   if (G[id]) { G[id].data = veriler; G[id].update('none'); return; }
   G[id] = new Chart($(id), {type: tip, data: veriler, options: {scales: eksen, ...ek}});
 }
-const IK = {oyuncu: '🆕', donum: '🎉', uyari: '🚨', duzeldi: '✅', hata: '🐞'};
+const IK = {oyuncu: '🆕', donum: '🎉', uyari: '🚨', duzeldi: '✅', hata: '🐞', instagram: '📸'};
 const SERVIS = {'harfingo-api': 'İçerik API', 'harfingo-update': 'Otomatik güncelleme', 'harfingo-bot': 'Telegram botu',
   'harfingo-gunluk': 'Günlük bulmaca', 'harfingo-yedek': 'Gece yedeği', 'harfingo-ozet': 'Sabah özeti',
   'harfingo-oto@haftasonu': 'Hafta sonu etkinliği', 'harfingo-oto@lig': 'Lig duyurusu', 'harfingo-oto@ozelgun': 'Bayram etkinliği', 'harfingo-oto@sezon': 'Sezon şampiyonu', 'harfingo-rapor': 'Haftalık rapor',
@@ -121,6 +125,8 @@ async function yenile() {
     $('hata').style.display = 'none';
   } catch (e) { $('hata').textContent = 'Veri alınamadı: ' + e.message + ' (toplayıcı yeni kurulduysa 1–2 dakika bekleyin)'; $('hata').style.display = 'block'; return; }
   const c = v.canli || {}, o = v.oyuncu || {}, s = v.satis || {}, l = v.lig || {}, k = v.cokme || {}, sis = v.sistem || {};
+  const ig = v.instagram || {}, igs = ig.seri || [];
+  const igFark = igs.length > 1 ? `son 7 gün: ${(igs.at(-1).takipci - (igs.at(-8) || igs[0]).takipci) >= 0 ? '+' : ''}${sayi(igs.at(-1).takipci - (igs.at(-8) || igs[0]).takipci)} · @${esc(ig.kullanici)}` : '@' + esc(ig.kullanici || '');
   const yas = (Date.now() - new Date(v.guncel)) / 1000;
   $('zaman').textContent = 'Güncellendi: ' + new Date(v.guncel).toLocaleTimeString('tr-TR') + (yas > 180 ? ' ⚠️ (veri eski)' : '');
   const uy = v.uyarilar || [];
@@ -134,6 +140,7 @@ async function yenile() {
     kart('Bugün ciro', tl(s.bugun_ciro), sayi(s.bugun_adet) + ' satış', true) +
     kart('Bu ay ciro', tl(s.ay_ciro), sayi(s.ay_adet) + ' satış · ' + sayi(s.iade_ay) + ' iade') +
     kart('Ligde bu hafta', sayi(l.hafta), 'bu ay sezonda ' + sayi(l.sezon)) +
+    (ig.takipci != null ? kart('Instagram', sayi(ig.takipci), igFark, true) : kart('Instagram', '–', 'henüz bağlanmadı')) +
     kart('Çökme oranı', yuzde(k.cokme), k.gun ? `${gunAd(k.gun)} · donma ${yuzde(k.donma)}` : 'Play verisi bekleniyor');
 
   const dk = v.dakika || [];
@@ -150,6 +157,13 @@ async function yenile() {
   grafik('gCiro', 'bar', {labels: gn.map(x => gunAd(x.gun)), datasets: [{label: 'Ciro ₺', data: gn.map(x => x.ciro), ...cubuk(css('--s3'))}]},
     {plugins: {tooltip: {callbacks: {label: t => tl(t.raw)}}}});
 
+  grafik('gIg', 'line', {labels: igs.map(x => gunAd(x.gun)), datasets: [{label: 'Takipçi', data: igs.map(x => x.takipci), ...cizgi(css('--s1')), pointRadius: 2}]},
+    {scales: {...eksen, y: {beginAtZero: false, ticks: {maxTicksLimit: 5, precision: 0}}}});
+  const TUR = {REELS: '🎬 Reels', FEED: '🖼 Gönderi', STORY: '◯ Story'};
+  const gs = [...(ig.gonderiler || [])].sort((a, b) => (b.views || b.reach || 0) - (a.views || a.reach || 0));
+  $('ig').innerHTML = gs.length ? '<tr><th>Tür</th><th>Paylaşım</th><th class="s">Görüntülenme</th><th class="s">Beğeni</th><th class="s">Yorum</th><th class="s">Kaydetme</th><th class="s">Paylaşım</th></tr>' +
+    gs.slice(0, 10).map(x => `<tr><td>${TUR[x.media_product_type] || esc(x.media_type)}</td><td><a href="${esc(x.permalink)}" target="_blank" rel="noopener" style="color:var(--ink)">${esc(x.caption || '(açıklamasız)').slice(0, 48)}</a><div style="color:var(--ink3);font-size:11px">${x.timestamp ? new Date(x.timestamp.replace('+0000', 'Z')).toLocaleString('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : ''}</div></td><td class="s">${sayi(x.views ?? x.reach)}</td><td class="s">${sayi(x.like_count)}</td><td class="s">${sayi(x.comments_count)}</td><td class="s">${sayi(x.saved)}</td><td class="s">${sayi(x.shares)}</td></tr>`).join('')
+    : '<tr><td class="bos">Instagram bağlanınca paylaşımların istatistikleri burada görünecek.</td></tr>';
   const ol = v.olaylar || [];
   $('olaylar').innerHTML = ol.length ? ol.map(x => `<li><span class="ik">${IK[x.tur] || '•'}</span>${esc(x.metin)}<span class="etiket">${new Date(x.ts * 1000).toLocaleString('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</span></li>`).join('')
     : '<li class="bos">Henüz olay yok. Yeni oyuncular, dönüm noktaları ve uyarılar burada görünür.</li>';

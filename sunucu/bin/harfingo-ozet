@@ -92,6 +92,17 @@ try:
         satirlar += vitals.ozet_satirlari()
 except Exception as e:
     satirlar.append(f'Çökme bilgisi alınamadı ({type(e).__name__})')
+try:
+    ig = json.loads(Path('/var/lib/harfingo/pano.json').read_text(encoding='utf-8')).get('instagram') or {}
+    if ig.get('takipci') is not None:
+        sr = ig.get('seri', [])
+        fark = sr[-1]['takipci'] - sr[-2]['takipci'] if len(sr) > 1 else 0
+        satirlar.append(f'📸 Instagram: {ig["takipci"]} takipçi ({"+" if fark >= 0 else ""}{fark} dün)')
+        enk = max(ig.get('gonderiler', []), key=lambda x: x.get('views') or x.get('reach') or 0, default=None)
+        if enk and (enk.get('views') or enk.get('reach')):
+            satirlar.append(f'   En çok izlenen son paylaşım: {(enk.get("caption") or "")[:50]} · {enk.get("views") or enk.get("reach")} görüntülenme, {enk.get("like_count", 0)} beğeni')
+except Exception:
+    pass
 satirlar.append(f'🖥 Disk: %{disk.used * 100 // disk.total} dolu')
 if Path('/var/run/reboot-required').exists():
     satirlar.append('🔁 Yeniden başlatma bekleyen güncelleme var (04:00\'te otomatik)')

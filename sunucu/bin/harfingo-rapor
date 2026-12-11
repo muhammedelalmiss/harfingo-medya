@@ -137,6 +137,23 @@ def rapor():
     except Exception:
         pass
 
+    # Instagram
+    try:
+        ig = json.loads(Path('/var/lib/harfingo/pano.json').read_text(encoding='utf-8')).get('instagram') or {}
+        if ig.get('takipci') is not None:
+            sr = {x['gun']: x['takipci'] for x in ig.get('seri', [])}
+            once = next((sr[g] for g in sorted(sr) if g >= bas.isoformat()), None)
+            fark = f' ({"+" if ig["takipci"] - once >= 0 else ""}{ig["takipci"] - once} bu hafta)' if once is not None else ''
+            satirlar.append(f'📸 Instagram: {ig["takipci"]} takipçi{fark}')
+            hafta = [x for x in ig.get('gonderiler', []) if (x.get('timestamp') or '')[:10] >= bas.isoformat()]
+            if hafta:
+                top = sum((x.get('views') or x.get('reach') or 0) for x in hafta)
+                enk = max(hafta, key=lambda x: x.get('views') or x.get('reach') or 0)
+                satirlar.append(f'🎬 Bu haftaki {len(hafta)} paylaşım: toplam {top} görüntülenme · en iyisi: {(enk.get("caption") or "")[:45]} '
+                                f'({enk.get("views") or enk.get("reach") or 0} görüntülenme, {enk.get("like_count", 0)} beğeni, {enk.get("comments_count", 0)} yorum)')
+    except Exception:
+        pass
+
     satirlar += ['', 'Ayrıntı: https://49-12-226-254.sslip.io/admin/pano']
     return '\n'.join(satirlar)
 
