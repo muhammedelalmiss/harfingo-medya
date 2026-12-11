@@ -32,7 +32,7 @@ SATIS = Path('/var/lib/harfingo/satislar.jsonl')
 VARSAYILAN = {'yeni_oyuncu': True, 'donum': True, 'uyari': True, 'sessiz_bas': 0, 'sessiz_bit': 8}
 DONUMLER = [10, 25, 50, 100, 250, 500, 750, 1000, 2000, 3000, 5000, 7500, 10000, 25000, 50000, 100000]
 IZLENEN = ['harfingo-api', 'harfingo-update', 'harfingo-bot', 'harfingo-gunluk', 'harfingo-yedek', 'harfingo-ozet',
-           'harfingo-oto@haftasonu', 'harfingo-oto@lig', 'harfingo-oto@ozelgun', 'caddy', 'fail2ban']
+           'harfingo-oto@haftasonu', 'harfingo-oto@lig', 'harfingo-oto@ozelgun', 'harfingo-oto@sezon', 'harfingo-rapor', 'caddy', 'fail2ban']
 
 
 def simdi():
@@ -293,6 +293,30 @@ def cokme():
     return {'gun': g.isoformat(), 'cokme': r[0] if r else None, 'donma': a[0] if a else None, 'kullanici': r[1] if r else 0}
 
 
+def yeni_hatalar(c):
+    """Play'de daha önce görülmemiş hata kümelerini bulur (ilk çalışmada mevcutları sessizce kaydeder)."""
+    import vitals
+    gorulen = oku_anahtar(c, 'gorulen_hata', None)
+    liste = vitals.hata_listesi()
+    adlar = {i.get('name', '') for i in liste}
+    if gorulen is None:
+        yaz_anahtar(c, 'gorulen_hata', sorted(adlar)); return []
+    yeni = [i for i in liste if i.get('name') and i['name'] not in gorulen]
+    if yeni:
+        yaz_anahtar(c, 'gorulen_hata', sorted(set(gorulen) | adlar))
+    return yeni
+
+
+def hata_metni(i):
+    tur = {'CRASH': 'Çökme', 'ANR': 'Donma (ANR)', 'NON_FATAL': 'Hata'}.get(i.get('type', ''), i.get('type', ''))
+    s1 = i.get('firstAppVersion', {}).get('versionCode', ''); s2 = i.get('lastAppVersion', {}).get('versionCode', '')
+    surum = f'sürüm kodu {s1}' + (f'–{s2}' if s2 and s2 != s1 else '') if s1 else ''
+    return (f'🐞 Yeni {tur.lower()} türü görüldü\n'
+            f'{(i.get("cause") or "?")[:160]}\n📍 {(i.get("location") or "?")[:120]}\n'
+            f'{i.get("errorReportCount", 0)} rapor · {i.get("distinctUsers", "?")} kullanıcı' + (f' · {surum}' if surum else '')
+            + (f'\nAyrıntı: {i["issueUri"]}' if i.get('issueUri') else ''))
+
+
 # ---------------- uyarılar ----------------
 class Uyari:
     """Bir sorun başlayınca bir kez, bitince bir kez yazar (sürekli mesaj atmaz)."""
@@ -382,6 +406,15 @@ def main():
                     cache['lig'] = lig()
                 except Exception as e:
                     print('lig:', e, flush=True)
+            if time.time() - zaman['hata'] > 3 * 3600:
+                zaman['hata'] = time.time()
+                try:
+                    for i in yeni_hatalar(c):
+                        olay(c, 'hata', 'Yeni ' + {'CRASH': 'çökme', 'ANR': 'donma'}.get(i.get('type', ''), 'hata') + ': ' + (i.get('cause') or '?')[:80])
+                        if t['uyari']:
+                            telegram(hata_metni(i))
+                except Exception as e:
+                    print('hata kümeleri:', e, flush=True)
             if time.time() - zaman['cokme'] > 6 * 3600:
                 zaman['cokme'] = time.time()
                 try:

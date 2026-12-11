@@ -1,0 +1,148 @@
+#!/opt/harfingo/venv/bin/python
+"""Haftalık iş raporu (pazartesi 10:00 TR) → Telegram.
+
+Geçen haftayı (pazartesi–pazar) bir önceki haftayla karşılaştırır: yeni/aktif oyuncu, geri dönüş,
+uygulama açılışı, satış ve ciro, lig katılımı, çökme oranı, yeni hata türleri.
+Elle: harfingo-rapor   (yalnızca yazdırmak için: harfingo-rapor --yazdir)
+"""
+import json, sqlite3, sys
+from collections import Counter
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
+sys.path.insert(0, '/opt/harfingo/repo/sunucu/tools')
+from play import URUNLER, telegram  # noqa: E402
+
+TR = timezone(timedelta(hours=3))
+NABIZ = Path('/var/lib/harfingo-nabiz/durum.db')
+SATIS = Path('/var/lib/harfingo/satislar.jsonl')
+
+
+def degisim(a, b, para=False):
+    f = (lambda x: f'{x:,.2f} ₺'.replace(',', 'X').replace('.', ',').replace('X', '.')) if para else (lambda x: f'{x:,}'.replace(',', '.'))
+    if b == 0:
+        return f'{f(a)}' + (' (yeni)' if a else '')
+    p = (a - b) * 100 / b
+    ok = '▲' if p > 0 else '▼' if p < 0 else '•'
+    return f'{f(a)} {ok} %{abs(p):.0f} (önceki {f(b)})'
+
+
+def fiyat(sku):
+    try:
+        return float(URUNLER.get(sku, ('', '0'))[1].replace(' ₺', '').replace('.', '').replace(',', '.'))
+    except ValueError:
+        return 0.0
+
+
+def zaman(ms):
+    return datetime.fromtimestamp(int(ms or 0) / 1000, TR)
+
+
+def son_etkinlik(u):
+    t = int(u.get('lastLoginAt', 0) or 0)
+    if u.get('lastRefreshAt'):
+        try:
+            t = max(t, int(datetime.fromisoformat(u['lastRefreshAt'].replace('Z', '+00:00')).timestamp() * 1000))
+        except ValueError:
+            pass
+    return zaman(t)
+
+
+def rapor():
+    bugun = datetime.now(TR).date()
+    bas = bugun - timedelta(days=bugun.weekday() + 7)       # geçen pazartesi
+    bit = bas + timedelta(days=7)                            # bu pazartesi (hariç)
+    obas, obit = bas - timedelta(days=7), bas
+    ic = lambda d, a, b: a <= d < b
+    satirlar = [f'📈 Haftalık rapor · {bas.strftime("%d.%m")}–{(bit - timedelta(days=1)).strftime("%d.%m.%Y")}', '']
+
+    # oyuncular
+    try:
+        import firebase
+        u = firebase.kullanicilar()
+        yeni = sum(ic(zaman(x.get('createdAt')).date(), bas, bit) for x in u)
+        oyeni = sum(ic(zaman(x.get('createdAt')).date(), obas, obit) for x in u)
+        aktif7 = sum(son_etkinlik(x).date() >= bit - timedelta(days=7) for x in u)
+        satirlar.append(f'👥 Yeni oyuncu: {degisim(yeni, oyeni)}')
+        satirlar.append(f'🔥 Son 7 günde aktif: {aktif7} / toplam {len(u)}')
+        kohort = [x for x in u if ic(zaman(x.get('createdAt')).date(), obas, obit)]
+        if kohort:
+            donen = sum(son_etkinlik(x) - zaman(x.get('createdAt')) >= timedelta(days=1) for x in kohort)
+            satirlar.append(f'↩️ Geri dönüş: önceki haftanın {len(kohort)} yeni oyuncusundan {donen} tanesi (%{donen * 100 // len(kohort)}) '
+                            f'ertesi gün ya da sonra tekrar oynadı')
+        try:
+            lig = firebase.say('weeks/' + firebase.hafta_anahtari(bas), 'scores')
+            olig = firebase.say('weeks/' + firebase.hafta_anahtari(obas), 'scores')
+            satirlar.append(f'🏅 Lige katılan: {degisim(lig, olig)}')
+        except Exception:
+            pass
+    except Exception as e:
+        satirlar.append(f'👥 Oyuncu verisi alınamadı ({type(e).__name__})')
+
+    # açılışlar (nabız)
+    try:
+        c = sqlite3.connect(f'file:{NABIZ}?mode=ro', uri=True)
+        def topla(a, b):
+            r = c.execute('SELECT SUM(acilis), MAX(cihaz), AVG(cihaz) FROM gun WHERE gun >= ? AND gun < ?', (a.isoformat(), b.isoformat())).fetchone()
+            return int(r[0] or 0), int(r[1] or 0), int(r[2] or 0)
+        a1, m1, o1 = topla(bas, bit); a0, _, o0 = topla(obas, obit)
+        if a1 or a0:
+            satirlar.append(f'📱 Uygulama açılışı: {degisim(a1, a0)}')
+            satirlar.append(f'📊 Günlük ortalama cihaz: {degisim(o1, o0)} · en yoğun gün {m1}')
+    except Exception:
+        pass
+
+    # satışlar
+    adet = Counter(); ciro = Counter(); urun = Counter(); iade = Counter()
+    try:
+        for l in SATIS.read_text(encoding='utf-8').splitlines():
+            try:
+                k = json.loads(l); d = datetime.fromisoformat(k['zaman']).astimezone(TR).date()
+            except Exception:
+                continue
+            h = 'bu' if ic(d, bas, bit) else 'once' if ic(d, obas, obit) else None
+            if not h:
+                continue
+            if k.get('tur') == 'satis' and not k.get('test'):
+                adet[h] += 1; ciro[h] += fiyat(k.get('sku', ''))
+                if h == 'bu':
+                    urun[URUNLER.get(k.get('sku', ''), (k.get('sku', ''),))[0]] += 1
+            elif k.get('tur') == 'iade':
+                iade[h] += 1
+    except OSError:
+        pass
+    satirlar.append(f'💰 Ciro: {degisim(round(ciro["bu"], 2), round(ciro["once"], 2), para=True)}')
+    satirlar.append(f'🛒 Satış: {degisim(adet["bu"], adet["once"])}' + (f' · iade {iade["bu"]}' if iade['bu'] else ''))
+    if urun:
+        satirlar.append('🏆 En çok satan: ' + ', '.join(f'{a} ×{n}' for a, n in urun.most_common(3)))
+
+    # kalite
+    try:
+        import vitals
+        oranlar = []
+        for i in range(7):
+            r = vitals.oran('crashRateMetricSet', 'crashRate', bas + timedelta(days=i))
+            if r and r[0] is not None:
+                oranlar.append(r[0])
+        if oranlar:
+            ort = sum(oranlar) / len(oranlar)
+            durum = '✅ iyi' if ort < 0.0109 else '⚠️ Google eşiğinin üstünde (%1,09)'
+            satirlar.append(f'🩺 Ortalama çökme oranı: %{ort * 100:.2f} ({durum})'.replace('.', ',', 1))
+        else:
+            satirlar.append('🩺 Çökme oranı: henüz yeterli veri yok')
+        yeni_hata = [i for i in vitals.hata_listesi(gun=7)]
+        if yeni_hata:
+            satirlar.append(f'🐞 Bu hafta görülen hata türü: {len(yeni_hata)} (en sık: {(yeni_hata[0].get("cause") or "?")[:60]})')
+    except Exception:
+        pass
+
+    satirlar += ['', 'Ayrıntı: https://49-12-226-254.sslip.io/admin/pano']
+    return '\n'.join(satirlar)
+
+
+if __name__ == '__main__':
+    m = rapor()
+    print(m)
+    if '--yazdir' not in sys.argv:
+        telegram(m)

@@ -104,10 +104,10 @@ function grafik(id, tip, veriler, ek = {}) {
   if (G[id]) { G[id].data = veriler; G[id].update('none'); return; }
   G[id] = new Chart($(id), {type: tip, data: veriler, options: {scales: eksen, ...ek}});
 }
-const IK = {oyuncu: '🆕', donum: '🎉', uyari: '🚨', duzeldi: '✅'};
+const IK = {oyuncu: '🆕', donum: '🎉', uyari: '🚨', duzeldi: '✅', hata: '🐞'};
 const SERVIS = {'harfingo-api': 'İçerik API', 'harfingo-update': 'Otomatik güncelleme', 'harfingo-bot': 'Telegram botu',
   'harfingo-gunluk': 'Günlük bulmaca', 'harfingo-yedek': 'Gece yedeği', 'harfingo-ozet': 'Sabah özeti',
-  'harfingo-oto@haftasonu': 'Hafta sonu etkinliği', 'harfingo-oto@lig': 'Lig duyurusu', 'harfingo-oto@ozelgun': 'Bayram etkinliği',
+  'harfingo-oto@haftasonu': 'Hafta sonu etkinliği', 'harfingo-oto@lig': 'Lig duyurusu', 'harfingo-oto@ozelgun': 'Bayram etkinliği', 'harfingo-oto@sezon': 'Sezon şampiyonu', 'harfingo-rapor': 'Haftalık rapor',
   'caddy': 'Web sunucusu (HTTPS)', 'fail2ban': 'Saldırı koruması'};
 
 function kart(e, d, a, vurgu) { return `<div class="k${vurgu ? ' vurgu' : ''}"><div class="e">${e}</div><div class="d">${d}</div><div class="a">${a}</div></div>`; }

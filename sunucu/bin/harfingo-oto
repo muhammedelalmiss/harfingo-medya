@@ -1,11 +1,12 @@
 #!/opt/harfingo/venv/bin/python
 """Harfingo oyuncu otomasyonları (systemd zamanlayıcılarıyla çalışır, root).
 
-Kullanım: harfingo-oto haftasonu | lig | ozelgun   [--zorla]
+Kullanım: harfingo-oto haftasonu | lig | sezon | ozelgun   [--zorla]
 
 (Günlük "Günün Şehri" hatırlatmasını oyun kendisi yerel bildirimle 19:00'da atıyor; sunucu tekrarlamaz.)
   haftasonu : cuma 18:00 TR — pazar gecesine kadar 2x altın etkinliği + bildirim
   lig       : pazartesi 09:30 TR — geçen haftanın lig birincisi duyurusu + bildirim
+  sezon     : her ayın 1'i 09:45 TR — geçen ayın sezon şampiyonu (ilk 3) duyurusu + bildirim
   ozelgun   : her sabah 08:00 TR — resmi bayramlarda altın etkinliği + bildirim
 
 Her biri Telegram'dan /otomasyon ile açılıp kapatılabilir (/var/lib/harfingo-icerik/otomasyon.json).
@@ -25,7 +26,7 @@ EK = Path('/var/lib/harfingo-icerik/ayarlar_ek.json')
 AYAR = Path('/opt/harfingo/yayin/ayarlar.json')
 ACIK = Path('/var/lib/harfingo-icerik/otomasyon.json')
 KAYIT = Path('/var/lib/harfingo/oto.json')
-VARSAYILAN = {'haftasonu': True, 'lig': True, 'ozelgun': True}
+VARSAYILAN = {'haftasonu': True, 'lig': True, 'sezon': True, 'ozelgun': True}
 
 # Sabit tarihli resmi günler: (ay, gün) -> (ad, çarpan, kaç gün, başlık, metin)
 OZEL = {
@@ -111,6 +112,33 @@ def lig(bugun):
     return f'🏆 Lig duyurusu yayında ve bildirildi: {metin}'
 
 
+def temiz(ad):
+    return ''.join(ch for ch in str(ad or 'Bir oyuncu') if ch.isprintable())[:20].strip() or 'Bir oyuncu'
+
+
+AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
+
+
+def sezon(bugun):
+    if bugun.day != 1:
+        return None
+    import firebase
+    if not firebase.hazir():
+        return None
+    gecen = bugun - timedelta(days=1)
+    ilk = firebase.ilk('seasons/' + firebase.ay_anahtari(gecen), 'players', 'points', 3)
+    if not ilk:
+        return f'ℹ️ {AYLAR[gecen.month - 1]} sezonunda oyuncu yok; duyuru atlandı'
+    ad = AYLAR[gecen.month - 1]
+    baslik = f'{ad} sezonu şampiyonu belli oldu! 👑'
+    sira = ' · '.join(f'{["🥇", "🥈", "🥉"][i]} {temiz(p.get("name"))}' for i, p in enumerate(ilk))
+    metin = f'{sira}. {AYLAR[bugun.month - 1]} sezonu başladı, Türkiye sıralamasında yerini al!'
+    ek_yaz({'duyuru': {'id': 'sezon' + bugun.isoformat(), 'baslik': baslik, 'metin': metin, 'buton': '', 'link': '',
+                       'bitis': (bugun + timedelta(days=2)).isoformat()}})
+    bildir(baslik, f'Birinci {temiz(ilk[0].get("name"))} ({ilk[0].get("points", 0)} puan). Yeni sezon başladı!')
+    return f'👑 Sezon duyurusu yayında ve bildirildi: {sira}'
+
+
 def ozelgun(bugun):
     o = OZEL.get((bugun.month, bugun.day))
     if not o:
@@ -126,7 +154,7 @@ def ozelgun(bugun):
     return f'🎆 {ad}: {carpan}x altın etkinliği açıldı ({b} sonuna kadar), duyuru ve bildirim gönderildi'
 
 
-ISLER = {'haftasonu': haftasonu, 'lig': lig, 'ozelgun': ozelgun}
+ISLER = {'haftasonu': haftasonu, 'lig': lig, 'sezon': sezon, 'ozelgun': ozelgun}
 
 if __name__ == '__main__':
     if len(sys.argv) < 2 or sys.argv[1] not in ISLER:

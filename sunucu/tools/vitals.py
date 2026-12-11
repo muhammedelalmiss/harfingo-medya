@@ -50,6 +50,18 @@ def hata_kumeleri(n=5):
             for i in r.json().get('errorIssues', [])]
 
 
+def hata_listesi(gun=30, n=50):
+    """Son N günün hata kümeleri, ham alanlarla (name, type, cause, location, errorReportCount, distinctUsers, issueUri…)."""
+    bit = date.today()
+    bas = bit - timedelta(days=gun)
+    r = _oturum().get(f'{API}/apps/{PAKET}/errorIssues:search', params={
+        'interval.startTime.year': bas.year, 'interval.startTime.month': bas.month, 'interval.startTime.day': bas.day,
+        'interval.endTime.year': bit.year, 'interval.endTime.month': bit.month, 'interval.endTime.day': bit.day,
+        'orderBy': 'errorReportCount desc', 'pageSize': n}, timeout=30)
+    r.raise_for_status()
+    return r.json().get('errorIssues', [])
+
+
 def ozet_satirlari():
     s = []
     try:

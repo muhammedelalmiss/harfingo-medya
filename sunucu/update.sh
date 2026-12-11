@@ -253,6 +253,34 @@ Unit=harfingo-oto@lig.service
 [Install]
 WantedBy=timers.target
 UNIT
+yaz /etc/systemd/system/harfingo-oto-sezon.timer 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo aylik sezon sampiyonu duyurusu (her ayin 1'i 09:45 TR)
+[Timer]
+OnCalendar=*-*-01 06:45:00 UTC
+Persistent=true
+Unit=harfingo-oto@sezon.service
+[Install]
+WantedBy=timers.target
+UNIT
+yaz /etc/systemd/system/harfingo-rapor.service 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo haftalik is raporu
+[Service]
+Type=oneshot
+TimeoutStartSec=15min
+EnvironmentFile=-/etc/harfingo/telegram.env
+ExecStart=/opt/harfingo/venv/bin/python /usr/local/sbin/harfingo-rapor
+UNIT
+yaz /etc/systemd/system/harfingo-rapor.timer 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo haftalik is raporu (pazartesi 10:00 TR)
+[Timer]
+OnCalendar=Mon *-*-* 07:00:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
 yaz /etc/systemd/system/harfingo-oto-ozelgun.timer 644 <<'UNIT' && UNITS=1 || true
 [Unit]
 Description=Harfingo ozel gun etkinlikleri (08:00 TR)
@@ -311,7 +339,7 @@ elif [ "${NABIZ_UNIT:-0}" = 1 ] || ! cmp -s sunucu/bin/harfingo-nabiz "$VENV/.na
   systemctl restart --no-block harfingo-nabiz && log "canlı pano toplayıcısı yeniden başlatıldı"
 fi
 cp sunucu/bin/harfingo-nabiz "$VENV/.nabiz"
-for t in harfingo-izle.timer harfingo-ozet.timer harfingo-yedek.timer harfingo-oto-haftasonu.timer harfingo-oto-lig.timer harfingo-oto-ozelgun.timer; do
+for t in harfingo-izle.timer harfingo-ozet.timer harfingo-yedek.timer harfingo-oto-haftasonu.timer harfingo-oto-lig.timer harfingo-oto-ozelgun.timer harfingo-oto-sezon.timer harfingo-rapor.timer; do
   systemctl is-enabled --quiet "$t" 2>/dev/null || { systemctl enable --now "$t" >/dev/null 2>&1 && log "$t etkinleştirildi"; }
 done
 
