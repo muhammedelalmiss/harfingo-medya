@@ -42,3 +42,6 @@ Kullanıcı şablonları bir kez onayladı ("bir kez onay veririm"). sunucu/tool
 
 ## 2026-12-11 — Paylaşımlar Buffer yerine sunucudan
 Kullanıcı onayı ("geçelim"). sunucu/bin/harfingo-igyayin (her dakika): onaylı günlerin (Telegram haftalık onayı ya da instagram/onay-ek.json) paylaşımlarını saati gelince Graph API ile yayınlar. 13 Aralıktan itibaren; 11-12 Aralık Buffer da kaldı. Haftalık görev performansı /v1/instagram/istatistik?k=... adresinden okur.
+
+## 2026-12-11 — Güvenlik nöbetçisi + AdMob alarmı
+Kullanıcı onayı ("yapalım ... başla"). harfingo-guvenlik: SSH girişi anında, SSH saldırısı/çok engel/HTTP seli alarmı; fail2ban: harfingo-sel (600/dk → 10 dk), sshd sıkı (6/10dk → 2s), recidive (1 hafta). /guvenlik komutu, haftalık rapora güvenlik satırı. Sabah özetine 3+ gündür girmeyen test oyuncuları. Nabız 3 saatte bir AdMob olağandışı tıklama kontrolü.

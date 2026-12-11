@@ -291,6 +291,18 @@ Unit=harfingo-oto@ozelgun.service
 [Install]
 WantedBy=timers.target
 UNIT
+yaz /etc/systemd/system/harfingo-guvenlik.service 644 <<'UNIT' && { UNITS=1; GUVENLIK_UNIT=1; } || true
+[Unit]
+Description=Harfingo guvenlik nobetcisi (SSH girisi, saldiri ve HTTP seli alarmlari)
+After=network-online.target fail2ban.service
+[Service]
+ExecStart=/opt/harfingo/venv/bin/python -u /usr/local/sbin/harfingo-guvenlik
+Restart=always
+RestartSec=20
+Nice=10
+[Install]
+WantedBy=multi-user.target
+UNIT
 yaz /etc/systemd/system/harfingo-igyayin.service 644 <<'UNIT' && UNITS=1 || true
 [Unit]
 Description=Harfingo Instagram paylasimcisi (onayli gunlerin paylasimlari)
@@ -357,6 +369,12 @@ elif [ "${NABIZ_UNIT:-0}" = 1 ] || ! cat sunucu/bin/harfingo-nabiz sunucu/tools/
   systemctl restart --no-block harfingo-nabiz && log "canlı pano toplayıcısı yeniden başlatıldı"
 fi
 cat sunucu/bin/harfingo-nabiz sunucu/tools/*.py > "$VENV/.nabiz"
+if ! systemctl is-enabled --quiet harfingo-guvenlik 2>/dev/null; then
+  systemctl enable --now harfingo-guvenlik >/dev/null 2>&1 && log "güvenlik nöbetçisi başlatıldı"
+elif [ "${GUVENLIK_UNIT:-0}" = 1 ] || ! cmp -s sunucu/bin/harfingo-guvenlik "$VENV/.guvenlik"; then
+  systemctl restart --no-block harfingo-guvenlik && log "güvenlik nöbetçisi yeniden başlatıldı"
+fi
+cp sunucu/bin/harfingo-guvenlik "$VENV/.guvenlik"
 for t in harfingo-izle.timer harfingo-ozet.timer harfingo-yedek.timer harfingo-oto-haftasonu.timer harfingo-oto-lig.timer harfingo-oto-ozelgun.timer harfingo-oto-sezon.timer harfingo-rapor.timer harfingo-igyayin.timer; do
   systemctl is-enabled --quiet "$t" 2>/dev/null || { systemctl enable --now "$t" >/dev/null 2>&1 && log "$t etkinleştirildi"; }
 done
@@ -392,18 +410,24 @@ if ! cmp -s sunucu/Caddyfile /etc/caddy/Caddyfile || [ "$FORCE" = --force ]; the
   fi
 fi
 
-# --- fail2ban: yönetim paneline şifre denemelerini engelle --------------------
+# --- fail2ban: yönetim paneli, HTTP seli, SSH (sıkı) ve tekrar edenler ----------
+# Her kural tek tek denenir; yüklenemeyen kural kaldırılır, diğerleri (ve Ubuntu'nun SSH koruması) etkilenmez.
 F2B_IZ=$(cat sunucu/fail2ban/*.conf | sha256sum | cut -c1-16)
 if [ "$(cat /var/lib/harfingo-f2b 2>/dev/null)" != "$F2B_IZ" ]; then
-  install -m 644 sunucu/fail2ban/harfingo-admin-filter.conf /etc/fail2ban/filter.d/harfingo-admin.conf
-  install -m 644 sunucu/fail2ban/harfingo-admin-jail.conf /etc/fail2ban/jail.d/harfingo-admin.conf
-  if fail2ban-client -t >/dev/null 2>&1 && systemctl reload fail2ban && sleep 2 && fail2ban-client status harfingo-admin >/dev/null 2>&1; then
-    log "fail2ban yönetim paneli koruması etkin"
-  else
-    rm -f /etc/fail2ban/jail.d/harfingo-admin.conf
-    systemctl reload fail2ban || systemctl restart fail2ban || true
-    log "UYARI: fail2ban yönetim kuralı yüklenemedi, kaldırıldı (SSH koruması etkilenmedi)"
-  fi
+  for f in sunucu/fail2ban/*-filter.conf; do
+    ad=$(basename "$f" -filter.conf); install -m 644 "$f" "/etc/fail2ban/filter.d/$ad.conf"
+  done
+  for f in sunucu/fail2ban/*-jail.conf; do
+    ad=$(basename "$f" -jail.conf); hapis=$(sed -n 's/^\[\(.*\)\]$/\1/p' "$f" | head -1)
+    install -m 644 "$f" "/etc/fail2ban/jail.d/$ad.conf"
+    if fail2ban-client -t >/dev/null 2>&1 && systemctl reload fail2ban && sleep 2 && fail2ban-client status "$hapis" >/dev/null 2>&1; then
+      log "fail2ban kuralı etkin: $hapis"
+    else
+      rm -f "/etc/fail2ban/jail.d/$ad.conf"
+      systemctl reload fail2ban || systemctl restart fail2ban || true
+      log "UYARI: fail2ban kuralı yüklenemedi, kaldırıldı: $hapis"
+    fi
+  done
   echo "$F2B_IZ" > /var/lib/harfingo-f2b
 fi
 

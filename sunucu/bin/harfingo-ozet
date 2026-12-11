@@ -122,6 +122,27 @@ try:
             sinir = time.time() - 14 * 86400
             oyn = sum(1 for u in firebase.kullanicilar() if int(u.get('lastLoginAt', 0) or 0) / 1000 >= sinir)
         satirlar.append(f'🧪 Kapalı test: gün {min(gun, 14)}/14 · son 14 günde oynayan ~{oyn}/12 (tahmini)')
+        # Testte oynamış ama 3+ gündür girmeyenler: kişisel bir mesaj geri getirir (uygulama da 3. ve 7. günde kendi hatırlatmasını atar)
+        if firebase.hazir() and gun <= 15:
+            def _son(x):
+                t = int(x.get('lastLoginAt', 0) or 0) / 1000
+                try:
+                    if x.get('lastRefreshAt'):
+                        t = max(t, datetime.fromisoformat(x['lastRefreshAt'].replace('Z', '+00:00')).timestamp())
+                except ValueError:
+                    pass
+                return t
+            basts = datetime.combine(bas, datetime.min.time(), timezone(timedelta(hours=3))).timestamp()
+            uyuyan = [x for x in firebase.kullanicilar() if basts - 7 * 86400 <= _son(x) < time.time() - 3 * 86400]
+            if uyuyan:
+                try:
+                    adlar = {n.get('uid'): n.get('name') for n in firebase.hepsi('names') if n.get('uid')}
+                except Exception:
+                    adlar = {}
+                liste = sorted(uyuyan, key=_son)[:10]
+                parca = [f'{adlar.get(x.get("localId")) or "adsız oyuncu"} ({int((time.time() - _son(x)) // 86400)} gün)' for x in liste]
+                satirlar.append(f'💤 3+ gündür girmeyen test oyuncusu: {len(uyuyan)} — ' + ', '.join(parca)
+                                + ('…' if len(uyuyan) > 10 else '') + '\n   Tanıdıklarına kısa bir "günün bulmacasına bak 🧩" mesajı testi canlı tutar.')
         if gun >= 14 and oyn >= 12 and not td.get('hazir_bildirildi'):
             satirlar.append('🚀 Üretim (yayın) başvurusu için şartlar sağlanmış görünüyor! Hazırlık paketi (kontrol listesi + başvuru cevap taslakları) '
                             'ayrı mesajla geliyor. Başvuruyu birlikte yapalım.')

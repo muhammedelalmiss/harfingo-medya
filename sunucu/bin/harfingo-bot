@@ -6,7 +6,7 @@ başkalarından gelen her mesaj yok sayılır. Kalıcı etkisi olan her komut ö
 ve "✅ Onayla" düğmesine basılmadan hiçbir şey yapmaz. Komutlar sabit bir listeden ibarettir;
 kabuk komutu çalıştırılmaz.
 """
-import json, subprocess, sys, time, traceback
+import json, re, subprocess, sys, time, traceback
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -153,7 +153,8 @@ def k_yardim(_):
         '/cevap N metin – N numaralı yoruma kendi cevabını yaz\n'
         '/instagram – haftalık plan onay durumu\n'
         '/otomasyon – otomatik bildirim ve etkinlikleri gör / aç / kapat\n'
-        '/hazirlik – üretim (yayın) başvurusu hazırlık paketi\n\n'
+        '/hazirlik – üretim (yayın) başvurusu hazırlık paketi\n'
+        '/guvenlik – sunucu güvenlik durumu (/guvenlik 7 → son 7 gün)\n\n'
         'Kalıcı her işlem önce onay ister.')
 
 
@@ -500,6 +501,44 @@ def k_otomasyon(arg):
         + '\n\nDeğiştirmek için: /otomasyon kapat haftasonu  ·  /otomasyon ac haftasonu')
 
 
+def guvenlik_metni(gun_sayisi=1):
+    try:
+        d = json.loads(Path('/var/lib/harfingo/guvenlik.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return '🛡 Güvenlik nöbetçisi henüz veri toplamadı.'
+    bugun = datetime.now(TR).date()
+    gunler = [d['gunler'].get((bugun - timedelta(days=i)).isoformat(), {}) for i in range(gun_sayisi)]
+    top = lambda k: sum(g.get(k, 0) for g in gunler)
+    adres = len({ip for g in gunler for ip in g.get('ssh_adres', [])})
+    s = [f'🛡 Güvenlik — {"bugün" if gun_sayisi == 1 else f"son {gun_sayisi} gün"}',
+         f'SSH başarısız giriş denemesi: {top("ssh_basarisiz")} ({adres} farklı adres)',
+         f'Engellenen adres (fail2ban): {top("engel")}',
+         f'HTTP sel girişimi: {top("sel")}',
+         f'Başarılı SSH girişi: {top("giris")}']
+    kod, cikti = calistir('fail2ban-client', 'status', zaman=10)
+    if kod == 0:
+        hapis = [h.strip() for h in cikti.split('Jail list:')[-1].split(',') if h.strip()]
+        sat = []
+        for h in hapis:
+            k2, c2 = calistir('fail2ban-client', 'status', h, zaman=10)
+            m = re.search(r'Currently banned:\s*(\d+)', c2) if k2 == 0 else None
+            sat.append(f'{h} {m.group(1) if m else "?"}')
+        s.append('Şu an engelli: ' + ' · '.join(sat))
+    else:
+        s.append('⚠️ fail2ban durumu okunamadı')
+    for g in d.get('girisler', [])[-3:]:
+        s.append(f'Son giriş: {g["zaman"][5:16].replace("T", " ")} {g["kullanici"]} · {g["ip"]}')
+    kod, cikti = calistir('bash', '-c', 'apt list --upgradable 2>/dev/null | grep -c upgradable; test -f /var/run/reboot-required && echo yeniden', zaman=30)
+    satirlar = cikti.split()
+    if satirlar:
+        s.append(f'Bekleyen paket güncellemesi: {satirlar[0]}' + (' · yeniden başlatma bekliyor (04:00\'te otomatik)' if 'yeniden' in satirlar else ''))
+    return '\n'.join(s)
+
+
+def k_guvenlik(arg):
+    yaz(guvenlik_metni(7 if (arg or '').strip() in ('7', 'hafta') else 1))
+
+
 def k_hazirlik(_):
     import subprocess
     yaz('🚀 Üretim başvurusu hazırlık paketi hazırlanıyor (1 dk)…')
@@ -589,7 +628,7 @@ def k_davet(arg):
 KOMUTLAR = {'instagram': k_instagram, 'start': k_yardim, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'ozet': k_ozet,
             'bildir': k_bildir, 'duyuru': k_duyuru, 'duyurukaldir': k_duyurukaldir, 'etkinlik': k_etkinlik,
             'etkinlikbitir': k_etkinlikbitir, 'reklam': k_reklam, 'dogrulama': k_dogrulama, 'alpha': k_alpha,
-            'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon, 'hazirlik': k_hazirlik,
+            'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon, 'hazirlik': k_hazirlik, 'guvenlik': k_guvenlik,
             'pano': k_pano, 'bildirimler': k_bildirimler, 'davet': k_davet}
 
 
@@ -630,7 +669,7 @@ def main():
         ('pano', 'Canlı rakamlar ve pano'), ('davet', 'Test oyuncusu daveti (QR + mesaj)'), ('durum', 'Sunucu ve ayar durumu'), ('ozet', 'Dünün özeti'), ('bildir', 'Oyunculara bildirim'),
         ('duyuru', 'Ana sayfa duyurusu'), ('etkinlik', 'Altın etkinliği'), ('reklam', 'Geçiş reklamları'),
         ('alpha', 'Sürümü kapalı teste gönder'), ('yorumlar', 'Play yorumlarını kontrol et'),
-        ('otomasyon', 'Otomatik bildirim ve etkinlikler'), ('hazirlik', 'Üretim başvurusu hazırlık paketi'), ('bildirimler', 'Anlık bildirim ayarları'),
+        ('otomasyon', 'Otomatik bildirim ve etkinlikler'), ('hazirlik', 'Üretim başvurusu hazırlık paketi'), ('guvenlik', 'Sunucu güvenlik durumu'), ('bildirimler', 'Anlık bildirim ayarları'),
         ('yardim', 'Komut listesi')]])
     ofs = None
     while True:

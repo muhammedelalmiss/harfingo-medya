@@ -32,7 +32,7 @@ SATIS = Path('/var/lib/harfingo/satislar.jsonl')
 VARSAYILAN = {'yeni_oyuncu': True, 'donum': True, 'uyari': True, 'sessiz_bas': 0, 'sessiz_bit': 8}
 DONUMLER = [10, 25, 50, 100, 250, 500, 750, 1000, 2000, 3000, 5000, 7500, 10000, 25000, 50000, 100000]
 IZLENEN = ['harfingo-api', 'harfingo-update', 'harfingo-bot', 'harfingo-gunluk', 'harfingo-yedek', 'harfingo-ozet',
-           'harfingo-oto@haftasonu', 'harfingo-oto@lig', 'harfingo-oto@ozelgun', 'harfingo-oto@sezon', 'harfingo-rapor', 'caddy', 'fail2ban']
+           'harfingo-oto@haftasonu', 'harfingo-oto@lig', 'harfingo-oto@ozelgun', 'harfingo-oto@sezon', 'harfingo-rapor', 'harfingo-guvenlik', 'harfingo-igyayin', 'caddy', 'fail2ban']
 
 
 def simdi():
@@ -508,6 +508,22 @@ def main():
                         cache['ig'] = r; yaz_anahtar(c, 'ig', r)
                 except Exception as e:
                     print('instagram:', e, flush=True)
+            if time.time() - zaman.get('admob', 0) > 3 * 3600:
+                zaman['admob'] = time.time()
+                try:
+                    import admob
+                    if admob.hazir():
+                        bildirilen = set(oku_anahtar(c, 'admob_uyari', []))
+                        for g, aciklama in admob.anomali(simdi().date()):
+                            if g in bildirilen:
+                                continue
+                            bildirilen.add(g); olay(c, 'uyari', f'AdMob olağandışı tıklama ({g})')
+                            tg(f'📺⚠️ AdMob\'da olağandışı tıklama ({g}): {aciklama}.\n'
+                               'Tanıdıkların reklamlara tıklıyorsa durmalarını rica et; AdMob bunu geçersiz trafik sayıp hesabı kısıtlayabilir. '
+                               'Gerekirse geçiş reklamlarını geçici kapat: /reklam kapat', t)
+                        yaz_anahtar(c, 'admob_uyari', sorted(bildirilen)[-30:])
+                except Exception as e:
+                    print('admob anomali:', e, flush=True)
             if time.time() - zaman.get('igoto', 0) > 600:
                 zaman['igoto'] = time.time()
                 try:

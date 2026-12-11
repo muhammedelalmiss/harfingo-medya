@@ -1,0 +1,186 @@
+#!/opt/harfingo/venv/bin/python
+"""Harfingo güvenlik nöbetçisi (sürekli çalışan servis, 15 saniyede bir bakar).
+
+Telegram'a ANINDA:
+  🔐 Sunucuya her başarılı SSH girişi (kullanıcı, yöntem, IP; ilk kez görülen adresse ayrıca uyarı)
+  🛡 SSH'a yoğun şifre saldırısı (10 dk'da 300+ başarısız deneme)
+  🛡 Kısa sürede çok sayıda adresin engellenmesi (10 dk'da 15+ fail2ban engeli)
+  🌊 HTTP sel: tek adresten dakikada 300+ istek (fail2ban 600/dk üstünü zaten 10 dk engeller)
+Aynı türden alarm en fazla 3 saatte bir gelir (sel: 1 saat).
+Günlük sayaçlar /var/lib/harfingo/guvenlik.json'a yazılır: /guvenlik komutu, pano ve haftalık rapor buradan okur.
+IP adresleri yalnızca bellekte ve bu yerel dosyada tutulur (son 30 gün), hiçbir yere gönderilmez; Telegram'a
+yalnızca SSH girişleri ve sel yapan adres gider.
+"""
+import json, re, subprocess, time, urllib.parse, urllib.request
+from collections import defaultdict, deque
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+TR = timezone(timedelta(hours=3))
+CIKTI = Path('/var/lib/harfingo/guvenlik.json')
+F2B_LOG = Path('/var/log/fail2ban.log')
+CADDY_LOG = Path('/var/log/caddy/harfingo.log')
+SSH_KAYNAK = ['SYSLOG_IDENTIFIER=sshd', 'SYSLOG_IDENTIFIER=sshd-session']
+
+R_GIRIS = re.compile(r'Accepted (\S+) for (\S+) from ([0-9a-fA-F.:]+) port')
+R_HATA = re.compile(r'(?:Failed (?:password|publickey) for (?:invalid user )?(\S+)|Invalid user (\S*)) from ([0-9a-fA-F.:]+)')
+R_BAN = re.compile(r'\[([\w-]+)\]\s+Ban\s+([0-9a-fA-F.:]+)')
+
+
+def simdi():
+    return datetime.now(TR)
+
+
+def tg(metin, sessiz=False):
+    env = {}
+    try:
+        for s in open('/etc/harfingo/telegram.env', encoding='utf-8'):
+            k, _, v = s.strip().partition('='); env[k] = v
+        urllib.request.urlopen(f'https://api.telegram.org/bot{env["TELEGRAM_TOKEN"]}/sendMessage', urllib.parse.urlencode(
+            {'chat_id': env['TELEGRAM_CHAT'], 'text': metin, 'disable_notification': 'true' if sessiz else 'false'}).encode(), timeout=20)
+    except Exception as e:
+        print('telegram:', e, flush=True)
+
+
+class Durum:
+    def __init__(self):
+        try:
+            self.d = json.loads(CIKTI.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            self.d = {}
+        self.d.setdefault('gunler', {}); self.d.setdefault('bilinen_ip', {}); self.d.setdefault('son_alarm', {})
+        self.d.setdefault('girisler', [])
+
+    def gun(self):
+        g = simdi().date().isoformat()
+        return self.d['gunler'].setdefault(g, {'ssh_basarisiz': 0, 'ssh_adres': [], 'engel': 0, 'sel': 0, 'giris': 0})
+
+    def alarm_izinli(self, tur, sure):
+        if time.time() - self.d['son_alarm'].get(tur, 0) < sure:
+            return False
+        self.d['son_alarm'][tur] = time.time(); return True
+
+    def yaz(self):
+        sinir = (simdi().date() - timedelta(days=30)).isoformat()
+        self.d['gunler'] = {k: v for k, v in self.d['gunler'].items() if k >= sinir}
+        self.d['bilinen_ip'] = {k: v for k, v in self.d['bilinen_ip'].items() if v >= time.time() - 180 * 86400}
+        self.d['girisler'] = self.d['girisler'][-50:]
+        for v in self.d['gunler'].values():
+            v['ssh_adres'] = v['ssh_adres'][-2000:]
+        self.d['guncelleme'] = simdi().isoformat(timespec='seconds')
+        CIKTI.parent.mkdir(parents=True, exist_ok=True)
+        tmp = CIKTI.with_suffix('.tmp'); tmp.write_text(json.dumps(self.d, ensure_ascii=False), encoding='utf-8'); tmp.replace(CIKTI)
+        CIKTI.chmod(0o600)
+
+
+class Takip:
+    """Dosyayı kaldığı yerden okur (dönmeyi algılar); ilk açılışta sondan başlar."""
+    def __init__(self, yol):
+        self.yol, self.ino, self.ofs = yol, None, 0
+
+    def yeni(self):
+        try:
+            st = self.yol.stat()
+        except OSError:
+            return []
+        if self.ino is None:
+            self.ino, self.ofs = st.st_ino, st.st_size; return []
+        if st.st_ino != self.ino or st.st_size < self.ofs:
+            self.ino, self.ofs = st.st_ino, 0
+        with open(self.yol, 'rb') as f:
+            f.seek(self.ofs); veri = f.read(30_000_000)
+        son = veri.rfind(b'\n')
+        if son < 0:
+            return []
+        self.ofs += son + 1
+        return veri[:son].decode('utf-8', 'replace').split('\n')
+
+
+def ssh_satirlari(imlec):
+    """(yeni imleç, yeni SSH mesajları). İmleç yoksa (ilk çalışma) geçmişi bildirmez, yalnızca imleci alır."""
+    k = ['journalctl', '-o', 'json', '--no-pager'] + SSH_KAYNAK + (['--after-cursor', imlec] if imlec else ['-n', '1'])
+    try:
+        r = subprocess.run(k, capture_output=True, text=True, timeout=30).stdout
+    except Exception:
+        return imlec, []
+    son, out = imlec, []
+    for s in r.splitlines():
+        try:
+            j = json.loads(s)
+        except ValueError:
+            continue
+        son = j.get('__CURSOR') or son
+        if imlec and isinstance(j.get('MESSAGE'), str):
+            out.append(j['MESSAGE'])
+    return son or '', out
+
+
+def main():
+    d = Durum(); f2b = Takip(F2B_LOG); caddy = Takip(CADDY_LOG)
+    imlec = d.d.get('ssh_imlec')
+    hata_ps = deque(); engel_ps = deque()  # (zaman, ip) son 10 dk
+    son_yaz = 0
+    if not imlec:
+        imlec, _ = ssh_satirlari(None); d.d['ssh_imlec'] = imlec
+    while True:
+        t = time.time(); g = d.gun()
+        # --- SSH ---
+        imlec, satirlar = ssh_satirlari(imlec); d.d['ssh_imlec'] = imlec
+        for m in satirlar:
+            a = R_GIRIS.search(m or '')
+            if a:
+                yontem, kul, ip = a.groups()
+                yeni_ip = ip not in d.d['bilinen_ip']
+                d.d['bilinen_ip'][ip] = t; g['giris'] += 1
+                d.d['girisler'].append({'zaman': simdi().isoformat(timespec='seconds'), 'kullanici': kul, 'ip': ip, 'yontem': yontem})
+                tg(f'🔐 Sunucuya SSH girişi: {kul} · {ip} · {"şifreyle" if yontem == "password" else "anahtarla"} · {simdi():%H:%M}'
+                   + ('\n⚠️ Bu adres ilk kez görülüyor. Sen değilsen hemen haber ver.' if yeni_ip else ''))
+                continue
+            h = R_HATA.search(m or '')
+            if h:
+                ip = h.group(3); g['ssh_basarisiz'] += 1; hata_ps.append((t, ip))
+                if ip not in g['ssh_adres']:
+                    g['ssh_adres'].append(ip)
+        # --- fail2ban engelleri ---
+        for s in f2b.yeni():
+            b = R_BAN.search(s)
+            if b and ' Unban ' not in s:
+                g['engel'] += 1; engel_ps.append((t, b.group(2)))
+        # --- HTTP sel (tek adresten dakikada çok istek) ---
+        dk = defaultdict(lambda: defaultdict(int))
+        for s in caddy.yeni():
+            i = s.find('"client_ip":"')
+            if i < 0:
+                continue
+            ip = s[i + 13: s.find('"', i + 13)]
+            j = s.find('"ts":')
+            try:
+                ts = int(float(s[j + 5: s.find(',', j)]) // 60) if j >= 0 else int(t // 60)
+            except ValueError:
+                ts = int(t // 60)
+            dk[ts][ip] += 1
+        for ts, ipler in dk.items():
+            ip, n = max(ipler.items(), key=lambda x: x[1])
+            if n >= 300:
+                g['sel'] += 1
+                if d.alarm_izinli('sel', 3600):
+                    tg(f'🌊 HTTP sel: {ip} adresinden 1 dakikada {n} istek. 600/dk üstü otomatik 10 dk engelleniyor; '
+                       'oyuncular etkilenirse /pano\'da hata oranı yükselir.')
+        # --- 10 dakikalık pencereler ---
+        while hata_ps and hata_ps[0][0] < t - 600:
+            hata_ps.popleft()
+        while engel_ps and engel_ps[0][0] < t - 600:
+            engel_ps.popleft()
+        if len(hata_ps) >= 300 and d.alarm_izinli('ssh', 3 * 3600):
+            tg(f'🛡 SSH\'a yoğun şifre saldırısı: son 10 dakikada {len(hata_ps)} başarısız deneme, '
+               f'{len({ip for _, ip in hata_ps})} farklı adres. fail2ban saldıranları engelliyor; senin yapman gereken bir şey yok.\n'
+               'Daha güvenli olması için SSH şifre girişini kapatıp anahtara geçebiliriz.', sessiz=simdi().hour < 8)
+        if len(engel_ps) >= 15 and d.alarm_izinli('engel', 3 * 3600):
+            tg(f'🛡 Son 10 dakikada {len(engel_ps)} adres engellendi (fail2ban). Otomatik korunuyor.', sessiz=simdi().hour < 8)
+        if t - son_yaz > 60 or satirlar:
+            d.yaz(); son_yaz = t
+        time.sleep(max(1, 15 - (time.time() - t)))
+
+
+if __name__ == '__main__':
+    main()

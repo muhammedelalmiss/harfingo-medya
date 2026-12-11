@@ -154,6 +154,18 @@ def rapor():
     except Exception:
         pass
 
+    # Güvenlik (harfingo-guvenlik)
+    try:
+        gd = json.loads(Path('/var/lib/harfingo/guvenlik.json').read_text(encoding='utf-8'))['gunler']
+        bugun = datetime.now(TR).date()
+        gg = [gd.get((bugun - timedelta(days=i)).isoformat(), {}) for i in range(1, 8)]
+        if any(gg):
+            satirlar.append(f'🛡 Güvenlik: {sum(g.get("ssh_basarisiz", 0) for g in gg)} SSH şifre denemesi '
+                            f'({len({ip for g in gg for ip in g.get("ssh_adres", [])})} adres) · {sum(g.get("engel", 0) for g in gg)} adres engellendi'
+                            + (f' · {sum(g.get("sel", 0) for g in gg)} HTTP sel' if any(g.get("sel") for g in gg) else '')
+                            + f' · {sum(g.get("giris", 0) for g in gg)} başarılı giriş')
+    except (OSError, ValueError, KeyError):
+        pass
     satirlar += ['', 'Ayrıntı: https://49-12-226-254.sslip.io/admin/pano']
     return '\n'.join(satirlar)
 

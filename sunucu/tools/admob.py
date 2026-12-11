@@ -64,3 +64,20 @@ def ozet_satirlari(dun):
         kalan = max(0.0, 200 - top)
         satir.append('   💸 Ödeme eşiği (200 ₺) aşıldı; ayın 21\'inde ödeme beklenir.' if kalan == 0 else f'   Ödeme eşiğine (200 ₺) kalan: {tl(kalan)}')
     return satir
+
+
+def anomali(bugun):
+    """Geçersiz tıklama riski: [(gün, açıklama)]. Bugün ve dün için bakılır (AdMob verisi birkaç saat gecikmeli gelir).
+    Kural: CTR ≥ %5 ve en az 5 tıklama, ya da tıklama sayısı son 7 günün ortalamasının 3 katını (+3) aşmış ve ≥ 10."""
+    v = gunluk(bugun - timedelta(days=8), bugun)
+    out = []
+    for g in (bugun - timedelta(days=1), bugun):
+        k = g.isoformat(); _, gos, tik = v.get(k, (0, 0, 0))
+        once = [v.get((g - timedelta(days=i)).isoformat(), (0, 0, 0))[2] for i in range(1, 8)]
+        ort = sum(once) / 7
+        ctr = tik / gos if gos else 0
+        if tik >= 5 and ctr >= 0.05:
+            out.append((k, f'{tik} tıklama / {gos} gösterim (tıklama oranı %{ctr * 100:.1f}; normali %1-2)'))
+        elif tik >= 10 and tik > 3 * ort + 3:
+            out.append((k, f'{tik} tıklama (son 7 gün ortalaması {ort:.1f})'))
+    return out
