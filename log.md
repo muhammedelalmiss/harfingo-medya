@@ -33,3 +33,6 @@ Kapak gönderileri ve bilgi story'leri kaldırıldı. Günlük düzen: 09:00 ans
 - 14 Ara: Şehri bil AMASYA · story sorusu Antalya YANARTAŞ (sabah: SCHLIEMANN + LÜLETAŞI)
 → 15 Ara sabah story'si: SEVERUS (Adıyaman, Cendere Köprüsü) + YANARTAŞ (Antalya, Çıralı)
 - Test oyuncusu çağrısı: her sabah cevap story'sinde turkuaz şerit (v2 answer, test:true varsayılan) + tüm story'lerde /test bağlantı çıkartması.
+
+## 2026-12-11 — Reels sesli
+Kullanıcı isteği: her Reels sesli olacak. tools/ses.py telifsiz müziği ve efektleri (pop, tik, whoosh, zil, final) kendisi sentezliyor; v2.challenge2/cityguess otomatik kullanıyor, make_day sessiz Reels çıkarsa hata veriyor. gun5–7 Reels sesli yeniden üretildi, 12 Aralık Buffer videoları değiştirildi.

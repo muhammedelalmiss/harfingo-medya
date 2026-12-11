@@ -116,4 +116,11 @@ if __name__ == '__main__':
         elif c['kind'] == 'challenge2': v2.challenge2(c, os.path.join(out, key + '.mp4'))
         elif c['kind'] == 'cityguess': v2.cityguess(c, os.path.join(out, key + '.mp4'))
         else: fn[c['kind']](c).convert('RGB').save(os.path.join(out, key + '.jpg'), quality=93)
+        if c['kind'] in ('challenge', 'challenge2', 'cityguess'):  # Reels asla sessiz çıkmaz
+            import re
+            r = subprocess.run(['ffmpeg', '-v', 'info', '-i', os.path.join(out, key + '.mp4'), '-af', 'volumedetect', '-f', 'null', '-'],
+                               capture_output=True, text=True).stderr
+            m = re.search(r'max_volume: (-?[\d.]+) dB', r)
+            if not m or float(m.group(1)) < -20:
+                raise SystemExit(f'HATA: {key}.mp4 sessiz/çok kısık ({m and m.group(1)} dB) — Reels sesli olmalı')
         print('hazır', key)
