@@ -1,5 +1,5 @@
 import os
-CITIES = os.environ.get("CITIES", "/mnt/user-data/uploads/harfingo/assets/cities")
+CITIES = os.environ.get("CITIES") or next((p for p in ("/mnt/user-data/uploads/harfingo/assets/cities", os.path.expanduser("~/harfingo-flutter/harfingo/assets/cities"), "/home/claude/harfingo-flutter/harfingo/assets/cities") if os.path.isdir(p)), "/home/claude/harfingo-flutter/harfingo/assets/cities")
 LOGO_PATH = os.environ.get("LOGO", "/mnt/user-data/uploads/harfingo/assets/logo.png")
 # Harfingo tanıtım videosu: ortak çizim yardımcıları (1080x1920, 30 fps)
 from PIL import Image, ImageDraw, ImageFont, ImageFilter

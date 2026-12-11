@@ -11,7 +11,8 @@ Türler (gun.json içinde "kind"):
                {"kind":"challenge2","letters":"SERAMİK","words":["SERAMİK","MERAK",...],"plate":34}
 Harf kutularında boşluk ' ' kelime arası demektir.
 """
-import math, subprocess
+import math, os, subprocess
+import ses
 from PIL import Image, ImageDraw, ImageFilter
 from common import *
 
@@ -198,11 +199,20 @@ def cover2(c):
     d = ImageDraw.Draw(im, 'RGBA'); brand(im, d, h - 100, small=True)
     return im
 
+def _ses_yolu(path):
+    return path[:-4] + '.ses.wav'
+
+
 def challenge2(c, path):
     L = c['letters']; words = c['words']; dur = 13; n = dur * FPS
+    found_at = [8.2 + i * 0.75 for i in range(len(words))]
+    olay = [(i * 0.07, 'pop') for i in range(len(L))]
+    olay += [(1.6 + k, 'tik2' if k >= 4 else 'tik') for k in range(6)] + [(7.6, 'bitti')]
+    olay += [(found_at[i], 'final' if len(w) == len(L) else 'zil') for i, w in enumerate(words)]
+    ses.muzik(_ses_yolu(path), dur, tohum='c2' + L, olaylar=olay)
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-                          '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-shortest',
-                          '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-t', str(dur), path], stdin=subprocess.PIPE)
+                          '-i', _ses_yolu(path), '-shortest',
+                          '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-t', str(dur), path], stdin=subprocess.PIPE)
     bg0 = base(1920); d0 = ImageDraw.Draw(bg0, 'RGBA')
     badge(d0, W / 2, 120, 'ZOR SEVİYE', fill=FLAME, tcol=(255, 255, 255), size=38, h=72)
     text_center(d0, W / 2, 230, f'{len(words)} kelime saklı', 84, (255, 255, 255), stroke=5, stroke_fill=NAVY)
@@ -236,6 +246,7 @@ def challenge2(c, path):
                     text_center(d, W / 2, y + 8, w, 58, (INK if col == GOLD else (255, 255, 255)) + (int(255 * k),))
         p.stdin.write(im.convert('RGB').tobytes())
     p.stdin.close(); assert p.wait() == 0
+    os.remove(_ses_yolu(path))
 
 KINDS = {'hard': hard, 'hardstory': hardstory, 'answer': answer, 'info': info, 'cover2': cover2}
 
@@ -243,9 +254,12 @@ def cityguess(c, path):
     """14 sn 'Bu hangi şehir?' Reels: bulanık görsel yavaşça netleşir, 3 ipucu sırayla gelir, sonda cevap.
     {"kind":"cityguess","plate":36,"answer":"KARS","clues":["...","...","..."]}"""
     dur = 14; n = dur * FPS; plate = c['plate']; ans = c['answer']; clues = c['clues']
+    olay = [(0.6 + k, 'tik2' if k >= 7 else 'tik') for k in range(10)]
+    olay += [(t, 'whoosh') for t in (1.0, 4.2, 7.4)] + [(10.6, 'final')]
+    ses.muzik(_ses_yolu(path), dur, tohum='cg' + ans, olaylar=olay)
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-                          '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-shortest',
-                          '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-t', str(dur), path], stdin=subprocess.PIPE)
+                          '-i', _ses_yolu(path), '-shortest',
+                          '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-t', str(dur), path], stdin=subprocess.PIPE)
     bg0 = base(1920); d0 = ImageDraw.Draw(bg0, 'RGBA')
     badge(d0, W / 2, 110, 'ŞEHRİ BİL', fill=FLAME, tcol=(255, 255, 255), size=38, h=72)
     text_center(d0, W / 2, 215, 'Bu hangi şehir?', 92, GOLD2, stroke=6, stroke_fill=(120, 80, 0))
@@ -288,3 +302,4 @@ def cityguess(c, path):
             if k > 0.6: text_center(d, W / 2, 905, ans, 110, INK)
         p.stdin.write(im.convert('RGB').tobytes())
     p.stdin.close(); assert p.wait() == 0
+    os.remove(_ses_yolu(path))
