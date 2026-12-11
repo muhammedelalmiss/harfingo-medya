@@ -178,8 +178,13 @@ def dogrula(sku: str, token: str, uid: str) -> dict:
     hesap = p.get('obfuscatedExternalAccountId')
     if hesap and hesap != uid:
         return {'durum': 'gecersiz', 'neden': 'hesap', 'ayrinti': f'uid {"boş" if not uid else "farklı"}'}
+    # Android'de uygulama (in_app_purchase, autoConsume) altın paketlerini doğrulamadan ÖNCE tüketir; bu yüzden
+    # "tüketilmiş" tek başına ret nedeni değil. Daha önce hiç görülmemiş bir belirteç ancak yeni bir satın almaysa
+    # (son 3 gün) kabul edilir; eski/çalıntı belirteçlerin sonradan bozdurulması engellenir.
     if int(p.get('consumptionState', 0)) == 1 and not jeton_var(token):
-        return {'durum': 'gecersiz', 'neden': 'kullanilmis', 'ayrinti': 'test' if test else 'gerçek'}
+        yas = time.time() - int(p.get('purchaseTimeMillis', 0) or 0) / 1000
+        if yas > 3 * 86400:
+            return {'durum': 'gecersiz', 'neden': 'kullanilmis', 'ayrinti': f'{int(yas // 86400)} günlük satın alma'}
     if not jeton_kaydet(sku, token, uid, p.get('orderId', ''), test):
         return {'durum': 'gecersiz', 'neden': 'baska_hesap'}
     return {'durum': 'gecerli', 'test': test}
