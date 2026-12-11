@@ -103,6 +103,12 @@ try:
             satirlar.append(f'   En çok izlenen son paylaşım: {(enk.get("caption") or "")[:50]} · {enk.get("views") or enk.get("reach")} görüntülenme, {enk.get("like_count", 0)} beğeni')
 except Exception:
     pass
+try:
+    import admob
+    if admob.hazir():
+        satirlar += admob.ozet_satirlari(dun)
+except Exception as e:
+    satirlar.append(f'📺 AdMob bilgisi alınamadı ({type(e).__name__})')
 # Kapalı test sayacı (Google: yayına çıkmak için 12 test kullanıcısı, 14 gün kesintisiz)
 try:
     tdosya = Path('/var/lib/harfingo-icerik/kapali_test.json')
