@@ -7,6 +7,14 @@ read -rp "OAuth İstemci Kimliği (Client ID) — boş bırakıp Enter'a basarsa
 CID=${CID:-$VARSAYILAN_CID}
 read -rsp "İstemci Gizli Anahtarı (Client secret) yapıştır (ekranda görünmez): " CSEC </dev/tty; echo
 CID=$(printf '%s' "$CID" | tr -d '[:space:]'); CSEC=$(printf '%s' "$CSEC" | tr -d '[:space:]')
+# Secret'ı hemen sına: sahte bir kodla istek at; "invalid_grant" = kimlik doğru, "invalid_client" = secret yanlış
+SINA=$(curl -s -m 20 -d "code=sina&client_id=$CID&client_secret=$CSEC&redirect_uri=http://localhost&grant_type=authorization_code" https://oauth2.googleapis.com/token \
+       | python3 -c 'import json,sys; print(json.load(sys.stdin).get("error",""))' 2>/dev/null || true)
+if [ "$SINA" = "invalid_client" ] || [ "$SINA" = "unauthorized_client" ]; then
+  echo "❌ Client secret yanlış görünüyor. Google Cloud'da 'Harfingo Sunucu AdMob' → ⓘ → '+ Add secret' ile yeni secret oluşturup kopyalama simgesiyle kopyala, komutu yeniden çalıştır."
+  exit 1
+fi
+echo "✅ Client secret doğru."
 URL="https://accounts.google.com/o/oauth2/v2/auth?client_id=${CID}&redirect_uri=http%3A%2F%2Flocalhost&response_type=code&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fadmob.readonly&access_type=offline&prompt=consent"
 echo
 echo "1) Bilgisayarındaki Chrome'da şu kısa adresi aç (adres çubuğuna yazman yeterli):"
@@ -16,14 +24,19 @@ echo "2) 'Google bu uygulamayı doğrulamadı' uyarısı çıkarsa: Gelişmiş �
 echo "3) İzin verince tarayıcı 'localhost' adresinde hata sayfası gösterir; bu normal. Adres çubuğundaki adresin tamamını kopyala."
 read -rsp "Kopyaladığın adresi buraya yapıştır (ekranda görünmez): " DONUS </dev/tty; echo
 python3 - "$CID" "$CSEC" "$DONUS" <<'PY'
-import json, os, sys, urllib.parse, urllib.request
+import json, os, sys, urllib.error, urllib.parse, urllib.request
 cid, sec, donus = sys.argv[1:4]
 q = urllib.parse.parse_qs(urllib.parse.urlparse(donus.strip()).query)
 if 'code' not in q:
     sys.exit('Adreste "code" yok. Adres çubuğundaki adresin tamamını kopyaladığından emin ol.')
 v = urllib.parse.urlencode({'code': q['code'][0], 'client_id': cid, 'client_secret': sec,
                             'redirect_uri': 'http://localhost', 'grant_type': 'authorization_code'}).encode()
-t = json.load(urllib.request.urlopen('https://oauth2.googleapis.com/token', v, timeout=30))
+try:
+    t = json.load(urllib.request.urlopen('https://oauth2.googleapis.com/token', v, timeout=30))
+except urllib.error.HTTPError as e:
+    hata = json.loads(e.read() or b'{}').get('error', str(e.code))
+    sys.exit({'invalid_grant': 'Bu izin kodu kullanılmış ya da süresi dolmuş. Chrome\'da 49-12-226-254.sslip.io/admob-baglan adresini yeniden açıp izin ver, yeni adresi kopyala ve komutu tekrar çalıştır.',
+              'invalid_client': 'Client secret yanlış. Yeni secret oluşturup komutu tekrar çalıştır.'}.get(hata, 'Google hatası: ' + hata))
 if 'refresh_token' not in t:
     sys.exit('Yenileme belirteci gelmedi; komutu yeniden çalıştır.')
 req = urllib.request.Request('https://admob.googleapis.com/v1/accounts', headers={'Authorization': 'Bearer ' + t['access_token']})
