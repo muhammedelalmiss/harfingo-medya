@@ -124,7 +124,7 @@ def satin_alma(sku: str, token: str) -> dict:
            f'/purchases/products/{urllib.parse.quote(sku, safe="")}/tokens/{urllib.parse.quote(token, safe="")}')
     r = _play_oturum().get(url, timeout=15)
     if r.status_code in (400, 404, 410):
-        raise Gecersiz(f'HTTP {r.status_code}')
+        raise Gecersiz(f'HTTP {r.status_code}: {r.text[:150]}')
     r.raise_for_status()
     return r.json()
 
@@ -163,8 +163,8 @@ def dogrula(sku: str, token: str, uid: str) -> dict:
         return {'durum': 'gecersiz', 'neden': 'urun'}
     try:
         p = satin_alma(sku, token)
-    except Gecersiz:
-        return {'durum': 'gecersiz', 'neden': 'play'}
+    except Gecersiz as e:
+        return {'durum': 'gecersiz', 'neden': 'play', 'ayrinti': str(e)}
     durum = int(p.get('purchaseState', 0))
     if durum == 2:
         return {'durum': 'bekliyor'}
@@ -177,9 +177,9 @@ def dogrula(sku: str, token: str, uid: str) -> dict:
         return {'durum': 'gecerli', 'test': test}
     hesap = p.get('obfuscatedExternalAccountId')
     if hesap and hesap != uid:
-        return {'durum': 'gecersiz', 'neden': 'hesap'}
+        return {'durum': 'gecersiz', 'neden': 'hesap', 'ayrinti': f'uid {"boş" if not uid else "farklı"}'}
     if int(p.get('consumptionState', 0)) == 1 and not jeton_var(token):
-        return {'durum': 'gecersiz', 'neden': 'kullanilmis'}
+        return {'durum': 'gecersiz', 'neden': 'kullanilmis', 'ayrinti': 'test' if test else 'gerçek'}
     if not jeton_kaydet(sku, token, uid, p.get('orderId', ''), test):
         return {'durum': 'gecersiz', 'neden': 'baska_hesap'}
     return {'durum': 'gecerli', 'test': test}

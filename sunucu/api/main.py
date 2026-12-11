@@ -222,4 +222,11 @@ async def dogrula(request: Request):
         print(f'dogrula: Play sorgusu başarısız: {type(e).__name__}: {e}', flush=True)
         return JSONResponse({'durum': 'bilinmiyor'}, status_code=503)
     print(f'dogrula: {sku} {sonuc}', flush=True)
+    if sonuc.get('durum') == 'gecersiz':
+        nedenler = {'urun': 'ürün sunucunun listesinde yok', 'play': 'Play bu satın alma belirtecini tanımadı',
+                    'iptal': 'satın alma iptal edilmiş', 'hesap': 'satın alma başka bir oyuncu kimliğine ait',
+                    'kullanilmis': 'satın alma doğrulanmadan önce tüketilmiş', 'baska_hesap': 'belirteç başka bir oyuncuya verilmiş'}
+        n = sonuc.get('neden', '?')
+        await run_in_threadpool(play.telegram, f'⚠️ Satın alma doğrulaması reddedildi: {play.urun(sku)} · neden: {nedenler.get(n, n)}'
+                                + (f' · {sonuc["ayrinti"]}' if sonuc.get('ayrinti') else ''))
     return JSONResponse(sonuc)
