@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Her sabah dünün özetini Telegram'a gönderir (sunucunun kendi verileriyle)."""
-import json, os, shutil, subprocess
+import json, os, shutil, subprocess, time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -103,6 +103,26 @@ try:
             satirlar.append(f'   En çok izlenen son paylaşım: {(enk.get("caption") or "")[:50]} · {enk.get("views") or enk.get("reach")} görüntülenme, {enk.get("like_count", 0)} beğeni')
 except Exception:
     pass
+# Kapalı test sayacı (Google: yayına çıkmak için 12 test kullanıcısı, 14 gün kesintisiz)
+try:
+    tdosya = Path('/var/lib/harfingo-icerik/kapali_test.json')
+    td = json.loads(tdosya.read_text(encoding='utf-8')) if tdosya.exists() else {}
+    if not td.get('basvuru_yapildi'):
+        bas = datetime.fromisoformat(td.get('baslangic', '2026-12-11')).date()
+        gun = (datetime.now(timezone(timedelta(hours=3))).date() - bas).days + 1
+        import firebase
+        oyn = 0
+        if firebase.hazir():
+            sinir = time.time() - 14 * 86400
+            oyn = sum(1 for u in firebase.kullanicilar() if int(u.get('lastLoginAt', 0) or 0) / 1000 >= sinir)
+        satirlar.append(f'🧪 Kapalı test: gün {min(gun, 14)}/14 · son 14 günde oynayan ~{oyn}/12 (tahmini)')
+        if gun >= 14 and oyn >= 12 and not td.get('hazir_bildirildi'):
+            satirlar.append('🚀 Üretim (yayın) başvurusu için şartlar sağlanmış görünüyor! Play Console → Kontrol paneli → "Üretime erişim başvurusu". '
+                            'Başvuruyu birlikte yapalım.')
+            td['hazir_bildirildi'] = True
+            tdosya.parent.mkdir(parents=True, exist_ok=True); tdosya.write_text(json.dumps(td), encoding='utf-8')
+except Exception as e:
+    satirlar.append(f'🧪 Kapalı test sayacı hesaplanamadı ({type(e).__name__})')
 satirlar.append(f'🖥 Disk: %{disk.used * 100 // disk.total} dolu')
 if Path('/var/run/reboot-required').exists():
     satirlar.append('🔁 Yeniden başlatma bekleyen güncelleme var (04:00\'te otomatik)')
