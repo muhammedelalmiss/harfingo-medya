@@ -16,7 +16,7 @@
 </head>
 <body>
 <h1>Harfingo Gizlilik Politikası</h1>
-<p class="date">Son güncelleme: 7 Aralık 2026</p>
+<p class="date">Son güncelleme: 11 Aralık 2026</p>
 
 <div class="box">
 <p><strong>Kısaca:</strong> Harfingo’yu oynamak için hesap açmana, adını, e-postanı ya da telefon numaranı vermene gerek yok. Oyun ilerlemen telefonunda saklanır. Sıralama için yalnızca seçtiğin kullanıcı adı, turuna başladığın şehir ve puanların sunucuya gönderilir. Reklamlar Google AdMob ile gösterilir. Tüm verilerini uygulamanın Ayarlar menüsünden istediğin an silebilirsin.</p>
@@ -34,7 +34,9 @@
   <li><strong>Düello verileri:</strong> düello kodu, takma adın, düellodaki skorun ve bulduğun kelimeler.</li>
   <li><strong>Reklam verileri:</strong> Google AdMob, reklam göstermek, ölçmek ve kötüye kullanımı önlemek için cihazının reklam kimliğini, IP adresini ve cihaz bilgilerini işleyebilir. Avrupa Ekonomik Alanı ve İngiltere’deki kullanıcılardan bunun için önce izin istenir; izin vermezsen kişiselleştirilmemiş reklamlar gösterilir.</li>
   <li><strong>Kullanım istatistikleri:</strong> Oyunu geliştirmek için Google Analytics for Firebase ile anonim kullanım bilgileri toplanır: hangi ekranların açıldığı, bitirilen bölümler, günlük bulmaca ve günün kelimesi sonuçları, oturum süresi, cihaz modeli, işletim sistemi sürümü, yaklaşık konum (ülke/şehir düzeyinde, IP adresinden) ve uygulama örneği kimliği. Bu bilgiler adınla, e-postanla ya da telefon numaranla ilişkilendirilmez.</li>
-  <li><strong>Bildirimler:</strong> hatırlatma bildirimleri telefonunda zamanlanır; bunun için sunucuya veri gönderilmez.</li>
+  <li><strong>Bildirimler:</strong> günlük hatırlatmalar telefonunda zamanlanır. Etkinlik ve duyuru bildirimleri (ör. “hafta sonu 2x altın”) için Google Firebase Cloud Messaging kullanılır: telefonuna bildirim gönderilebilmesi için Firebase rastgele bir bildirim jetonu oluşturur ve uygulama tüm oyunculara açık genel bir bildirim konusuna abone olur. Bildirim izni vermezsen ya da telefonunun ayarlarından kapatırsan bildirim gelmez.</li>
+  <li><strong>Oyun sunucumuz:</strong> uygulama yeni bölümleri, günlük bulmacaları ve oyun ayarlarını (duyurular, etkinlikler) kendi sunucumuzdan indirir. Bu sırada sunucu, her internet bağlantısında olduğu gibi IP adresini, isteğin zamanını ve uygulama/cihaz türü bilgisini teknik kayıtlarda tutar. Bu kayıtlar güvenlik, hata ayıklama ve toplam kullanım istatistiği (ör. günlük açılış sayısı) için kullanılır ve en fazla 30 gün saklanır; istatistikler IP adresi saklanmadan, yalnızca sayı olarak tutulur.</li>
+  <li><strong>Satın alma doğrulaması:</strong> bir satın alma yaptığında, sahte satın almaları önlemek için ürün kodu, Google Play satın alma jetonu ve anonim oyuncu kimliğin sunucumuza gönderilir; sunucu satın almayı Google Play ile doğrular. Aynı jetonun tekrar kullanılmaması için jeton, ürün ve doğrulama zamanı kaydedilir. Google Play ayrıca satın alma ve iadeleri (ürün, sipariş durumu, ülke) bize bildirir.</li>
 </ul>
 <p>Adın, e-postan, telefon numaran, konumun, rehberin ya da fotoğrafların toplanmaz.</p>
 
@@ -52,11 +54,13 @@
 <ul>
   <li><strong>Google Firebase</strong> (kimlik doğrulama, veritabanı ve kullanım istatistikleri): <a href="https://firebase.google.com/support/privacy">firebase.google.com/support/privacy</a></li>
   <li><strong>Google AdMob</strong> (reklamlar): <a href="https://policies.google.com/technologies/ads">policies.google.com/technologies/ads</a></li>
+  <li><strong>Google Play</strong> (satın alma doğrulaması ve bildirimleri): <a href="https://policies.google.com/privacy">policies.google.com/privacy</a></li>
+  <li><strong>Hetzner Online GmbH</strong> (oyun sunucumuzun barındırıldığı veri merkezi, Almanya): <a href="https://www.hetzner.com/legal/privacy-policy">hetzner.com/legal/privacy-policy</a></li>
 </ul>
-<p>Verilerin satılmaz. Google sunucuları Türkiye dışında (ör. Avrupa veya ABD) bulunabilir; bu nedenle veriler yurt dışına aktarılabilir.</p>
+<p>Verilerin satılmaz. Oyun sunucumuz Almanya’dadır; Google sunucuları Türkiye dışında (ör. Avrupa veya ABD) bulunabilir. Bu nedenle veriler yurt dışına aktarılabilir.</p>
 
 <h2>5. Saklama süresi</h2>
-<p>Aylık sıralama kayıtları ilgili sezon boyunca, tüm zamanlar sıralaması ve düello kayıtları sen silene kadar saklanır. Cihazındaki veriler, uygulamayı silene ya da verilerini silene kadar telefonunda kalır.</p>
+<p>Aylık sıralama kayıtları ilgili sezon boyunca, tüm zamanlar sıralaması ve düello kayıtları sen silene kadar saklanır. Sunucu teknik kayıtları en fazla 30 gün saklanır. Satın alma doğrulama kayıtları (ürün, jeton, zaman) mali kayıt yükümlülükleri ve kötüye kullanımın önlenmesi için yasal saklama süresi boyunca tutulur. Cihazındaki veriler, uygulamayı silene ya da verilerini silene kadar telefonunda kalır.</p>
 
 <h2>6. Haklarının kullanımı ve veri silme</h2>
 <p id="silme">Uygulamada <strong>Ayarlar → Verilerimi sil</strong> seçeneğiyle sıralama kayıtlarını, kullanıcı adı kaydını, anonim hesabını ve cihazdaki tüm oyun verilerini kalıcı olarak silebilirsin. Kullanıcı adını <strong>Ayarlar → Kullanıcı adı</strong> bölümünden değiştirebilirsin; eski ad serbest bırakılır. Reklam izinlerini <strong>Ayarlar → Reklam gizlilik seçenekleri</strong> bölümünden değiştirebilirsin (izin gereken bölgelerde görünür). KVKK m.11 ve GDPR kapsamındaki diğer hakların (bilgi alma, düzeltme, itiraz vb.) için <a href="mailto:pusulagames.studio@gmail.com">pusulagames.studio@gmail.com</a> adresinden bize ulaşabilirsin. Uygulamayı sildiysen ve sunucudaki kayıtlarının silinmesini istiyorsan, sıralamadaki takma adını belirterek yazman yeterli.</p>
@@ -65,13 +69,13 @@
 <p>Harfingo 13 yaş ve üzeri kullanıcılar için tasarlanmıştır. 13 yaşından küçük çocuklardan bilerek kişisel veri toplamayız. Böyle bir veri fark edilirse silinir.</p>
 
 <h2>8. Satın alımlar</h2>
-<p>Altın paketleri ve reklamsız paket gibi uygulama içi satın alımlar Google Play Faturalandırma üzerinden yapılır. Ödeme ve kart bilgilerin bize ulaşmaz; uygulama yalnızca hangi ürünün alındığını ve satın alma numarasını, aynı ürünün iki kez teslim edilmemesi için telefonunda saklar.</p>
+<p>Altın paketleri ve reklamsız paket gibi uygulama içi satın alımlar Google Play Faturalandırma üzerinden yapılır. Ödeme ve kart bilgilerin bize ulaşmaz. Satın alma, teslim edilmeden önce sunucumuz tarafından Google Play ile doğrulanır (bkz. “Satın alma doğrulaması”). Uygulama ayrıca hangi ürünün alındığını ve satın alma numarasını, aynı ürünün iki kez teslim edilmemesi için telefonunda saklar.</p>
 
 <h2>9. Değişiklikler</h2>
 <p>Bu politika güncellenebilir. Önemli değişikliklerde güncelleme tarihi değiştirilir ve gerekirse uygulama içinde duyurulur.</p>
 
 <hr>
 <h2>English summary</h2>
-<p>Harfingo does not require an account and does not collect your name, email, phone number or location. Game progress is stored on your device. For leaderboards and duels, an anonymous Firebase ID, your chosen unique username (reserved in a name list so no two players share it), the city you started your tour from, points and basic progress counts are stored on Google Firebase and are visible to other players. In-app purchases are processed by Google Play Billing; we never see your payment details. Anonymous usage statistics (screens viewed, levels completed, session length, device model, approximate location from IP and an app instance ID) are collected with Google Analytics for Firebase to improve the game. Ads are served by Google AdMob, which may process your advertising ID, IP address and device information; users in the EEA/UK are asked for consent first. You can delete all your data at any time in <em>Settings → Delete my data</em>. Developer: Pusula Games. Contact: <a href="mailto:pusulagames.studio@gmail.com">pusulagames.studio@gmail.com</a>. The app is intended for users aged 13 and over.</p>
+<p>Harfingo does not require an account and does not collect your name, email, phone number or location. Game progress is stored on your device. For leaderboards and duels, an anonymous Firebase ID, your chosen unique username (reserved in a name list so no two players share it), the city you started your tour from, points and basic progress counts are stored on Google Firebase and are visible to other players. In-app purchases are processed by Google Play Billing; we never see your payment details. To prevent fraud, the product ID, the Google Play purchase token and your anonymous player ID are sent to our game server (hosted by Hetzner in Germany) and verified with Google Play; the token is stored to prevent reuse. Our server also serves new levels, daily puzzles and game settings; its technical logs (IP address, time, app/device type) are kept for at most 30 days. Event and announcement notifications are delivered with Firebase Cloud Messaging, which creates a random push token. Anonymous usage statistics (screens viewed, levels completed, session length, device model, approximate location from IP and an app instance ID) are collected with Google Analytics for Firebase to improve the game. Ads are served by Google AdMob, which may process your advertising ID, IP address and device information; users in the EEA/UK are asked for consent first. You can delete all your data at any time in <em>Settings → Delete my data</em>. Developer: Pusula Games. Contact: <a href="mailto:pusulagames.studio@gmail.com">pusulagames.studio@gmail.com</a>. The app is intended for users aged 13 and over.</p>
 </body>
 </html>
