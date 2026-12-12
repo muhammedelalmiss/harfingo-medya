@@ -484,7 +484,8 @@ OTO_AD = {'haftasonu': 'Hafta sonu 2x altın (cuma 18:00 → pazar)',
           'ig_sampiyon': 'Instagram haftanın şampiyonları story\'si (pazartesi 09:30)',
           'ig_yayin': 'Instagram paylaşımları (onaylı günler, saati gelince)',
           'surum_bildirim': 'Yeni sürüm çıkınca oyunculara "güncelleme geldi" bildirimi',
-          'gunluk_bildirim': 'Oyunculara günde 2 hatırlatma bildirimi (12:15 ve 20:45)'}
+          'gunluk_bildirim': 'Oyunculara günde 2 hatırlatma bildirimi (12:15 ve 20:45)',
+          'davet_takip': 'Davet takibi: 1 günde test adımına gelmeyen kişi için hazır hatırlatma mesajı (her gün 11:00)'}
 
 
 def k_otomasyon(arg):
@@ -652,7 +653,13 @@ def k_davet(arg):
     yaz('👇 Bu mesajı uzun basıp "İlet" ile WhatsApp/Telegram\'da istediğin kişiye gönder:')
     yaz(metin)
     if kod:
-        yaz(f'ℹ️ Bu davetin kodu "{kod}": kişi sayfayı açınca ve düğmelere basınca /huni\'de görünür.')
+        try:
+            import davet_takip
+            davet_takip.kaydet(kod, ad)
+        except Exception as e:
+            print('davet kaydı:', e, flush=True)
+        yaz(f'ℹ️ Bu davetin kodu "{kod}": kişi sayfayı açınca ve düğmelere basınca /huni\'de görünür. '
+            '1 gün içinde "Test kullanıcısı ol" adımına gelmezse sana ona özel hazır bir hatırlatma mesajı gönderirim.')
 
 
 def k_huni(arg):
@@ -678,6 +685,13 @@ def k_huni(arg):
         s.append('\nDavet koduna göre (sayfa → grup → test → indir):')
         for d, v in sorted(kisi.items(), key=lambda x: -x[1].get('sayfa', 0))[:15]:
             s.append(f'• {d}: ' + ' → '.join(str(v.get(a, 0)) for a, _ in sira))
+    try:
+        import davet_takip
+        dl = davet_takip.ozet()
+        if dl:
+            s.append('\nDavet ettiklerin:'); s.extend(dl)
+    except Exception as e:
+        print('davet özeti:', e, flush=True)
     s.append('\nNot: Gruba gerçekten katılanları Google göstermiyor; burada düğmeye basanlar sayılır.')
     yaz('\n'.join(s))
 

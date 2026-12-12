@@ -573,6 +573,27 @@ def main():
                         tg(oyuncular.karne(cache['oyuncular'], gun), t)
                 except Exception as e:
                     print('karne:', e, flush=True)
+            # Davet takibi: her gün 11:00'den sonra bir kez, test adımına gelmeyen davetliler için hazır hatırlatma
+            if sa.hour >= 11 and oku_anahtar(c, 'davet_takip_gun') != sa.date().isoformat():
+                yaz_anahtar(c, 'davet_takip_gun', sa.date().isoformat())
+                try:
+                    try:
+                        _oto = json.loads(Path('/var/lib/harfingo-icerik/otomasyon.json').read_text(encoding='utf-8'))
+                    except (OSError, ValueError):
+                        _oto = {}
+                    if _oto.get('davet_takip', True):
+                        import davet_takip
+                        liste = davet_takip.kontrol(sa)
+                        if liste:
+                            durum_ad = {'acmadi': 'bağlantıyı hiç açmadı', 'acti': 'sayfayı açtı ama düğmelere basmadı',
+                                        'grupta': 'gruba katıldı, "Test kullanıcısı ol" eksik'}
+                            tg('🔔 Davet takibi: ' + str(len(liste)) + ' kişi test adımına gelmedi.\n' +
+                               '\n'.join(f'• {ad}: {durum_ad[d]}' for ad, _, d, _ in liste) +
+                               '\n\nHer biri için hazır mesaj aşağıda: uzun bas → İlet.', t)
+                            for ad, _, _, m in liste[:10]:
+                                tg(m, t)
+                except Exception as e:
+                    print('davet takibi:', e, flush=True)
             if time.time() - zaman.get('admob', 0) > 3 * 3600:
                 zaman['admob'] = time.time()
                 try:
