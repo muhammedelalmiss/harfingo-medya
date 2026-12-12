@@ -524,6 +524,14 @@ def main():
                                 olay(c, 'donum', f'{oz["adli"]}. oyuncu!')
                                 if t['donum']:
                                     tg(f'🎉 Harfingo {oz["adli"]}. oyuncusuna ulaştı!', t)
+                    # Google ile kaydet: yeni bağlayanları bildir (ilk çalışmada yalnızca kaydedilir)
+                    gonceki = oku_anahtar(c, 'google_bagli', None)
+                    gsimdi = {kisa(x['_uid']): x['ad'] or f'adsız #{x["kimlik"]}' for x in lst if x.get('google')}
+                    if gonceki is not None:
+                        yeni_g = [a for h, a in gsimdi.items() if h not in gonceki]
+                        if yeni_g and t.get('yeni_oyuncu', True):
+                            tg(f'☁️ Google ile kaydetti: {", ".join(yeni_g[:5])} · toplam {len(gsimdi)}/{oz.get("adli", "?")} oyuncu', t)
+                    yaz_anahtar(c, 'google_bagli', list(gsimdi))
                     ilk = False
                 except Exception as e:
                     print('yeni oyuncu:', e, flush=True)

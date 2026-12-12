@@ -141,7 +141,7 @@ async function yenile() {
     kart('Şu an aktif', sayi(c.aktif_15dk), 'son 15 dakikada açan cihaz', true) +
     kart('Bugün açılış', sayi(c.bugun_acilis), sayi(c.bugun_cihaz) + ' farklı cihaz') +
     (v.oyuncu_ozet && v.oyuncu_ozet.hesap != null
-      ? kart('Oyuncular', sayi(v.oyuncu_ozet.adli), `${sayi(v.oyuncu_ozet.hesap)} hesap · şu an oynayan ${sayi(v.oyuncu_ozet.oynuyor)}`, true)
+      ? kart('Oyuncular', sayi(v.oyuncu_ozet.adli), `${sayi(v.oyuncu_ozet.hesap)} hesap · şu an oynayan ${sayi(v.oyuncu_ozet.oynuyor)} · ☁️ Google ${sayi(v.oyuncu_ozet.google || 0)}`, true)
       : kart('Toplam oyuncu', sayi(o.toplam), '+' + sayi(o.bugun_yeni) + ' bugün', true)) +
     kart('Aktif oyuncu', sayi(o.aktif_1g), `7 gün: ${sayi(o.aktif_7g)} · 30 gün: ${sayi(o.aktif_30g)}`) +
     kart('Bugün ciro', tl(s.bugun_ciro), sayi(s.bugun_adet) + ' satış', true) +

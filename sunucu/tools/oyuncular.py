@@ -66,6 +66,7 @@ def liste():
             'oynuyor': oyun > simdi - 420,          # son ~7 dk'da puan eşitledi ya da ilerleme bildirdi → şu an oynuyor
             'bos': not ad and not seviye and son - int(h.get('createdAt', 0) or 0) / 1000 < 600,  # açıp hemen bırakmış / çift hesap
             'kimlik': uid[:6], '_uid': uid,
+            'google': any(pi.get('providerId') == 'google.com' for pi in h.get('providerUserInfo') or []),
         })
     out.sort(key=lambda x: (-x['oynuyor'], -x['son']))
     return out
@@ -75,7 +76,7 @@ def ozet(lst):
     t = time.time()
     return {'hesap': len(lst), 'adli': sum(1 for x in lst if x['ad']), 'bos': sum(1 for x in lst if x['bos']),
             'oynuyor': sum(1 for x in lst if x['oynuyor']), 'bugun': sum(1 for x in lst if x['son'] > t - 86400),
-            'hafta': sum(1 for x in lst if x['son'] > t - 7 * 86400)}
+            'hafta': sum(1 for x in lst if x['son'] > t - 7 * 86400), 'google': sum(1 for x in lst if x.get('google'))}
 
 
 def once(ts):
@@ -120,6 +121,8 @@ def karne(lst, gun):
     if uyuyan:
         s.append(f'🔴 2+ gündür girmeyen {len(uyuyan)}: ' + ', '.join(f'{ad(x)} · {once(x["son"])}' for x in uyuyan[:12]))
         s.append('Tanıdıklarına kısa bir "günün bulmacasına bak 🧩" mesajı testi canlı tutar.')
+    g = sum(1 for x in gercek if x.get('google'))
+    s.append(f'☁️ Google ile kayıtlı: {g}/{len([x for x in gercek if x["ad"]])} adlı oyuncu')
     eski = sum(1 for x in gercek if x['son'] > t - 7 * 86400 and not x.get('surum'))
     if eski:
         s.append(f'ℹ️ {eski} oyuncu henüz ilerleme bildiren yeni sürümde değil; güncelledikçe seviyeleri görünecek.')
