@@ -560,6 +560,19 @@ def main():
                         cache['ig'] = r; yaz_anahtar(c, 'ig', r)
                 except Exception as e:
                     print('instagram:', e, flush=True)
+            # Test kullanıcısı karnesi: kapalı test boyunca her akşam 21:30
+            sa = simdi()
+            if (sa.hour, sa.minute) >= (21, 30) and oku_anahtar(c, 'karne_gun') != sa.date().isoformat() and cache.get('oyuncular'):
+                yaz_anahtar(c, 'karne_gun', sa.date().isoformat())
+                try:
+                    td = json.loads(Path('/var/lib/harfingo-icerik/kapali_test.json').read_text(encoding='utf-8')) \
+                        if Path('/var/lib/harfingo-icerik/kapali_test.json').exists() else {}
+                    gun = (sa.date() - datetime.fromisoformat(td.get('baslangic', '2026-12-11')).date()).days + 1
+                    if not td.get('basvuru_yapildi') and gun <= 16:
+                        import oyuncular
+                        tg(oyuncular.karne(cache['oyuncular'], gun), t)
+                except Exception as e:
+                    print('karne:', e, flush=True)
             if time.time() - zaman.get('admob', 0) > 3 * 3600:
                 zaman['admob'] = time.time()
                 try:

@@ -99,3 +99,28 @@ def metin(lst, n=25):
     if len(lst) > n:
         s.append(f'… ve {len(lst) - n} hesap daha (tamamı panoda)')
     return '\n'.join(s)
+
+
+def karne(lst, gun):
+    """Kapalı test akşam karnesi: bugün oynayanlar / 2+ gündür girmeyenler (boş/çift hesaplar hariç)."""
+    t = time.time()
+    gercek = [x for x in lst if not x['bos']]
+    def ad(x):
+        a = x['ad'] or f'adsız #{x["kimlik"]}'
+        ek = []
+        if x['seviye'] is not None: ek.append(f'{x["seviye"]}. sv')
+        if x.get('surum'): ek.append('v' + x['surum'].split('+')[0])
+        return a + (f' ({", ".join(ek)})' if ek else '')
+    bugun = [x for x in gercek if x['son'] > t - 86400]
+    dun = [x for x in gercek if t - 2 * 86400 < x['son'] <= t - 86400]
+    uyuyan = sorted([x for x in gercek if x['son'] <= t - 2 * 86400], key=lambda x: x['son'])
+    s = [f'📋 Test karnesi · gün {min(gun, 14)}/14', f'🟢 Bugün oynayan {len(bugun)}: ' + (', '.join(ad(x) for x in bugun) or '—')]
+    if dun:
+        s.append(f'🟡 Dün girdi, bugün girmedi {len(dun)}: ' + ', '.join(ad(x) for x in dun))
+    if uyuyan:
+        s.append(f'🔴 2+ gündür girmeyen {len(uyuyan)}: ' + ', '.join(f'{ad(x)} · {once(x["son"])}' for x in uyuyan[:12]))
+        s.append('Tanıdıklarına kısa bir "günün bulmacasına bak 🧩" mesajı testi canlı tutar.')
+    eski = sum(1 for x in gercek if x['son'] > t - 7 * 86400 and not x.get('surum'))
+    if eski:
+        s.append(f'ℹ️ {eski} oyuncu henüz ilerleme bildiren yeni sürümde değil; güncelledikçe seviyeleri görünecek.')
+    return '\n'.join(s)
