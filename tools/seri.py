@@ -109,7 +109,7 @@ def render(c, path):
     if tur == 'bb_sehir':
         foto = city(c['plate'], 1920, 1200).convert('RGB')
         odak = c.get('odak', [0.5, 0.5])
-    maske = Image.new('L', (960, 560), 0); ImageDraw.Draw(maske).rounded_rectangle([0, 0, 960, 560], 36, fill=255)
+    maske = Image.new('L', (960, 500), 0); ImageDraw.Draw(maske).rounded_rectangle([0, 0, 960, 500], 36, fill=255)
     karisik = list(c.get('letters', ''))
     swaps = [(1.0, 0, len(karisik) - 1), (1.6, 1, len(karisik) - 2), (2.2, 2, len(karisik) - 3)]
 
@@ -118,9 +118,11 @@ def render(c, path):
         if dun and t < g0:  # önceki bölümün cevabı
             k = back(clamp(t / 0.35)); a = int(255 * min(1, (g0 - t) / 0.25)) if t > g0 - 0.25 else 255
             text_center(d, W / 2, 600, f'#{dun["no"]} cevabı', 56, (255, 255, 255, a))
-            w = d.textlength(dun['answer'], font=font(104)) + 120
+            fs = 104
+            while d.textlength(dun['answer'], font=font(fs)) > 880 and fs > 40: fs -= 4
+            w = d.textlength(dun['answer'], font=font(fs)) + 120
             d.rounded_rectangle([W / 2 - w / 2 * k, 720, W / 2 + w / 2 * k, 870], 40, fill=GOLD + (a,))
-            if k > 0.6: text_center(d, W / 2, 728, dun['answer'], 104, INK + (a,))
+            if k > 0.6: text_center(d, W / 2, 795 - fs * 0.66, dun['answer'], fs, INK + (a,))
             text_center(d, W / 2, 930, 'Bildin mi? Yorumuna bak, cevap yazdık!', 40, MUTED + (a,), bold=False)
             p.stdin.write(im.convert('RGB').tobytes()); continue
         u = min(t - b0, BULMACA)  # bulmaca zamanı (çağrıda donar)
@@ -162,12 +164,12 @@ def render(c, path):
             kutular(d, W / 2, 560, cevap, acik=gorunen, hmax=96, k=ease(clamp(u / 0.4)))
         elif tur == 'bb_sehir':
             z = 6.0 - 3.6 * ease(clamp(u / BULMACA))  # 6x → 2.4x, asla tam açılmaz
-            cw, ch_ = 1920 / z, 1120 / z
+            cw, ch_ = 1920 / z, 1000 / z
             ox = clamp(odak[0] * 1920 - cw / 2, 0, 1920 - cw); oy = clamp(odak[1] * 1200 - ch_ / 2, 0, 1200 - ch_)
-            kes = foto.crop((int(ox), int(oy), int(ox + cw), int(oy + ch_))).resize((960, 560), Image.BILINEAR)
+            kes = foto.crop((int(ox), int(oy), int(ox + cw), int(oy + ch_))).resize((960, 500), Image.BILINEAR)
             if u < 2.4: kes = kes.filter(ImageFilter.GaussianBlur(6 - 2.5 * u))
             im.paste(kes, (60, 480), maske); d = ImageDraw.Draw(im, 'RGBA')
-            y = 1080
+            y = 1010
             for i, cl in enumerate(c.get('clues', [])[:2]):
                 k = ease(clamp((u - 2.4 - i * 2.0) / 0.4))
                 if k <= 0: break
