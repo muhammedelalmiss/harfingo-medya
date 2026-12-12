@@ -30,15 +30,23 @@
   ]
  },
  "reel": {
-  "kind": "challenge2",
-  "letters": "RAYNIPA",
-  "words": [
-   "PANAYIR",
-   "AYRAN",
-   "PINAR",
-   "YARIN",
-   "AYNA"
-  ]
+  "kind": "bb_sehir",
+  "no": 4,
+  "plate": 47,
+  "odak": [
+   0.5,
+   0.5
+  ],
+  "answer": "MARDİN",
+  "hint": "Bir il · 6 harf",
+  "clues": [
+   "Taş evleri ovaya bakan yamaca basamak basamak dizilir.",
+   "Telkari gümüş işçiliği ve Süryani manastırlarıyla bilinir."
+  ],
+  "dun": {
+   "no": 3,
+   "answer": "SAKLA SAMANI GELİR ZAMANI"
+  }
  },
  "post2": {
   "kind": "hard",
@@ -55,13 +63,21 @@
   ]
  },
  "reel1": {
-  "kind": "cityguess",
-  "plate": 5,
-  "answer": "AMASYA",
-  "clues": [
-   "Osmanlı'da 'şehzadeler şehri' olarak anılırdı.",
-   "Yeşilırmak kıyısındaki Yalıboyu evleriyle ünlü.",
-   "Kayalara oyulmuş Pontus kral mezarları şehrin üstünde."
-  ]
+  "kind": "bb_eksik",
+  "no": 3,
+  "answer": "SAKLA SAMANI GELİR ZAMANI",
+  "acik": [
+   0,
+   3,
+   8,
+   13,
+   17,
+   19
+  ],
+  "hint": "Bir atasözü",
+  "dun": {
+   "no": 2,
+   "answer": "ISPARTA"
+  }
  }
 }

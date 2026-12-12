@@ -30,15 +30,19 @@
   ]
  },
  "reel": {
-  "kind": "challenge2",
-  "letters": "NTEKSAE",
-  "words": [
-   "KESTANE",
-   "TEKNE",
-   "ANKET",
-   "KETEN",
-   "KENT"
-  ]
+  "kind": "bb_emoji",
+  "no": 2,
+  "emojis": [
+   "🌹",
+   "🍎",
+   "🧶"
+  ],
+  "answer": "ISPARTA",
+  "hint": "Bir il · 7 harf",
+  "dun": {
+   "no": 1,
+   "answer": "ZEUGMA"
+  }
  },
  "post2": {
   "kind": "hard",
@@ -55,13 +59,10 @@
   ]
  },
  "reel1": {
-  "kind": "cityguess",
-  "plate": 27,
-  "answer": "GAZİANTEP",
-  "clues": [
-   "Zeugma'nın ünlü mozaikleri bu ilin müzesinde.",
-   "UNESCO bu şehri gastronomi şehri ilan etti.",
-   "Fıstığı ve baklavasıyla ünlü."
-  ]
+  "kind": "bb_harf",
+  "no": 1,
+  "letters": "GAMUZE",
+  "answer": "ZEUGMA",
+  "hint": "Gaziantep'te bir antik kent · 6 harf"
  }
 }

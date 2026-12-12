@@ -48,3 +48,5 @@ Kullanıcı onayı ("yapalım ... başla"). harfingo-guvenlik: SSH girişi anın
 
 ## 2026-12-12 — BUL BAKALIM serisi (cevapsız Reels)
 Kullanıcı isteği: Reels cevabı vermesin, herkes yorum yazsın, seri olsun, sesli olsun, sunucuya öğretilsin. tools/seri.py: bb_harf, bb_emoji, bb_eksik, bb_sehir (yeni efektler: swap, kalp, flip). Cevap bir sonraki bölümün başında ("dun"). Sunucu "🎯 BUL BAKALIM #N" açıklamasından bölümü tanır; doğruya ✅ (cevabı söylemeden), yanlışa ipucu (24 saat). Şampiyonlar story de serinin doğrularını sayar. Haftalık görev 12:30 ve 19:30 Reels için seriyi üretir. BUL BAKALIM bölüm numarası: henüz yayınlanmadı (ilk bölüm #1).
+
+- BUL BAKALIM yayın planı: #1 ZEUGMA (13 Ara 12:30, bb_harf), #2 ISPARTA (13 Ara 19:30, bb_emoji), #3 SAKLA SAMANI GELİR ZAMANI (14 Ara 12:30, bb_eksik), #4 MARDİN (14 Ara 19:30, bb_sehir). 15 Aralık ilk bölümü #5 olacak ve "dun": {"no": 4, "answer": "MARDİN"} içermeli.
