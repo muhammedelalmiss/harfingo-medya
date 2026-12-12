@@ -84,6 +84,32 @@ def instagram_istatistik(k: str = ''):
                         headers={'Cache-Control': 'no-store'})
 
 
+@app.get('/v1/durum')
+def genel_durum(k: str = ''):
+    """Claude'un kontrolleri için özet (kullanıcı onayı 12.12.2026; anahtarlı; oyuncu adı/kimliği içermez)."""
+    import hmac
+    try:
+        beklenen = json.loads(Path('/opt/harfingo/repo/instagram/istatistik-anahtar.json').read_text(encoding='utf-8'))['sha256']
+        v = json.loads(Path('/var/lib/harfingo/pano.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError, KeyError):
+        return JSONResponse({'hata': 'veri yok'}, status_code=503)
+    if not k or not hmac.compare_digest(hashlib.sha256(k.encode()).hexdigest(), beklenen):
+        return JSONResponse({'hata': 'yetkisiz'}, status_code=403)
+    oy = v.get('oyuncular') or []
+    surumler = {}
+    for x in oy:
+        if x.get('son', 0) > time.time() - 7 * 86400:
+            sv = (x.get('surum') or 'eski/bilinmiyor').split('+')[0]; surumler[sv] = surumler.get(sv, 0) + 1
+    return JSONResponse({
+        'guncelleme': v.get('guncelleme'), 'oyuncu_ozet': v.get('oyuncu_ozet'), 'oyuncu': v.get('oyuncu'),
+        'surumler_7g': surumler,
+        'seviyeler': sorted([x['seviye'] for x in oy if x.get('seviye') is not None], reverse=True),
+        'canli': v.get('canli'), 'sistem': v.get('sistem'), 'uyarilar': v.get('uyarilar'), 'servisler': v.get('servisler'),
+        'satis': {kk: vv for kk, vv in (v.get('satis') or {}).items() if kk != 'son'},
+        'olaylar': [o for o in (v.get('olaylar') or [])[:15] if o.get('tur') != 'oyuncu'],
+    }, headers={'Cache-Control': 'no-store'})
+
+
 TEST_SAYFASI = """<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Harfingo – Test oyuncusu ol</title>
 <style>body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0a1f44;color:#fff}
