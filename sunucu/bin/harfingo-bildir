@@ -22,5 +22,17 @@ r = AuthorizedSession(cred).post(
 if r.status_code != 200:
     print(f'Gönderilemedi: HTTP {r.status_code} {r.text[:300]}'); sys.exit(1)
 print('Gönderildi:', r.json().get('name', ''))
+try:  # otomatik bildirimler (harfingo-pushla) aralık ve günlük sınır için buna bakar
+    import json, time
+    from pathlib import Path
+    sp = Path('/var/lib/harfingo/son_push.json')
+    try:
+        k = json.loads(sp.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        k = {}
+    k['son'] = time.time(); k['gecmis'] = (k.get('gecmis', []) + [time.time()])[-50:]
+    sp.parent.mkdir(parents=True, exist_ok=True); sp.write_text(json.dumps(k), encoding='utf-8')
+except Exception as e:
+    print('son_push yazılamadı:', e)
 if not os.environ.get('HARFINGO_SESSIZ'):
     telegram(f'📲 Oyunculara bildirim gönderildi:\n{baslik}\n{metin}')

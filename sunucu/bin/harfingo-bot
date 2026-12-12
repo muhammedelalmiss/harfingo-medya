@@ -127,10 +127,8 @@ def alphaya_tasi(rel):
         return f'⚠️ Gönderilemedi: HTTP {c.status_code} {c.text[:300]}'
     ad = yeni["name"] or ', '.join(yeni["versionCodes"])
     surum = ad.split(' ')[0] if ad else 'yeni sürüm'
-    onay_iste(f'📣 Oyunculara bildirim gitsin mi?\n\n"Harfingo {surum} geldi! 🎉" · "Yeni özellikler seni bekliyor. Google Play\'den güncelle, hemen oyna!"\n\n'
-              'İpucu: Google incelemesi bitince (genelde birkaç saat) onaylaman en iyisi; onay 15 dk geçerli, sonra /bildir ile de gönderebilirsin.',
-              lambda: yaz(bildirim_gonder(f'Harfingo {surum} geldi! 🎉', 'Yeni özellikler seni bekliyor. Google Play\'den güncelle, hemen oyna!')))
-    return f'🚀 {ad} kapalı teste (Alpha) gönderildi. Google incelemesinden sonra test kullanıcılarına açılır.'
+    return (f'🚀 {ad} kapalı teste (Alpha) gönderildi. Google incelemesinden sonra test kullanıcılarına açılır.\n'
+            f'📲 Oyunculara "Harfingo {surum} geldi!" bildirimi 4 saat sonra (10:00-21:00 arası) otomatik gidecek.')
 
 
 # ---------------- komutlar ----------------
@@ -148,7 +146,7 @@ def k_yardim(_):
         '/etkinlikbitir – etkinliği bitir\n'
         '/reklam kapat | ac – geçiş reklamları\n'
         '/dogrulama kapat | ac – satın alma doğrulaması (acil durum)\n'
-        '/alpha – dahili test sürümünü kapalı teste gönder (sonra oyunculara bildirim önerir)\n'
+        '/alpha – dahili test sürümünü kapalı teste gönder (oyunculara güncelleme bildirimi otomatik gider)\n'
         '/yorumlar – Google Play yorumlarını şimdi kontrol et\n'
         '/cevap N metin – N numaralı yoruma kendi cevabını yaz\n'
         '/instagram – haftalık plan onay durumu\n'
@@ -480,7 +478,9 @@ OTO_AD = {'haftasonu': 'Hafta sonu 2x altın (cuma 18:00 → pazar)',
           'lig': 'Lig birincisi duyurusu (pazartesi 09:30)', 'sezon': 'Sezon şampiyonu duyurusu (her ayın 1\'i 09:45)', 'ozelgun': 'Bayram etkinlikleri (23 Nisan, 19 Mayıs, 30 Ağustos, 29 Ekim, Yılbaşı)',
           'ig_yorum': 'Instagram yorumlarına otomatik cevap (10 dk\'da bir)',
           'ig_sampiyon': 'Instagram haftanın şampiyonları story\'si (pazartesi 09:30)',
-          'ig_yayin': 'Instagram paylaşımları (onaylı günler, saati gelince)'}
+          'ig_yayin': 'Instagram paylaşımları (onaylı günler, saati gelince)',
+          'surum_bildirim': 'Yeni sürüm çıkınca oyunculara "güncelleme geldi" bildirimi',
+          'gunluk_bildirim': 'Oyunculara günde 2 hatırlatma bildirimi (12:15 ve 20:45)'}
 
 
 def k_otomasyon(arg):

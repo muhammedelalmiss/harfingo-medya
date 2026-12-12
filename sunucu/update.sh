@@ -303,6 +303,24 @@ Nice=10
 [Install]
 WantedBy=multi-user.target
 UNIT
+yaz /etc/systemd/system/harfingo-pushla.service 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo otomatik oyuncu bildirimleri (surum + gunluk)
+After=network-online.target
+[Service]
+Type=oneshot
+TimeoutStartSec=10min
+ExecStart=/opt/harfingo/venv/bin/python /usr/local/sbin/harfingo-pushla
+UNIT
+yaz /etc/systemd/system/harfingo-pushla.timer 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo otomatik oyuncu bildirimleri (5 dakikada bir)
+[Timer]
+OnCalendar=*-*-* *:00/5:40
+AccuracySec=20s
+[Install]
+WantedBy=timers.target
+UNIT
 yaz /etc/systemd/system/harfingo-igyayin.service 644 <<'UNIT' && UNITS=1 || true
 [Unit]
 Description=Harfingo Instagram paylasimcisi (onayli gunlerin paylasimlari)
@@ -375,7 +393,7 @@ elif [ "${GUVENLIK_UNIT:-0}" = 1 ] || ! cmp -s sunucu/bin/harfingo-guvenlik "$VE
   systemctl restart --no-block harfingo-guvenlik && log "güvenlik nöbetçisi yeniden başlatıldı"
 fi
 cp sunucu/bin/harfingo-guvenlik "$VENV/.guvenlik"
-for t in harfingo-izle.timer harfingo-ozet.timer harfingo-yedek.timer harfingo-oto-haftasonu.timer harfingo-oto-lig.timer harfingo-oto-ozelgun.timer harfingo-oto-sezon.timer harfingo-rapor.timer harfingo-igyayin.timer; do
+for t in harfingo-izle.timer harfingo-ozet.timer harfingo-yedek.timer harfingo-oto-haftasonu.timer harfingo-oto-lig.timer harfingo-oto-ozelgun.timer harfingo-oto-sezon.timer harfingo-rapor.timer harfingo-igyayin.timer harfingo-pushla.timer; do
   systemctl is-enabled --quiet "$t" 2>/dev/null || { systemctl enable --now "$t" >/dev/null 2>&1 && log "$t etkinleştirildi"; }
 done
 

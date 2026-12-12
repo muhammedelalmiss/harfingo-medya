@@ -1,0 +1,174 @@
+#!/opt/harfingo/venv/bin/python
+"""Otomatik oyuncu bildirimleri (harfingo-pushla.timer, 5 dakikada bir).
+
+1) Sürüm bildirimi: Play'de oyuncuların aldığı kanalda (üretim varsa üretim, yoksa kapalı test/Alpha) yeni bir sürüm
+   görülünce, Google incelemesine pay bırakmak için 4 saat bekler ve 10:00-21:00 arasında
+   "🆕 Harfingo X geldi!" bildirimini sürüm notuyla birlikte gönderir. Her sürüm için bir kez.
+2) Günlük bildirimler: her gün 12:15 ve 20:45 (TR), dönüşümlü ve tekrar etmeyen metinlerle (hafta sonu 2x altın açıksa
+   öğlende onu duyurur). Son 3 saatte başka bir bildirim gittiyse o gün atlanır; günde en fazla 3 sunucu bildirimi.
+   Oyunun 19:00'daki yerel hatırlatmasıyla çakışmasın diye saatler ondan uzak seçildi.
+Aç/kapat: /otomasyon ac|kapat surum_bildirim · gunluk_bildirim
+"""
+import json, os, random, subprocess, sys, time
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+TR = timezone(timedelta(hours=3))
+DURUM = Path('/var/lib/harfingo/pushla.json')
+SON_PUSH = Path('/var/lib/harfingo/son_push.json')   # harfingo-bildir her gönderimde yazar
+ACIK = Path('/var/lib/harfingo-icerik/otomasyon.json')
+AYAR = Path('/opt/harfingo/yayin/ayarlar.json')
+PAKET = 'com.harfingo.harfingo'
+
+OGLE = [
+    ('🧩 Öğle arası bulmacası hazır', 'Harf çarkı seni bekliyor. Bir bölüm çöz, kafan dinlensin!'),
+    ('☕ Çayını al, bir şehir gez', 'Bugün hangi ili tamamlayacaksın? Gizli şehir kelimesi seni bekliyor.'),
+    ('🗺️ Türkiye turu kaldığın yerden', 'Sıradaki şehirde yepyeni kelimeler var. Bir bölüm daha?'),
+    ('🔤 Harfleri kaydır, kelimeyi yakala', 'Altın kutulardaki şehir kelimesini bulabilecek misin?'),
+    ('🏆 Sıralamada yerini koru', 'Bugün oynayanlar Türkiye sıralamasında yükseliyor. Puanını topla!'),
+    ('🧠 3 dakikalık zihin molası', 'Bir bölüm Harfingo öğleden sonrana enerji katar. Hadi!'),
+    ('🧩 Günün Şehri yenilendi', 'Bugünün 3 duraklı şehir bulmacası hazır. İlk sen çöz!'),
+]
+AKSAM = [
+    ('🌙 Günü bir kelimeyle kapat', 'Günün Sorusu seni bekliyor. Bilenler sıralamada öne geçiyor!'),
+    ('📖 Seyahat Defterine bir pul daha', 'Bu akşam yeni bir şehri tamamla, pulunu defterine yapıştır.'),
+    ('⚔️ Bir arkadaşına meydan oku', 'Düelloda kim daha hızlı? Hemen bir rövanş başlat!'),
+    ('🏙️ 81 ilden kaçını topladın?', 'İl kartı koleksiyonunu tamamlamaya bir şehir daha yaklaş.'),
+    ('🌟 Akşam bulmacası', 'Bu akşamın zor kelimesi seni bekliyor. Bulabilecek misin?'),
+    ('🏆 Sezonun zirvesi kimin?', 'Aylık Türkiye sıralamasında kaçıncısın? Bir bölümle yerini sağlamlaştır.'),
+    ('🎯 Instagram\'da yeni BUL BAKALIM', '@harfingo\'da bugünkü bulmacanın cevabını kimse söylemiyor… Sen bulabilir misin?'),
+]
+HAFTASONU = ('💰 Hafta sonu 2x altın!', 'Bütün altın ödülleri bu hafta sonu 2 katı. Kaçırmadan oyna!')
+SLOTLAR = {'ogle': ((12, 15), OGLE), 'aksam': ((20, 45), AKSAM)}
+
+
+def oku(p, v):
+    try:
+        return json.loads(Path(p).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return v
+
+
+def kaydet(d):
+    DURUM.parent.mkdir(parents=True, exist_ok=True)
+    t = DURUM.with_suffix('.tmp'); t.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding='utf-8'); t.replace(DURUM)
+
+
+def acik(ad):
+    return oku(ACIK, {}).get(ad, True)
+
+
+def gonder(baslik, metin):
+    r = subprocess.run(['/usr/local/sbin/harfingo-bildir', baslik, metin], capture_output=True, text=True, timeout=120,
+                       env={**os.environ, 'HARFINGO_SESSIZ': '1'})
+    return r.returncode == 0, (r.stdout + r.stderr)[-200:]
+
+
+def tg(metin):
+    sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
+    from play import telegram
+    telegram(metin)
+
+
+def bugun_gonderilen():
+    sp = oku(SON_PUSH, {})
+    bugun = datetime.now(TR).date().isoformat()
+    return [t for t in sp.get('gecmis', []) if datetime.fromtimestamp(t, TR).date().isoformat() == bugun], sp.get('son', 0)
+
+
+# ---------------- 1) sürüm ----------------
+def oyuncu_surumu():
+    from google.oauth2 import service_account
+    from google.auth.transport.requests import AuthorizedSession
+    s = AuthorizedSession(service_account.Credentials.from_service_account_file(
+        '/etc/harfingo/gcp.json', scopes=['https://www.googleapis.com/auth/androidpublisher']))
+    base = f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PAKET}/edits'
+    e = s.post(base, json={}, timeout=30); e.raise_for_status(); eid = e.json()['id']
+    try:
+        for kanal in ('production', 'alpha'):
+            t = s.get(f'{base}/{eid}/tracks/{kanal}', timeout=30)
+            if t.status_code != 200:
+                continue
+            rel = [r for r in t.json().get('releases', []) if r.get('status') == 'completed' and r.get('versionCodes')]
+            if rel:
+                r = max(rel, key=lambda x: max(int(v) for v in x['versionCodes']))
+                return kanal, r
+    finally:
+        s.delete(f'{base}/{eid}', timeout=30)
+    return None, None
+
+
+def surum(d, simdi):
+    if not acik('surum_bildirim') or time.time() - d.get('surum_bakis', 0) < 1800:
+        return
+    d['surum_bakis'] = time.time()
+    try:
+        kanal, r = oyuncu_surumu()
+    except Exception as e:
+        print('play:', e, flush=True); return
+    if not r:
+        return
+    vc = max(int(v) for v in r['versionCodes'])
+    if vc <= d.get('surum_bildirilen', 0):
+        return
+    ilk = d.setdefault('surum_ilk', {}).setdefault(str(vc), time.time())
+    if time.time() - ilk < 4 * 3600 or not (10 <= simdi.hour < 21):
+        return
+    ad = (r.get('name') or '').split(' ')[0] or 'yeni sürüm'
+    not_ = next((n.get('text', '') for n in r.get('releaseNotes', []) if n.get('language', '').startswith('tr')), '').strip()
+    govde = (not_.splitlines()[0].lstrip('•-* ').strip() if not_ else '') or 'Yeni özellikler ve iyileştirmeler seni bekliyor.'
+    if govde[-1] not in '.!?…':
+        govde += '.'
+    ok, cikti = gonder(f'🆕 Harfingo {ad} geldi!', f'{govde} Google Play\'den güncelle, hemen oyna!'[:240])
+    d['surum_bildirilen'] = vc
+    tg(f'📲 Sürüm bildirimi {"gönderildi" if ok else "GÖNDERİLEMEDİ"}: Harfingo {ad} ({kanal}, {vc})' + ('' if ok else f'\n{cikti}'))
+
+
+# ---------------- 2) günlük ----------------
+def haftasonu_acik(bugun):
+    e = oku(AYAR, {}).get('etkinlik', {}) or {}
+    try:
+        return float(e.get('altin_carpani', 1)) >= 2 and e.get('bitis') and date.fromisoformat(e['bitis']) >= bugun and bugun.weekday() >= 4
+    except ValueError:
+        return False
+
+
+def gunluk(d, simdi):
+    if not acik('gunluk_bildirim'):
+        return
+    bugun = simdi.date().isoformat()
+    for ad, ((h, m), havuz) in SLOTLAR.items():
+        bas = simdi.replace(hour=h, minute=m, second=0, microsecond=0)
+        if not (bas <= simdi < bas + timedelta(minutes=30)) or d.get(f'gunluk_{ad}') == bugun:
+            continue
+        d[f'gunluk_{ad}'] = bugun
+        gecmis, son = bugun_gonderilen()
+        if time.time() - son < 3 * 3600 or len(gecmis) >= 3:
+            print(f'{ad}: atlandı (yakın zamanda bildirim gitti)', flush=True); continue
+        if ad == 'ogle' and haftasonu_acik(simdi.date()) and d.get('haftasonu_duyuru') != bugun:
+            secim = HAFTASONU; d['haftasonu_duyuru'] = bugun
+        else:
+            kullanilan = d.setdefault(f'son_{ad}', [])
+            adaylar = [i for i in range(len(havuz)) if i not in kullanilan] or list(range(len(havuz)))
+            i = random.choice(adaylar); secim = havuz[i]
+            kullanilan.append(i); d[f'son_{ad}'] = kullanilan[-(len(havuz) - 2):]
+        ok, cikti = gonder(*secim)
+        print(f'{ad}: {"gönderildi" if ok else "hata"} {secim[0]} {cikti if not ok else ""}', flush=True)
+        if not ok:
+            tg(f'⚠️ Günlük bildirim gönderilemedi: {cikti}')
+
+
+def main():
+    d = oku(DURUM, {}); simdi = datetime.now(TR)
+    try:
+        surum(d, simdi)
+    finally:
+        kaydet(d)
+    try:
+        gunluk(d, simdi)
+    finally:
+        kaydet(d)
+
+
+if __name__ == '__main__':
+    main()
