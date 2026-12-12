@@ -155,7 +155,8 @@ def k_yardim(_):
         '/otomasyon – otomatik bildirim ve etkinlikleri gör / aç / kapat\n'
         '/hazirlik – üretim (yayın) başvurusu hazırlık paketi\n'
         '/guvenlik – sunucu güvenlik durumu (/guvenlik 7 → son 7 gün)\n'
-        '/oyuncular – oyuncu listesi: ad, seviye, puan, son görülme\n\n'
+        '/oyuncular – oyuncu listesi: ad, seviye, puan, son görülme\n'
+        '/huni – davet hunisi: test sayfası → gruba katıl → test kullanıcısı ol → indir\n\n'
         'Kalıcı her işlem önce onay ister.')
 
 
@@ -634,25 +635,57 @@ def k_davet(arg):
     davet edilen kişi bağlantıdan tek dokunuşla kendisi katılır (grup herkese açık)."""
     import io
     ad = arg.strip()
+    import re as _re, unicodedata as _ud
+    kod = _re.sub(r'[^a-z0-9]', '', _ud.normalize('NFKD', ad.lower().replace('ı', 'i')).encode('ascii', 'ignore').decode())[:20]
+    link = TEST_LINK + (f'?d={kod}' if kod else '')
     metin = (f'{"Selam " + ad + "! " if ad else ""}🧩 Harfingo\'yu herkesten önce oynamak ister misin? '
              f'Türkiye\'nin 81 ilini kelimelerle gezdiren bir kelime oyunu yaptık.\n\n'
-             f'1) Bu bağlantıya gir: {TEST_LINK}\n2) "Gruba katıl" → "Test kullanıcısı ol" → Google Play\'den indir.\n\n'
+             f'1) Bu bağlantıya gir: {link}\n2) "Gruba katıl" → "Test kullanıcısı ol" → Google Play\'den indir.\n\n'
              'Sadece Android, 1 dakika sürüyor. Görüşlerini çok merak ediyoruz! 🙏')
     try:
         import segno
-        b = io.BytesIO(); segno.make(TEST_LINK, error='m').save(b, kind='png', scale=12, border=3, dark='#0a1f44'); b.seek(0)
+        b = io.BytesIO(); segno.make(link, error='m').save(b, kind='png', scale=12, border=3, dark='#0a1f44'); b.seek(0)
         requests.post(f'{API}/sendPhoto', data={'chat_id': SAHIP, 'caption': '📲 QR kod: telefonla okutan direkt test sayfasına gider.'},
                       files={'photo': ('harfingo-test.png', b, 'image/png')}, timeout=60)
     except Exception as e:
         print('qr:', e, flush=True)
     yaz('👇 Bu mesajı uzun basıp "İlet" ile WhatsApp/Telegram\'da istediğin kişiye gönder:')
     yaz(metin)
+    if kod:
+        yaz(f'ℹ️ Bu davetin kodu "{kod}": kişi sayfayı açınca ve düğmelere basınca /huni\'de görünür.')
+
+
+def k_huni(arg):
+    """Davet hunisi: test sayfası görüntüleme → gruba katıl → test kullanıcısı ol → indir (son 14 gün, davet koduna göre)."""
+    import sqlite3
+    try:
+        c = sqlite3.connect('file:/var/lib/harfingo/huni.db?mode=ro', uri=True, timeout=5)
+        top = dict(c.execute("SELECT adim, SUM(sayi) FROM huni WHERE gun >= date('now', '+3 hours', '-14 days') GROUP BY adim").fetchall())
+        bugun = dict(c.execute("SELECT adim, SUM(sayi) FROM huni WHERE gun = date('now', '+3 hours') GROUP BY adim").fetchall())
+        davet = c.execute("SELECT davet, adim, SUM(sayi) FROM huni WHERE davet != '-' AND gun >= date('now', '+3 hours', '-14 days') "
+                          "GROUP BY davet, adim").fetchall()
+        c.close()
+    except Exception:
+        yaz('🔻 Davet hunisi: henüz veri yok (test sayfası açıldıkça dolacak).'); return
+    sira = [('sayfa', 'Sayfayı açtı'), ('grup', 'Gruba katıl'), ('test', 'Test kullanıcısı ol'), ('indir', 'Play\'de aç')]
+    s = ['🔻 Davet hunisi (son 14 gün · bugün)']
+    for a, t in sira:
+        s.append(f'{t}: {top.get(a, 0)} · {bugun.get(a, 0)}')
+    if davet:
+        kisi = {}
+        for d, a, n in davet:
+            kisi.setdefault(d, {})[a] = n
+        s.append('\nDavet koduna göre (sayfa → grup → test → indir):')
+        for d, v in sorted(kisi.items(), key=lambda x: -x[1].get('sayfa', 0))[:15]:
+            s.append(f'• {d}: ' + ' → '.join(str(v.get(a, 0)) for a, _ in sira))
+    s.append('\nNot: Gruba gerçekten katılanları Google göstermiyor; burada düğmeye basanlar sayılır.')
+    yaz('\n'.join(s))
 
 
 KOMUTLAR = {'instagram': k_instagram, 'start': k_yardim, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'ozet': k_ozet,
             'bildir': k_bildir, 'duyuru': k_duyuru, 'duyurukaldir': k_duyurukaldir, 'etkinlik': k_etkinlik,
             'etkinlikbitir': k_etkinlikbitir, 'reklam': k_reklam, 'dogrulama': k_dogrulama, 'alpha': k_alpha,
-            'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon, 'hazirlik': k_hazirlik, 'guvenlik': k_guvenlik, 'oyuncular': k_oyuncular, 'yedek': k_yedek,
+            'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon, 'hazirlik': k_hazirlik, 'guvenlik': k_guvenlik, 'oyuncular': k_oyuncular, 'yedek': k_yedek, 'huni': k_huni,
             'pano': k_pano, 'bildirimler': k_bildirimler, 'davet': k_davet}
 
 
@@ -693,7 +726,7 @@ def main():
         ('pano', 'Canlı rakamlar ve pano'), ('davet', 'Test oyuncusu daveti (QR + mesaj)'), ('durum', 'Sunucu ve ayar durumu'), ('ozet', 'Dünün özeti'), ('bildir', 'Oyunculara bildirim'),
         ('duyuru', 'Ana sayfa duyurusu'), ('etkinlik', 'Altın etkinliği'), ('reklam', 'Geçiş reklamları'),
         ('alpha', 'Sürümü kapalı teste gönder'), ('yorumlar', 'Play yorumlarını kontrol et'),
-        ('otomasyon', 'Otomatik bildirim ve etkinlikler'), ('hazirlik', 'Üretim başvurusu hazırlık paketi'), ('guvenlik', 'Sunucu güvenlik durumu'), ('oyuncular', 'Oyuncu listesi: ad, seviye, son görülme'), ('bildirimler', 'Anlık bildirim ayarları'),
+        ('otomasyon', 'Otomatik bildirim ve etkinlikler'), ('hazirlik', 'Üretim başvurusu hazırlık paketi'), ('guvenlik', 'Sunucu güvenlik durumu'), ('oyuncular', 'Oyuncu listesi: ad, seviye, son görülme'), ('huni', 'Davet hunisi: sayfa → grup → test → indir'), ('bildirimler', 'Anlık bildirim ayarları'),
         ('yardim', 'Komut listesi')]])
     ofs = None
     while True:

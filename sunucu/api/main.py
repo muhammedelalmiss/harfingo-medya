@@ -126,18 +126,52 @@ small{color:#9fb0cf}</style></head><body><main>
 <h1>🧩 Harfingo test oyuncusu ol</h1>
 <p>Türkiye'nin 81 ilini kelimelerle gezdiren Harfingo'yu herkesten önce oyna. Android telefon ve Google hesabı yeterli; üç adım, bir dakika.</p>
 <div class="adim"><span class="no">1</span><b>Test grubuna katıl</b><p>Açılan sayfada telefondaki Google hesabınla <b>“Gruba katıl”</b>a bas. Grup üyeleri birbirini göremez, sana e-posta gelmez.</p>
-<a class="btn" href="https://groups.google.com/g/harfingo-test" target="_blank" rel="noopener">Gruba katıl</a></div>
-<div class="adim"><span class="no">2</span><b>Test kullanıcısı ol</b><p>Gruba katıldıktan birkaç dakika sonra bu sayfada <b>“Test kullanıcısı ol”</b>a bas.</p>
-<a class="btn" href="https://play.google.com/apps/testing/com.harfingo.harfingo" target="_blank" rel="noopener">Test kullanıcısı ol</a></div>
+<a class="btn" data-git="grup" href="/git/grup" target="_blank" rel="noopener">Gruba katıl</a></div>
+<div class="adim"><span class="no">2</span><b>Test kullanıcısı ol</b><p>Gruba katıldıktan sonra <b>2-3 dakika bekle</b> (Google'ın seni tanıması için), sonra bu sayfaya dönüp <b>“Test kullanıcısı ol”</b>a bas.</p>
+<a class="btn" data-git="test" href="/git/test" target="_blank" rel="noopener">Test kullanıcısı ol</a></div>
 <div class="adim"><span class="no">3</span><b>Oyunu indir</b><p>Google Play'den Harfingo'yu indir ve oyna. Görüşlerini Instagram'da <b>@harfingo</b>'ya yazabilirsin.</p>
-<a class="btn" href="https://play.google.com/store/apps/details?id=com.harfingo.harfingo" target="_blank" rel="noopener">Google Play'de aç</a></div>
+<a class="btn" data-git="indir" href="/git/indir" target="_blank" rel="noopener">Google Play'de aç</a></div>
 <small>“Uygulama bulunamadı” görürsen 1. adımdaki hesabın Play Store'daki hesapla aynı olduğundan emin ol ve birkaç dakika sonra tekrar dene.</small>
-</main></body></html>"""
+</main><script>(function(){var d=(new URLSearchParams(location.search).get('d')||'').replace(/[^a-z0-9-]/gi,'').slice(0,24);
+if(d)document.querySelectorAll('a[data-git]').forEach(function(a){a.href='/git/'+a.dataset.git+'?d='+d;});})();</script></body></html>"""
+
+# ---------------- davet hunisi: sayfa görüntüleme → düğme tıklamaları (davet koduna göre) ----------------
+_GIT = {'grup': 'https://groups.google.com/g/harfingo-test', 'test': 'https://play.google.com/apps/testing/com.harfingo.harfingo',
+        'indir': 'https://play.google.com/store/apps/details?id=com.harfingo.harfingo'}
+
+
+def _huni(adim, d):
+    import re, sqlite3
+    d = re.sub(r'[^a-z0-9-]', '', (d or '').lower())[:24] or '-'
+    try:
+        c = sqlite3.connect(Path(os.environ.get('STATE_DIRECTORY', '/var/lib/harfingo')) / 'huni.db', timeout=5)
+        c.execute('CREATE TABLE IF NOT EXISTS huni(gun TEXT, adim TEXT, davet TEXT, sayi INT, PRIMARY KEY(gun, adim, davet))')
+        c.execute("INSERT INTO huni VALUES(date('now', '+3 hours'), ?, ?, 1) ON CONFLICT(gun, adim, davet) DO UPDATE SET sayi = sayi + 1", (adim, d))
+        c.commit(); c.close()
+    except Exception as e:
+        print('huni:', e, flush=True)
+
+
+def _insan(request):
+    ua = request.headers.get('user-agent', '').lower()
+    return ua and not any(b in ua for b in ('bot', 'crawler', 'spider', 'preview', 'facebookexternalhit', 'whatsapp', 'telegram'))
 
 
 @app.get('/test', response_class=HTMLResponse)
-def test_sayfasi():
-    return HTMLResponse(TEST_SAYFASI, headers={'Cache-Control': 'public, max-age=300'})
+async def test_sayfasi(request: Request, d: str = ''):
+    if _insan(request):
+        await run_in_threadpool(_huni, 'sayfa', d)
+    return HTMLResponse(TEST_SAYFASI, headers={'Cache-Control': 'no-store'})
+
+
+@app.get('/git/{hedef}')
+async def git(hedef: str, request: Request, d: str = ''):
+    from fastapi.responses import RedirectResponse
+    if hedef not in _GIT:
+        return JSONResponse({'hata': 'yok'}, status_code=404)
+    if _insan(request):
+        await run_in_threadpool(_huni, hedef, d)
+    return RedirectResponse(_GIT[hedef], status_code=302)
 
 
 ADMOB_CID = '879037817226-6jn2lbvl9ukuq17g701ugqfht57utm56.apps.googleusercontent.com'

@@ -53,3 +53,6 @@ Kullanıcı isteği: Reels cevabı vermesin, herkes yorum yazsın, seri olsun, s
 
 ## 2026-12-12 — Oyuncu listesi
 Kullanıcı: "2 yeni oyuncu" bildirimleri yanlış görünüyor, panoda oyuncuları ad/seviye ile görmek istiyor. sunucu/tools/oyuncular.py: Firebase hesabı + players (ad, seviye, puan, updatedAt) + names. Yeni oyuncu bildirimi artık hesap açılınca değil, oyuncu ad seçince (ad ve iliyle). Panoya Oyuncular tablosu, /oyuncular komutu.
+
+## 2026-12-12 — Davet hunisi
+Test sayfası düğmeleri /git/{grup,test,indir} üzerinden sayılıyor (huni.db, davet kodu ?d=). /davet artık kişiye özel kodlu link veriyor; /huni komutu ve haftalık raporda huni satırı. Sayfaya "2-3 dakika bekle" uyarısı eklendi.

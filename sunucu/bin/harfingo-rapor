@@ -154,6 +154,16 @@ def rapor():
     except Exception:
         pass
 
+    # Davet hunisi (test sayfası)
+    try:
+        import sqlite3
+        hc = sqlite3.connect('file:/var/lib/harfingo/huni.db?mode=ro', uri=True, timeout=5)
+        h = dict(hc.execute("SELECT adim, SUM(sayi) FROM huni WHERE gun >= date('now', '+3 hours', '-7 days') GROUP BY adim").fetchall()); hc.close()
+        if h:
+            satirlar.append(f'🔻 Davet hunisi (7 gün): sayfa {h.get("sayfa", 0)} → gruba katıl {h.get("grup", 0)} → '
+                            f'test kullanıcısı ol {h.get("test", 0)} → indir {h.get("indir", 0)}')
+    except Exception:
+        pass
     # Güvenlik (harfingo-guvenlik)
     try:
         gd = json.loads(Path('/var/lib/harfingo/guvenlik.json').read_text(encoding='utf-8'))['gunler']
