@@ -1,0 +1,7 @@
+{
+ "aciklama": "Oyunculara giden otomatik bildirimlerin metinleri. 'surum': yeni sürüm test kullanıcılarına/oyunculara açılınca giden bildirim ({surum} = sürüm adı, ör. 1.2.0). Başlık en fazla 65, metin en fazla 240 karakter. Boş bırakılırsa Play sürüm notu kullanılır.",
+ "surum": {
+  "baslik": "🎉 Harfingo güncellendi!",
+  "metin": "Yeni: başarılarını tek dokunuşla arkadaşlarınla paylaş 📤 ve Ayarlar'dan bize görüşünü yaz 💬 Google Play'den güncelle, hemen oyna!"
+ }
+}

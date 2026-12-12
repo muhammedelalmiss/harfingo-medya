@@ -126,9 +126,11 @@ def alphaya_tasi(rel):
     if c.status_code != 200:
         return f'⚠️ Gönderilemedi: HTTP {c.status_code} {c.text[:300]}'
     ad = yeni["name"] or ', '.join(yeni["versionCodes"])
-    surum = ad.split(' ')[0] if ad else 'yeni sürüm'
+    import re as _re
+    _m = _re.search(r'\(([\d.]+)\)', ad or '')
+    surum = _m.group(1) if _m else (ad.split(' ')[0] if ad else 'yeni sürüm')
     return (f'🚀 {ad} kapalı teste (Alpha) gönderildi. Google incelemesinden sonra test kullanıcılarına açılır.\n'
-            f'📲 Oyunculara "Harfingo {surum} geldi!" bildirimi 4 saat sonra (10:00-21:00 arası) otomatik gidecek.')
+            f'📲 Oyunculara güncelleme bildirimi 4 saat sonra (10:00-21:00 arası) otomatik gidecek; metni sunucu/bildirim_metinleri.json\'da.')
 
 
 # ---------------- komutlar ----------------

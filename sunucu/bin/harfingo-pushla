@@ -114,14 +114,21 @@ def surum(d, simdi):
     ilk = d.setdefault('surum_ilk', {}).setdefault(str(vc), time.time())
     if time.time() - ilk < 4 * 3600 or not (10 <= simdi.hour < 21):
         return
-    ad = (r.get('name') or '').split(' ')[0] or 'yeni sürüm'
-    not_ = next((n.get('text', '') for n in r.get('releaseNotes', []) if n.get('language', '').startswith('tr')), '').strip()
-    govde = (not_.splitlines()[0].lstrip('•-* ').strip() if not_ else '') or 'Yeni özellikler ve iyileştirmeler seni bekliyor.'
-    if govde[-1] not in '.!?…':
-        govde += '.'
-    ok, cikti = gonder(f'🆕 Harfingo {ad} geldi!', f'{govde} Google Play\'den güncelle, hemen oyna!'[:240])
+    import re
+    m = re.search(r'\(([\d.]+)\)', r.get('name') or '') or re.match(r'([\d.]+\.[\d.]+)', r.get('name') or '')
+    ad = m.group(1) if m else 'yeni sürüm'
+    metinler = oku('/opt/harfingo/repo/sunucu/bildirim_metinleri.json', {}).get('surum', {})
+    if metinler.get('baslik') and metinler.get('metin'):
+        baslik = metinler['baslik'].replace('{surum}', ad)[:65]; govde = metinler['metin'].replace('{surum}', ad)[:240]
+    else:
+        not_ = next((n.get('text', '') for n in r.get('releaseNotes', []) if n.get('language', '').startswith('tr')), '').strip()
+        govde = (not_.splitlines()[0].lstrip('•-* ').strip() if not_ else '') or 'Yeni özellikler ve iyileştirmeler seni bekliyor.'
+        if govde[-1] not in '.!?…':
+            govde += '.'
+        baslik = f'🆕 Harfingo {ad} geldi!'; govde = f'{govde} Google Play\'den güncelle, hemen oyna!'[:240]
+    ok, cikti = gonder(baslik, govde)
     d['surum_bildirilen'] = vc
-    tg(f'📲 Sürüm bildirimi {"gönderildi" if ok else "GÖNDERİLEMEDİ"}: Harfingo {ad} ({kanal}, {vc})' + ('' if ok else f'\n{cikti}'))
+    tg(f'📲 Sürüm bildirimi {"gönderildi" if ok else "GÖNDERİLEMEDİ"}: Harfingo {ad} ({kanal}, {vc})\n{baslik}\n{govde}' + ('' if ok else f'\n{cikti}'))
 
 
 # ---------------- 2) günlük ----------------
