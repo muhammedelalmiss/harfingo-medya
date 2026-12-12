@@ -108,6 +108,7 @@ def db():
       CREATE TABLE IF NOT EXISTS gun(gun TEXT PRIMARY KEY, yeni_oyuncu INTEGER, aktif_oyuncu INTEGER, acilis INTEGER,
                                      cihaz INTEGER, istek INTEGER, hata INTEGER, satis INTEGER, ciro REAL);
       CREATE TABLE IF NOT EXISTS oyuncu(uid TEXT PRIMARY KEY, olusma INTEGER);
+      CREATE TABLE IF NOT EXISTS oyuncu_ad(uid TEXT PRIMARY KEY, ad TEXT, zaman INTEGER);
       CREATE TABLE IF NOT EXISTS olay(ts INTEGER, tur TEXT, metin TEXT);
       CREATE TABLE IF NOT EXISTS anahtar(ad TEXT PRIMARY KEY, deger TEXT);
     ''')
@@ -277,6 +278,9 @@ def satislar():
 
 
 # ---------------- Firebase ----------------
+IL_ADI = {}
+
+
 def kisa(uid):
     return hashlib.sha256(uid.encode()).hexdigest()[:20]
 
@@ -499,25 +503,36 @@ def main():
             if time.time() - zaman['yeni'] > 120:
                 zaman['yeni'] = time.time()
                 try:
-                    for x in yeni_oyuncular(c, ilk):
-                        bugun_bas = datetime.combine(simdi().date(), datetime.min.time(), TR).timestamp() * 1000
-                        toplam = max(cache['oyuncu'].get('toplam', 0), c.execute('SELECT COUNT(*) FROM oyuncu').fetchone()[0])
-                        cache['oyuncu']['toplam'] = toplam
-                        cache['oyuncu']['bugun_yeni'] = c.execute('SELECT COUNT(*) FROM oyuncu WHERE olusma >= ?', (bugun_bas,)).fetchone()[0]
-                        olay(c, 'oyuncu', f'Yeni oyuncu (toplam {toplam})')
-                        bekleyen_yeni.append(toplam)
-                        if toplam in DONUMLER:
-                            olay(c, 'donum', f'{toplam}. oyuncu!')
-                            if t['donum']:
-                                tg(f'🎉 Harfingo {toplam}. oyuncusuna ulaştı! Bugün {cache["oyuncu"]["bugun_yeni"]} yeni oyuncu katıldı.', t)
+                    yeni_oyuncular(c, ilk)  # hesap istatistiği (gün tablosu) için; bildirim artık adlı oyunculara göre
+                    import oyuncular
+                    global IL_ADI
+                    IL_ADI = oyuncular.IL_ADI
+                    lst = oyuncular.liste(); cache['oyuncular'] = lst
+                    oz = oyuncular.ozet(lst); cache['oyuncu_ozet'] = oz
+                    tohum = c.execute('SELECT COUNT(*) FROM oyuncu_ad').fetchone()[0] == 0
+                    for x in lst:
+                        if not x['ad']:
+                            continue
+                        h = kisa(x['_uid'])
+                        if c.execute('SELECT 1 FROM oyuncu_ad WHERE uid=?', (h,)).fetchone():
+                            continue
+                        c.execute('INSERT INTO oyuncu_ad VALUES(?,?,?)', (h, x['ad'], int(time.time())))
+                        if not tohum:
+                            olay(c, 'oyuncu', f'Yeni oyuncu: {x["ad"]}')
+                            bekleyen_yeni.append({'ad': x['ad'], 'il': x['il']})
+                            if oz['adli'] in DONUMLER:
+                                olay(c, 'donum', f'{oz["adli"]}. oyuncu!')
+                                if t['donum']:
+                                    tg(f'🎉 Harfingo {oz["adli"]}. oyuncusuna ulaştı!', t)
                     ilk = False
                 except Exception as e:
                     print('yeni oyuncu:', e, flush=True)
+            bekleyen_yeni = [b for b in bekleyen_yeni if isinstance(b, dict)]
             if bekleyen_yeni and t['yeni_oyuncu']:
-                n = len(bekleyen_yeni); top = cache['oyuncu'].get('toplam', bekleyen_yeni[-1])
-                bg = cache['oyuncu'].get('bugun_yeni', n)
-                if tg(f'🆕 Yeni oyuncu katıldı! Toplam {top} · bugün {bg}' if n == 1 else
-                      f'🆕 {n} yeni oyuncu katıldı! Toplam {top} · bugün {bg}', t):
+                oz = cache.get('oyuncu_ozet', {})
+                adlar = ', '.join(b['ad'] + (f' ({IL_ADI.get(b["il"], "")})' if IL_ADI.get(b['il']) else '') for b in bekleyen_yeni[:5])
+                if tg(f'🆕 Yeni oyuncu: {adlar}' if len(bekleyen_yeni) == 1 else f'🆕 {len(bekleyen_yeni)} yeni oyuncu: {adlar}'
+                      + f'\nToplam {oz.get("adli", "?")} oyuncu ({oz.get("hesap", "?")} hesap) · şu an oynayan {oz.get("oynuyor", 0)}', t):
                     bekleyen_yeni = []
             elif bekleyen_yeni and not t['yeni_oyuncu']:
                 bekleyen_yeni = []
@@ -627,7 +642,8 @@ def yaz_cikti(c, kay, sis, sat, cache):
         'canli': {'aktif_15dk': len(kay.son15), 'bugun_cihaz': len(kay.gun_cihaz), 'bugun_acilis': b[2] or 0,
                   'bugun_istek': b[0] or 0, 'bugun_hata': b[1] or 0},
         'oyuncu': {k: v for k, v in oy.items() if k != 'gun'},
-        'satis': sat_c, 'lig': cache.get('lig') or {}, 'cokme': cache.get('cokme') or {}, 'instagram': cache.get('ig') or {}, 'guvenlik': _guvenlik_bugun(),
+        'satis': sat_c, 'lig': cache.get('lig') or {}, 'cokme': cache.get('cokme') or {}, 'instagram': cache.get('ig') or {}, 'oyuncular': [{k: v for k, v in x.items() if k != '_uid'} for x in cache.get('oyuncular', [])][:200],
+            'oyuncu_ozet': cache.get('oyuncu_ozet', {}), 'guvenlik': _guvenlik_bugun(),
         'sistem': sis, 'saatlik': [{'ts': k, 'istek': v[0], 'hata': v[1], 'p95': v[2], 'acilis': v[3], 'cihaz': v[4]} for k, v in sorted(saat.items())],
         'dakika': [{'ts': r[0], 'istek': r[1], 'hata': r[2], 'p95': r[3]} for r in dak[-180:]],
         'gunluk': son30, 'olaylar': olaylar, 'uyarilar': list(oku_anahtar(c, 'uyarilar', {}).keys()),

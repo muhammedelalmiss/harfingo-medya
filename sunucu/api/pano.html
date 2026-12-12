@@ -73,6 +73,9 @@ footer{color:var(--ink3);font-size:12px;text-align:center;margin-top:18px}
     <div class="p g6"><h2>Yanıt süresi <small>son 3 saat · en yavaş %5 (ms)</small></h2>
       <div class="grafik"><canvas id="gP95" role="img" aria-label="Son 3 saatte yanıt süresi"></canvas></div></div>
 
+    <div class="p g12"><h2>Oyuncular <small id="oySay">🟢 şu an oynuyor · 🟡 son 24 saat · ⚪ daha önce</small></h2>
+      <div style="overflow-x:auto"><table id="oyuncular"></table></div>
+      <div class="bos" style="padding-top:6px">Oyun misafir hesap kullanır: aynı kişi oyunu silip yeniden kurarsa yeni hesap açılır. "Boş hesap" = açıp hemen bırakılmış ya da çift hesap.</div></div>
     <div class="p g4"><h2>Sunucu</h2><div id="sistem"></div></div>
     <div class="p g4"><h2>Servisler ve işler</h2><ul class="l" id="servis"></ul></div>
     <div class="p g4"><h2>Bu haftanın ligi <small id="ligSay"></small></h2><table id="lig"></table></div>
@@ -109,6 +112,7 @@ function grafik(id, tip, veriler, ek = {}) {
   G[id] = new Chart($(id), {type: tip, data: veriler, options: {scales: eksen, ...ek}});
 }
 const IK = {oyuncu: '🆕', donum: '🎉', uyari: '🚨', duzeldi: '✅', hata: '🐞', instagram: '📸'};
+const IL = ["", "Adana", "Adıyaman", "Afyonkarahisar", "Ağrı", "Amasya", "Ankara", "Antalya", "Artvin", "Aydın", "Balıkesir", "Bilecik", "Bingöl", "Bitlis", "Bolu", "Burdur", "Bursa", "Çanakkale", "Çankırı", "Çorum", "Denizli", "Diyarbakır", "Edirne", "Elazığ", "Erzincan", "Erzurum", "Eskişehir", "Gaziantep", "Giresun", "Gümüşhane", "Hakkari", "Hatay", "Isparta", "Mersin", "İstanbul", "İzmir", "Kars", "Kastamonu", "Kayseri", "Kırklareli", "Kırşehir", "Kocaeli", "Konya", "Kütahya", "Malatya", "Manisa", "Kahramanmaraş", "Mardin", "Muğla", "Muş", "Nevşehir", "Niğde", "Ordu", "Rize", "Sakarya", "Samsun", "Siirt", "Sinop", "Sivas", "Tekirdağ", "Tokat", "Trabzon", "Tunceli", "Şanlıurfa", "Uşak", "Van", "Yozgat", "Zonguldak", "Aksaray", "Bayburt", "Karaman", "Kırıkkale", "Batman", "Şırnak", "Bartın", "Ardahan", "Iğdır", "Yalova", "Karabük", "Kilis", "Osmaniye", "Düzce"];
 const SERVIS = {'harfingo-api': 'İçerik API', 'harfingo-update': 'Otomatik güncelleme', 'harfingo-bot': 'Telegram botu',
   'harfingo-gunluk': 'Günlük bulmaca', 'harfingo-yedek': 'Gece yedeği', 'harfingo-ozet': 'Sabah özeti',
   'harfingo-oto@haftasonu': 'Hafta sonu etkinliği', 'harfingo-oto@lig': 'Lig duyurusu', 'harfingo-oto@ozelgun': 'Bayram etkinliği', 'harfingo-oto@sezon': 'Sezon şampiyonu', 'harfingo-rapor': 'Haftalık rapor',
@@ -136,7 +140,9 @@ async function yenile() {
   $('kpi').innerHTML =
     kart('Şu an aktif', sayi(c.aktif_15dk), 'son 15 dakikada açan cihaz', true) +
     kart('Bugün açılış', sayi(c.bugun_acilis), sayi(c.bugun_cihaz) + ' farklı cihaz') +
-    kart('Toplam oyuncu', sayi(o.toplam), '+' + sayi(o.bugun_yeni) + ' bugün', true) +
+    (v.oyuncu_ozet && v.oyuncu_ozet.hesap != null
+      ? kart('Oyuncular', sayi(v.oyuncu_ozet.adli), `${sayi(v.oyuncu_ozet.hesap)} hesap · şu an oynayan ${sayi(v.oyuncu_ozet.oynuyor)}`, true)
+      : kart('Toplam oyuncu', sayi(o.toplam), '+' + sayi(o.bugun_yeni) + ' bugün', true)) +
     kart('Aktif oyuncu', sayi(o.aktif_1g), `7 gün: ${sayi(o.aktif_7g)} · 30 gün: ${sayi(o.aktif_30g)}`) +
     kart('Bugün ciro', tl(s.bugun_ciro), sayi(s.bugun_adet) + ' satış', true) +
     kart('Bu ay ciro', tl(s.ay_ciro), sayi(s.ay_adet) + ' satış · ' + sayi(s.iade_ay) + ' iade') +
@@ -178,6 +184,13 @@ async function yenile() {
     const yazi = kotu ? 'Hata' : calisiyor ? 'Çalışıyor' : (x.sonuc === 'success' ? 'Bekliyor (son çalışma başarılı)' : 'Bekliyor');
     return `<li><span class="nokta ${kotu ? 'kotu' : calisiyor || x.sonuc === 'success' ? 'iyi' : 'notr'}"></span>${esc(SERVIS[ad] || ad)}<span class="etiket">${kotu ? '⚠️ ' : ''}${yazi}</span></li>`;
   }).join('');
+  const oyl = v.oyuncular || [], simdiS = Date.now() / 1000;
+  const once = ts => { if (!ts) return '—'; const d = simdiS - ts; return d < 300 ? 'şimdi' : d < 3600 ? Math.floor(d / 60) + ' dk önce' : d < 86400 ? Math.floor(d / 3600) + ' sa önce' : Math.floor(d / 86400) + ' gün önce'; };
+  $('oyuncular').innerHTML = oyl.length ? '<tr><th></th><th>Oyuncu</th><th>İl</th><th class="s">Seviye</th><th class="s">Kelime</th><th class="s">Puan</th><th>Son görülme</th><th>Katıldı</th></tr>' +
+    oyl.map(x => `<tr${x.bos ? ' style="opacity:.55"' : ''}><td>${x.oynuyor ? '🟢' : simdiS - x.son < 86400 ? '🟡' : '⚪'}</td><td>${x.ad ? esc(x.ad) : (x.bos ? '<i>boş hesap</i>' : '<i>ad seçmedi</i>')} <span class="etiket" style="margin-left:4px">#${esc(x.kimlik)}</span></td>` +
+      `<td>${esc(IL[x.il] || '')}</td><td class="s">${x.seviye == null ? '—' : sayi(x.seviye)}</td><td class="s">${x.seviye == null ? '—' : sayi(x.kelime)}</td><td class="s">${x.seviye == null ? '—' : sayi(x.puan)}</td><td>${once(x.son)}</td>` +
+      `<td>${x.katilim ? new Date(x.katilim * 1000).toLocaleString('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : '—'}</td></tr>`).join('')
+    : '<tr><td class="bos">Oyuncu verisi bekleniyor (2 dakikada bir güncellenir).</td></tr>';
   $('ligSay').textContent = sayi(l.hafta) + ' oyuncu';
   $('lig').innerHTML = (l.lider || []).length ? '<tr><th>#</th><th>Oyuncu</th><th class="s">Puan</th></tr>' + l.lider.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.ad)}</td><td class="s">${sayi(p.puan)}</td></tr>`).join('')
     : '<tr><td class="bos">Bu hafta henüz skor yok.</td></tr>';
