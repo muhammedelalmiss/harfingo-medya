@@ -107,6 +107,11 @@ def genel_durum(k: str = ''):
         'canli': v.get('canli'), 'sistem': v.get('sistem'), 'uyarilar': v.get('uyarilar'), 'servisler': v.get('servisler'),
         'satis': {kk: vv for kk, vv in (v.get('satis') or {}).items() if kk != 'son'},
         'olaylar': [o for o in (v.get('olaylar') or [])[:15] if o.get('tur') != 'oyuncu'],
+        # anonim hesap listesi (ad/kimlik yok): açılış ve son görülme saati, ilerleme, ad seçmiş mi
+        'hesaplar': sorted([{'acilis': time.strftime('%m-%d %H:%M', time.localtime(x.get('katilim', 0) + 3 * 3600 - time.timezone - time.timezone + time.timezone)) if x.get('katilim') else '',
+                             'son_dk': int((time.time() - x.get('son', 0)) // 60) if x.get('son') else None,
+                             'seviye': x.get('seviye'), 'puan': x.get('puan'), 'adli': bool(x.get('ad')), 'bos': x.get('bos'),
+                             'surum': (x.get('surum') or '').split('+')[0]} for x in oy], key=lambda h: h['acilis'], reverse=True),
     }, headers={'Cache-Control': 'no-store'})
 
 
