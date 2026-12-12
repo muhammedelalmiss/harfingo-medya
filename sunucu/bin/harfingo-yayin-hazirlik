@@ -85,6 +85,15 @@ def topla():
         v['play'] = play_bilgi()
     except Exception as e:
         v['play'] = {'kanallar': {}, 'liste': {}}; v['hatalar'].append(f'Play: {type(e).__name__}: {str(e)[:80]}')
+    v['gorusler'] = []
+    try:
+        for satir in open('/var/lib/harfingo/geribildirim.jsonl', encoding='utf-8'):
+            try:
+                v['gorusler'].append(json.loads(satir))
+            except ValueError:
+                pass
+    except OSError:
+        pass
     yz = oku('/var/lib/harfingo-bot/yorumlar.json', {}).get('liste', {})
     v['play_yorum'] = len(yz)
     v['ig'] = (oku('/var/lib/harfingo/pano.json', {}).get('instagram') or {})
@@ -142,8 +151,13 @@ def belge(v):
          f'{v.get("acilis_toplam", "?")} oyun açılışı ölçtük. Oyuncular günlük bulmacayı ve haftalık ligi düzenli oynadı. '
          f'Sunucumuz günlük aktifliği, çökmeleri ve satın alma doğrulamalarını izledi. [Öne çıkan bir oyuncu davranışı ekle]', '',
          '**4. Test kullanıcılarından gelen geri bildirimleri ve nasıl topladığınızı özetleyin.**',
-         'Geri bildirimleri Play Store test geri bildirimi, Instagram DM ve yorumları ile doğrudan mesajlarla topladık. '
-         '[En sık gelen 2-3 geri bildirimi yaz: ör. zorluk dengesi, bildirim saati, ipucu fiyatı]', '',
+         'Geri bildirimleri oyun içindeki "Görüş bildir" ekranı (1-5 yıldız + yorum), Play Store test geri bildirimi, '
+         'Instagram DM ve yorumları ile doğrudan mesajlarla topladık. '
+         + (f'Oyun içinden {len(v["gorusler"])} görüş geldi'
+            + (f' (ortalama {sum(g["yildiz"] for g in v["gorusler"] if g.get("yildiz")) / max(1, sum(1 for g in v["gorusler"] if g.get("yildiz"))):.1f}/5)' if any(g.get("yildiz") for g in v["gorusler"]) else '')
+            + '. ' if v['gorusler'] else '')
+         + '[En sık gelen 2-3 geri bildirimi yaz]', '',
+         *([f'_Oyun içi görüşler (son {min(10, len(v["gorusler"]))}):_'] + [f'- {"⭐" * (g.get("yildiz") or 0)} {g.get("metin", "")[:200]}' for g in v['gorusler'][-10:]] + [''] if v['gorusler'] else []),
          '**5. Uygulamanızın hedef kitlesi kim?**',
          'Kelime ve bulmaca oyunlarını seven, Türkiye\'nin şehirlerini ve kültürünü öğrenmekten keyif alan Türkçe konuşan oyuncular. [Play Console\'daki hedef yaş grubunla aynı yaz]', '',
          '**6. Uygulamanız kullanıcılara nasıl değer sağlıyor?**',

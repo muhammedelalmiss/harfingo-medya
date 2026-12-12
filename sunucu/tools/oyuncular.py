@@ -37,20 +37,33 @@ def liste():
         adlar = {n.get('uid'): n.get('name') for n in firebase.hepsi('names') if n.get('uid')}
     except Exception:
         adlar = {}
+    try:  # oyunun kendi bildirdiği ilerleme (ad seçmemiş oyuncular dahil): /v1/oyuncu/nabiz
+        import sqlite3
+        c = sqlite3.connect('file:/var/lib/harfingo/oyuncu_durum.db?mode=ro', uri=True, timeout=5)
+        nabiz = {r[0]: r for r in c.execute('SELECT uid, ad, il, seviye, kelime, puan, surum, son FROM durum')}
+        c.close()
+    except Exception:
+        nabiz = {}
     simdi = time.time(); out = []
     for h in hesaplar:
         uid = h.get('localId', '')
         p = oyuncu.get(uid, {})
+        nb = nabiz.get(uid)
         giris = int(h.get('lastLoginAt', 0) or 0) / 1000
         yenile = _ts(h.get('lastRefreshAt'))
-        oyun = _ts(p.get('updatedAt'))
+        oyun = max(_ts(p.get('updatedAt')), nb[7] if nb else 0)
         son = max(giris, yenile, oyun)
-        ad = p.get('name') or adlar.get(uid) or ''
-        seviye = int(p.get('levels', 0) or 0) if p else None   # None: sıralamaya henüz puan yazmamış
+        ad = p.get('name') or adlar.get(uid) or (nb[1] if nb else '') or ''
+        if nb and nb[3] is not None:
+            seviye, kelime, puan, il = nb[3], nb[4] or 0, max(nb[5] or 0, int(p.get('points', 0) or 0)), nb[2] or int(p.get('plate', 0) or 0)
+        elif p:
+            seviye, kelime, puan, il = int(p.get('levels', 0) or 0), int(p.get('words', 0) or 0), int(p.get('points', 0) or 0), int(p.get('plate', 0) or 0)
+        else:
+            seviye, kelime, puan, il = None, 0, 0, 0   # henüz ilerleme bildirmedi (eski sürüm ya da hiç oynamadı)
         out.append({
-            'ad': ad, 'il': int(p.get('plate', 0) or 0), 'seviye': seviye, 'kelime': int(p.get('words', 0) or 0),
-            'puan': int(p.get('points', 0) or 0), 'katilim': int(h.get('createdAt', 0) or 0) / 1000, 'son': son,
-            'oynuyor': oyun > simdi - 300,          # son 5 dk'da puan eşitledi → şu an oynuyor
+            'ad': ad, 'il': il, 'seviye': seviye, 'kelime': kelime, 'surum': (nb[6] if nb else '') or '',
+            'puan': puan, 'katilim': int(h.get('createdAt', 0) or 0) / 1000, 'son': son,
+            'oynuyor': oyun > simdi - 420,          # son ~7 dk'da puan eşitledi ya da ilerleme bildirdi → şu an oynuyor
             'bos': not ad and not seviye and son - int(h.get('createdAt', 0) or 0) / 1000 < 600,  # açıp hemen bırakmış / çift hesap
             'kimlik': uid[:6], '_uid': uid,
         })
@@ -82,7 +95,7 @@ def metin(lst, n=25):
     for x in lst[:n]:
         nokta = '🟢' if x['oynuyor'] else ('🟡' if x['son'] > time.time() - 86400 else '⚪')
         ad = (x['ad'] or ('(boş hesap)' if x['bos'] else '(ad seçmedi)')) + (f' ({IL_ADI[x["il"]]})' if x['il'] in IL_ADI else '')
-        s.append(f'{nokta} {ad} · {str(x["seviye"]) + ". seviye" if x["seviye"] is not None else "seviye —"} · {x["puan"]} puan · {once(x["son"])} · katıldı {datetime.fromtimestamp(x["katilim"], TR):%d.%m %H:%M}')
+        s.append(f'{nokta} {ad} · {str(x["seviye"]) + ". seviye" if x["seviye"] is not None else "seviye —"} · {x["puan"]} puan{" · v" + x["surum"].split("+")[0] if x.get("surum") else ""} · {once(x["son"])} · katıldı {datetime.fromtimestamp(x["katilim"], TR):%d.%m %H:%M}')
     if len(lst) > n:
         s.append(f'… ve {len(lst) - n} hesap daha (tamamı panoda)')
     return '\n'.join(s)

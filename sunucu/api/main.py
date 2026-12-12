@@ -199,6 +199,70 @@ async def rtdn(request: Request, arka: BackgroundTasks):
 _istekler = {}
 
 
+# ---------------- oyuncu ilerlemesi ve görüşler ----------------
+import re as _re, sqlite3 as _sqlite3
+_DURUM_DIR = Path(os.environ.get('STATE_DIRECTORY', '/var/lib/harfingo'))
+_UID = _re.compile(r'^[A-Za-z0-9]{10,128}$')
+_gorus_say = {}
+
+
+def _odb():
+    c = _sqlite3.connect(_DURUM_DIR / 'oyuncu_durum.db', timeout=10)
+    c.execute('CREATE TABLE IF NOT EXISTS durum(uid TEXT PRIMARY KEY, ad TEXT, il INT, seviye INT, kelime INT, puan INT, surum TEXT, son REAL)')
+    return c
+
+
+def _sayi(v, ust):
+    return v if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= ust else None
+
+
+@app.post('/v1/oyuncu/nabiz')
+async def oyuncu_nabiz(request: Request):
+    """Oyun açılınca/bölüm bitince ilerleme (5 dk'da en fazla bir). Pano ve /oyuncular için; kişisel veri yok."""
+    try:
+        g = await request.json()
+    except Exception:
+        return JSONResponse({'ok': False}, status_code=400)
+    uid = str(g.get('uid', ''))
+    if not _UID.match(uid):
+        return JSONResponse({'ok': False}, status_code=400)
+    satir = (uid, str(g.get('ad', ''))[:16], _sayi(g.get('il'), 81), _sayi(g.get('seviye'), 100000), _sayi(g.get('kelime'), 10**7),
+             _sayi(g.get('puan'), 10**9), str(g.get('surum', ''))[:24], time.time())
+    def yaz():
+        c = _odb(); c.execute('INSERT OR REPLACE INTO durum VALUES(?,?,?,?,?,?,?,?)', satir); c.commit(); c.close()
+    await run_in_threadpool(yaz)
+    return JSONResponse({'ok': True})
+
+
+@app.post('/v1/geribildirim')
+async def geribildirim(request: Request):
+    """Oyun içi "Görüş bildir": dosyaya yazılır ve Telegram'a iletilir (oyuncu başına günde en fazla 5)."""
+    try:
+        g = await request.json()
+    except Exception:
+        return JSONResponse({'ok': False}, status_code=400)
+    uid = str(g.get('uid', ''))[:128]; metin = str(g.get('metin', '')).strip()[:1000]
+    yildiz = _sayi(g.get('yildiz'), 5) or 0
+    if not metin and not yildiz:
+        return JSONResponse({'ok': False}, status_code=400)
+    gun = time.strftime('%Y-%m-%d'); k = (uid or request.client.host if request.client else '?', gun)
+    _gorus_say[k] = _gorus_say.get(k, 0) + 1
+    if _gorus_say[k] > 5:
+        return JSONResponse({'ok': False}, status_code=429)
+    if len(_gorus_say) > 10000:
+        _gorus_say.clear()
+    kayit = {'zaman': time.strftime('%Y-%m-%dT%H:%M:%S%z'), 'uid': uid[:6], 'ad': str(g.get('ad', ''))[:16],
+             'seviye': _sayi(g.get('seviye'), 100000), 'yildiz': yildiz, 'metin': metin, 'surum': str(g.get('surum', ''))[:24]}
+    def yaz():
+        with open(_DURUM_DIR / 'geribildirim.jsonl', 'a', encoding='utf-8') as f:
+            f.write(json.dumps(kayit, ensure_ascii=False) + '\n')
+    await run_in_threadpool(yaz)
+    yildizlar = '⭐' * yildiz if yildiz else ''
+    await run_in_threadpool(play.telegram, f'💬 Oyuncu görüşü {yildizlar}\n{kayit["ad"] or "(ad yok)"} · {kayit["seviye"] or 0}. seviye · sürüm {kayit["surum"] or "?"}'
+                            + (f'\n\n{metin}' if metin else ''))
+    return JSONResponse({'ok': True})
+
+
 @app.post('/v1/play/dogrula')
 async def dogrula(request: Request):
     ip = request.headers.get('x-forwarded-for', request.client.host if request.client else '?').split(',')[0].strip()

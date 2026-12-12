@@ -186,9 +186,9 @@ async function yenile() {
   }).join('');
   const oyl = v.oyuncular || [], simdiS = Date.now() / 1000;
   const once = ts => { if (!ts) return '—'; const d = simdiS - ts; return d < 300 ? 'şimdi' : d < 3600 ? Math.floor(d / 60) + ' dk önce' : d < 86400 ? Math.floor(d / 3600) + ' sa önce' : Math.floor(d / 86400) + ' gün önce'; };
-  $('oyuncular').innerHTML = oyl.length ? '<tr><th></th><th>Oyuncu</th><th>İl</th><th class="s">Seviye</th><th class="s">Kelime</th><th class="s">Puan</th><th>Son görülme</th><th>Katıldı</th></tr>' +
+  $('oyuncular').innerHTML = oyl.length ? '<tr><th></th><th>Oyuncu</th><th>İl</th><th class="s">Seviye</th><th class="s">Kelime</th><th class="s">Puan</th><th>Sürüm</th><th>Son görülme</th><th>Katıldı</th></tr>' +
     oyl.map(x => `<tr${x.bos ? ' style="opacity:.55"' : ''}><td>${x.oynuyor ? '🟢' : simdiS - x.son < 86400 ? '🟡' : '⚪'}</td><td>${x.ad ? esc(x.ad) : (x.bos ? '<i>boş hesap</i>' : '<i>ad seçmedi</i>')} <span class="etiket" style="margin-left:4px">#${esc(x.kimlik)}</span></td>` +
-      `<td>${esc(IL[x.il] || '')}</td><td class="s">${x.seviye == null ? '—' : sayi(x.seviye)}</td><td class="s">${x.seviye == null ? '—' : sayi(x.kelime)}</td><td class="s">${x.seviye == null ? '—' : sayi(x.puan)}</td><td>${once(x.son)}</td>` +
+      `<td>${esc(IL[x.il] || '')}</td><td class="s">${x.seviye == null ? '—' : sayi(x.seviye)}</td><td class="s">${x.seviye == null ? '—' : sayi(x.kelime)}</td><td class="s">${x.seviye == null ? '—' : sayi(x.puan)}</td><td>${esc((x.surum || '').split('+')[0] || '—')}</td><td>${once(x.son)}</td>` +
       `<td>${x.katilim ? new Date(x.katilim * 1000).toLocaleString('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : '—'}</td></tr>`).join('')
     : '<tr><td class="bos">Oyuncu verisi bekleniyor (2 dakikada bir güncellenir).</td></tr>';
   $('ligSay').textContent = sayi(l.hafta) + ' oyuncu';
