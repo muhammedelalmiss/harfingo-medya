@@ -3,11 +3,12 @@
 1) Yorum cevapları — kullanıcının bir kez onayladığı şablonlarla (11.12.2026):
    * Günün Sorusu gönderisi: doğru cevap → tebrik (ilk bilene özel), çok yakın → "yazımına bak",
      yanlış tahmin → ipucu (yalnızca cevap story'si çıkana kadar), diğer yorum → teşekkür.
+   * BUL BAKALIM Reels serisi ("🎯 BUL BAKALIM #N"): doğruya ✅ (cevabı söylemeden), yanlış tahmine ipucu (24 saat).
    * Diğer gönderi/Reels: dönüşümlü teşekkür.
    Her kişiye bir gönderide en fazla bir cevap; bağlantı içeren yorumlara ve kendi yorumlarımıza cevap yok;
    son 3 günün gönderileri; tur başına en fazla 25 cevap.
 2) Haftanın şampiyonları story'si — pazartesi 09:00'da önizleme Telegram'a, 09:30'da paylaşılır.
-   Son 7 günün Günün Sorusu yorumlarında en çok doğru bilen ilk 3 kişi.
+   Son 7 günün Günün Sorusu + BUL BAKALIM yorumlarında en çok doğru bilen ilk 3 kişi.
 Aç/kapat: /otomasyon ac|kapat ig_yorum · ig_sampiyon  (/var/lib/harfingo-icerik/otomasyon.json)
 """
 import difflib, glob, json, os, random, re, time
@@ -29,6 +30,9 @@ S_DOGRU = ['✅ Doğru! Tebrikler @{u} 🎉', '✅ Bildin @{u}! Az kişi bulabil
 S_YAKIN = '😮 Çok yaklaştın @{u}! Yazımına bir daha bak 👀'
 S_YANLIS = ['🙈 Bu değil @{u}. İpucu: {ipucu}. Bir daha dene!', '❌ Maalesef değil @{u}, ama pes etmek yok! İpucu: {ipucu}']
 S_SORU_DIGER = '🙌 Teşekkürler @{u}! Tahminini yazmayı unutma 😉'
+S_BB_ILK = '🥇 İlk bilen sensin @{u}! Cevabı söyleme, başkaları da bulsun 🤫'
+S_BB_DOGRU = ['✅ Doğru @{u}! Cevabı kimseye söyleme 🤫', '✅ Bildin @{u}! Çözüm bir sonraki bölümde 👀', '✅ Helal @{u}! Bir sonraki bölümü kaçırma 🎯']
+S_BB_YANLIS = ['🙈 Değil @{u}. İpucu: {ipucu}', '❌ Yaklaşamadın @{u} 😅 İpucu: {ipucu}']
 S_GENEL = ['🔥 Teşekkürler @{u}! Yeni bulmacalar için takipte kal 👀', '🙌 Süpersin @{u}! Her gün 21:00\'de yeni soru var 🧩',
            '😄 @{u} bir sonrakinde de bekleriz!']
 
@@ -59,12 +63,27 @@ def sorular():
     out = {}
     for f in glob.glob(str(REPO / 'gun*' / 'gun.json')):
         try:
-            p2 = json.load(open(f, encoding='utf-8')).get('post2', {})
-            if p2.get('no') and p2.get('answer'):
-                out[int(p2['no'])] = (p2['answer'], p2.get('hint') or f'{len(p2["answer"].replace(" ", ""))} harf')
+            g = json.load(open(f, encoding='utf-8'))
         except Exception:
-            pass
+            continue
+        for k, v in g.items():
+            if not isinstance(v, dict) or not v.get('no') or not v.get('answer'):
+                continue
+            ipucu = v.get('hint') or f'{len(v["answer"].replace(" ", ""))} harf'
+            if k == 'post2':
+                out[int(v['no'])] = (v['answer'], ipucu)
+            elif str(v.get('kind', '')).startswith('bb_'):
+                out[('bb', int(v['no']))] = (v['answer'], ipucu)
     return out
+
+
+def soru_anahtari(caption):
+    """Açıklamanın ilk satırından soru: Günün Sorusu → N, BUL BAKALIM bölümü → ('bb', N)."""
+    m = re.search(r'GÜNÜN SORUSU · (\d+)', caption or '')
+    if m:
+        return int(m.group(1))
+    m = re.search(r'BUL BAKALIM #(\d+)', caption or '')
+    return ('bb', int(m.group(1))) if m else None
 
 
 def _zaman(s):
@@ -104,8 +123,9 @@ def yorum_turu(gonderiler, tg=print, en_fazla=25):
             continue
         if simdi - z > timedelta(days=3) or not g.get('comments_count'):
             continue
-        m = re.search(r'GÜNÜN SORUSU · (\d+)', g.get('caption') or '')
-        cevap = soru.get(int(m.group(1))) if m else None
+        anahtar_s = soru_anahtari(g.get('caption'))
+        cevap = soru.get(anahtar_s) if anahtar_s is not None else None
+        seri = isinstance(anahtar_s, tuple)
         yz = sorted(instagram.yorumlar(g['id']), key=lambda y: y.get('timestamp', ''))
         hedef = instagram.sade(cevap[0]) if cevap else ''
         ilk_dogru = next((y['id'] for y in yz if hedef and hedef in instagram.sade(y.get('text', ''))), None)
@@ -121,12 +141,16 @@ def yorum_turu(gonderiler, tg=print, en_fazla=25):
             if cevap:
                 s = instagram.sade(metin)
                 if hedef and hedef in s:
-                    mesaj = S_ILK if y['id'] == ilk_dogru else _secim(S_DOGRU, y['id'])
+                    if seri:
+                        mesaj = S_BB_ILK if y['id'] == ilk_dogru else _secim(S_BB_DOGRU, y['id'])
+                    else:
+                        mesaj = S_ILK if y['id'] == ilk_dogru else _secim(S_DOGRU, y['id'])
                 elif _tahmin_mi(metin):
-                    if _cevap_story_cikti_mi(z):
+                    # ipucu yalnızca cevap açıklanana kadar: soru → ertesi sabah 09:00, seri bölümü → 24 saat
+                    if (simdi - z > timedelta(hours=24)) if seri else _cevap_story_cikti_mi(z):
                         cevaplanan.add(y['id']); continue
                     yakin = difflib.SequenceMatcher(None, s, hedef).ratio() >= 0.75
-                    mesaj = S_YAKIN if yakin else _secim(S_YANLIS, y['id'])
+                    mesaj = S_YAKIN if yakin else _secim(S_BB_YANLIS if seri else S_YANLIS, y['id'])
                 else:
                     mesaj = S_SORU_DIGER
             else:
@@ -151,8 +175,8 @@ def sampiyonlar(gonderiler):
     soru = sorular(); say = {}; ilk = {}
     simdi = datetime.now(timezone.utc)
     for g in gonderiler:
-        m = re.search(r'GÜNÜN SORUSU · (\d+)', g.get('caption') or '')
-        if not m or int(m.group(1)) not in soru:
+        anahtar_s = soru_anahtari(g.get('caption'))
+        if anahtar_s is None or anahtar_s not in soru:
             continue
         try:
             z = _zaman(g['timestamp'])
@@ -160,7 +184,7 @@ def sampiyonlar(gonderiler):
             continue
         if simdi - z > timedelta(days=7, hours=12):
             continue
-        hedef = instagram.sade(soru[int(m.group(1))][0])
+        hedef = instagram.sade(soru[anahtar_s][0])
         for y in instagram.yorumlar(g['id']):
             u = (y.get('username') or '').lower()
             if u and u != 'harfingo' and hedef in instagram.sade(y.get('text', '')):
@@ -183,7 +207,7 @@ def sampiyon_gorseli(liste, yol):
     w = d.textlength('HAFTANIN ŞAMPİYONLARI', font=f(40)) + 80
     d.rounded_rectangle([(W - w) / 2, 150, (W + w) / 2, 230], 40, fill=(240, 108, 60))
     orta(163, 'HAFTANIN ŞAMPİYONLARI', 40, (255, 255, 255))
-    orta(290, 'Günün Sorusu', 96, (255, 215, 106))
+    orta(290, 'Bulmaca Ustaları', 96, (255, 215, 106))
     orta(420, 'Bu hafta en çok doğru bilenler', 44, (255, 255, 255), False)
     renk = [(242, 182, 50), (200, 208, 222), (205, 127, 50)]
     y = 600
@@ -226,7 +250,7 @@ def sampiyon_turu(gonderiler, tg_foto, tg):
         s = {'hafta': hafta, 'liste': liste, 'paylasildi': False}
         if not liste:
             s['paylasildi'] = True
-            tg('🏆 Haftanın şampiyonu: bu hafta Günün Sorusu\'nu doğru bilen olmadı, story paylaşılmayacak.')
+            tg('🏆 Haftanın şampiyonu: bu hafta soruları doğru bilen olmadı, story paylaşılmayacak.')
         else:
             ad = f'sampiyon-{hafta}-{random.randrange(10**6):06d}.jpg'
             sampiyon_gorseli(liste, MEDYA / ad); s['dosya'] = ad

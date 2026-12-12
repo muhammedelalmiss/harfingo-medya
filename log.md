@@ -45,3 +45,6 @@ Kullanıcı onayı ("geçelim"). sunucu/bin/harfingo-igyayin (her dakika): onayl
 
 ## 2026-12-11 — Güvenlik nöbetçisi + AdMob alarmı
 Kullanıcı onayı ("yapalım ... başla"). harfingo-guvenlik: SSH girişi anında, SSH saldırısı/çok engel/HTTP seli alarmı; fail2ban: harfingo-sel (600/dk → 10 dk), sshd sıkı (6/10dk → 2s), recidive (1 hafta). /guvenlik komutu, haftalık rapora güvenlik satırı. Sabah özetine 3+ gündür girmeyen test oyuncuları. Nabız 3 saatte bir AdMob olağandışı tıklama kontrolü.
+
+## 2026-12-12 — BUL BAKALIM serisi (cevapsız Reels)
+Kullanıcı isteği: Reels cevabı vermesin, herkes yorum yazsın, seri olsun, sesli olsun, sunucuya öğretilsin. tools/seri.py: bb_harf, bb_emoji, bb_eksik, bb_sehir (yeni efektler: swap, kalp, flip). Cevap bir sonraki bölümün başında ("dun"). Sunucu "🎯 BUL BAKALIM #N" açıklamasından bölümü tanır; doğruya ✅ (cevabı söylemeden), yanlışa ipucu (24 saat). Şampiyonlar story de serinin doğrularını sayar. Haftalık görev 12:30 ve 19:30 Reels için seriyi üretir. BUL BAKALIM bölüm numarası: henüz yayınlanmadı (ilk bölüm #1).

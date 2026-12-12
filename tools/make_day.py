@@ -1,6 +1,7 @@
 """Harfingo Instagram günlük içerik kiti.
 Kullanım: python3 make_day.py gun.json CIKTI_KLASORU [anahtar1,anahtar2]
 Yeni (v2, tercih edilen) türler için tools/v2.py başlığına bak: hard, hardstory, answer, info, cover2, challenge2.
+Cevapsız Reels serisi "BUL BAKALIM" için tools/seri.py: bb_harf, bb_emoji, bb_eksik, bb_sehir.
 gun.json örneği:
 {
  "post1": {"kind": "cover", "title": "Haftanın şehri", "sub": "Mardin", "plates": [47, 21, 63, 27, 56, 72], "pill": "Çok yakında!"},
@@ -107,7 +108,7 @@ def challenge(c, path):
 
 if __name__ == '__main__':
     spec = json.load(open(sys.argv[1], encoding='utf-8')); out = sys.argv[2]; os.makedirs(out, exist_ok=True)
-    import v2
+    import v2, seri
     fn = {'cover': cover, 'question': question, 'squestion': squestion, 'text': text, **v2.KINDS}
     only = sys.argv[3].split(',') if len(sys.argv) > 3 else None
     for key, c in spec.items():
@@ -115,8 +116,9 @@ if __name__ == '__main__':
         if c['kind'] == 'challenge': challenge(c, os.path.join(out, key + '.mp4'))
         elif c['kind'] == 'challenge2': v2.challenge2(c, os.path.join(out, key + '.mp4'))
         elif c['kind'] == 'cityguess': v2.cityguess(c, os.path.join(out, key + '.mp4'))
+        elif c['kind'] in seri.KINDS: seri.render(c, os.path.join(out, key + '.mp4'))
         else: fn[c['kind']](c).convert('RGB').save(os.path.join(out, key + '.jpg'), quality=93)
-        if c['kind'] in ('challenge', 'challenge2', 'cityguess'):  # Reels asla sessiz çıkmaz
+        if c['kind'] in ('challenge', 'challenge2', 'cityguess') or c['kind'] in seri.KINDS:  # Reels asla sessiz çıkmaz
             import re
             r = subprocess.run(['ffmpeg', '-v', 'info', '-i', os.path.join(out, key + '.mp4'), '-af', 'volumedetect', '-f', 'null', '-'],
                                capture_output=True, text=True).stderr

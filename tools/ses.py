@@ -4,7 +4,7 @@
     muzik('x.wav', sure=13, tohum='SERAMİK', olaylar=[(0.0,'pop'), (1.6,'tik'), (7.6,'bitti'), (8.2,'zil'), ...])
 
 Olay türleri: pop (harf/kutu çıkışı), tik (geri sayım), tik2 (son saniyeler, daha tiz), bitti (süre doldu),
-whoosh (ipucu geliyor), zil (doğru kelime), final (büyük cevap). Tohum aynıysa aynı müzik çıkar; farklı
+whoosh (ipucu geliyor), zil (doğru kelime), final (büyük cevap), swap (harf yer değiştirme), kalp (gerilim), flip (kart çevirme). Tohum aynıysa aynı müzik çıkar; farklı
 günler farklı akor/tempo/enstrüman alır, her Reels aynı şarkıyla çıkmaz.
 """
 import hashlib, wave
@@ -102,6 +102,20 @@ def _sfx(tur, rng):
         for i in range(n):
             acc += a[i] * (x[i] - acc); y[i] = acc
         return 0.5 * y * np.sin(np.pi * t / t[-1])
+    if tur == 'swap':  # kısa hızlı süpürme (harfler yer değiştirirken)
+        n = int(0.18 * SR); t = np.arange(n) / SR
+        f = 900 + 1800 * (t / t[-1])
+        return 0.22 * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / t[-1]) ** 2 + 0.08 * rng.standard_normal(n) * np.sin(np.pi * t / t[-1])
+    if tur == 'kalp':  # kalp atışı: iki boğuk vuruş (gerilim)
+        x = np.zeros(int(0.5 * SR))
+        for s0, g in ((0.0, 1.0), (0.17, 0.7)):
+            n = int(0.16 * SR); t = np.arange(n) / SR
+            y = g * np.sin(2 * np.pi * (48 + 30 * np.exp(-t * 25)) * t) * np.exp(-t * 18)
+            i = int(s0 * SR); x[i:i + n] += y[: len(x) - i]
+        return 0.9 * x
+    if tur == 'flip':  # kart çevirme tıkı
+        n = int(0.05 * SR); t = np.arange(n) / SR
+        return 0.35 * rng.standard_normal(n) * np.exp(-t * 120) + 0.25 * np.sin(2 * np.pi * 1200 * t) * np.exp(-t * 80)
     if tur == 'zil':
         return 0.32 * (_ton(_hz(84), 0.5, 'sin', r=0.18) + 0.5 * _ton(_hz(91), 0.5, 'sin', r=0.12))
     if tur == 'final':
