@@ -299,6 +299,71 @@ async def oyuncu_nabiz(request: Request):
     return JSONResponse({'ok': True})
 
 
+# ---------------- Bulut kaydı: Google ile bağlanan oyuncunun ilerlemesi ----------------
+# Oyun, Firebase kimlik belirteciyle (ID token) ilerlemesini gönderir; yalnızca kendi kaydını okuyup yazabilir.
+# Yeni telefonda/yeniden kurulumda "Google ile giriş" aynı Firebase hesabını açar ve kayıt buradan geri yüklenir.
+FIREBASE_PROJE = os.environ.get('FIREBASE_PROJE', 'harfingo-8c06e')
+_KAYIT_UST = 256 * 1024
+
+
+def _firebase_uid(yetki: str):
+    global _greq
+    if not yetki.startswith('Bearer '):
+        return None
+    try:
+        from google.oauth2 import id_token
+        from google.auth.transport import requests as greq
+        _greq = _greq or greq.Request()
+        c = id_token.verify_firebase_token(yetki[7:], _greq, audience=FIREBASE_PROJE)
+        uid = c.get('user_id') or c.get('sub')
+        return uid if uid and _UID.match(uid) else None
+    except Exception:
+        return None
+
+
+def _kdb():
+    c = _sqlite3.connect(_DURUM_DIR / 'kayit.db', timeout=10)
+    c.execute('CREATE TABLE IF NOT EXISTS kayit(uid TEXT PRIMARY KEY, veri TEXT, seviye INT, puan INT, surum TEXT, zaman REAL)')
+    return c
+
+
+@app.put('/v1/kayit')
+async def kayit_yaz(request: Request):
+    uid = await run_in_threadpool(_firebase_uid, request.headers.get('authorization', ''))
+    if not uid:
+        return JSONResponse({'ok': False}, status_code=401)
+    govde = await request.body()
+    if len(govde) > _KAYIT_UST:
+        return JSONResponse({'ok': False}, status_code=413)
+    try:
+        g = json.loads(govde)
+        veri = g['veri']
+        if not isinstance(veri, dict):
+            raise ValueError
+    except Exception:
+        return JSONResponse({'ok': False}, status_code=400)
+    satir = (uid, json.dumps(veri, ensure_ascii=False, separators=(',', ':')), _sayi(g.get('seviye'), 100000),
+             _sayi(g.get('puan'), 10**9), str(g.get('surum', ''))[:24], time.time())
+    def yaz():
+        c = _kdb(); c.execute('INSERT OR REPLACE INTO kayit VALUES(?,?,?,?,?,?)', satir); c.commit(); c.close()
+    await run_in_threadpool(yaz)
+    return JSONResponse({'ok': True, 'zaman': satir[-1]})
+
+
+@app.get('/v1/kayit')
+async def kayit_oku(request: Request):
+    uid = await run_in_threadpool(_firebase_uid, request.headers.get('authorization', ''))
+    if not uid:
+        return JSONResponse({'ok': False}, status_code=401)
+    def oku():
+        c = _kdb(); r = c.execute('SELECT veri, seviye, puan, zaman FROM kayit WHERE uid = ?', (uid,)).fetchone(); c.close(); return r
+    r = await run_in_threadpool(oku)
+    if not r:
+        return JSONResponse({'ok': False, 'yok': True}, status_code=404)
+    return JSONResponse({'ok': True, 'veri': json.loads(r[0]), 'seviye': r[1], 'puan': r[2], 'zaman': r[3]},
+                        headers={'Cache-Control': 'no-store'})
+
+
 @app.post('/v1/geribildirim')
 async def geribildirim(request: Request):
     """Oyun içi "Görüş bildir": dosyaya yazılır ve Telegram'a iletilir (oyuncu başına günde en fazla 5)."""
