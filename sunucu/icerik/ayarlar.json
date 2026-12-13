@@ -1,12 +1,12 @@
 {
   "_aciklama": "Uygulama ayarları. Değiştirip GitHub'a gönderince 5 dk içinde yayına çıkar; uygulama açılışta okur. Boş metin/0 = kapalı. Tarihler YYYY-AA-GG (o gün dahil).",
   "duyuru": {
-    "id": "",
-    "baslik": "",
-    "metin": "",
-    "buton": "",
-    "link": "",
-    "bitis": ""
+    "id": "ig-bulbakalim-1",
+    "baslik": "Instagram'da BUL BAKALIM 🎯",
+    "metin": "Her gün yeni bulmaca! Cevabı yorumlara ilk yazan ertesi sabah story'de 🥇",
+    "buton": "Takip et",
+    "link": "https://www.instagram.com/harfingo",
+    "bitis": "2026-12-31"
   },
   "etkinlik": {
     "altin_carpani": 1,

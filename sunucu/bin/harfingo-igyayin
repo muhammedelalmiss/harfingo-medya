@@ -122,9 +122,11 @@ def ilk_bilen_ekle(dosya, yol):
         if not ig_oto.acik('ig_ilk_bilen') or not c:
             return
         dun = (datetime.now(TR) - timedelta(days=1)).date()
-        liste = ig_oto.ilk_bilenler(instagram.gonderiler(30), dun)
-        if ig_oto.ilk_bilen_bandi(dosya, liste, c.get('next', 'Yeni soru bu akşam 21:00’de')):
-            tg('🥇 Sabah story\'sine dünün ilk bilenleri eklendi: ' + ', '.join(f'{e} @{u}' for e, u in liste))
+        ist = {}
+        liste = ig_oto.ilk_bilenler(instagram.gonderiler(30), dun, ist)
+        if ig_oto.ilk_bilen_bandi(dosya, liste, c.get('next', 'Yeni soru bu akşam 21:00’de'), ist.get('bilen', 0)):
+            tg('🥇 Sabah story\'sine dünün ilk bilenleri eklendi: ' + ', '.join(f'{e} @{u}' for e, u in liste)
+               + f" · dün {ist.get('deneyen', 0)} kişi denedi, {ist.get('bilen', 0)} kişi bildi")
     except Exception as e:
         print('ilk bilen bandı:', e, flush=True)
 

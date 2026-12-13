@@ -26,13 +26,14 @@ REPO = Path('/opt/harfingo/repo')
 VARLIK = REPO / 'sunucu' / 'varlik'
 
 S_ILK = '🥇 İlk doğru cevap senden geldi @{u}! Tebrikler 🎉 Yarın sabah 09:00 story\'sinde adın olacak 👀'
-S_DOGRU = ['✅ Doğru! Tebrikler @{u} 🎉', '✅ Bildin @{u}! Az kişi bulabildi 👏', '✅ Harikasın @{u}! Yarın 21:00\'de yeni soru var 🧩']
+S_DOGRU = ['✅ Doğru! Tebrikler @{u} 🎉 Bir arkadaşını etiketle, bakalım o bilecek mi 😏', '✅ Bildin @{u}! Az kişi bulabildi 👏', '✅ Harikasın @{u}! Yarın 21:00\'de yeni soru var 🧩']
 S_YAKIN = '😮 Çok yaklaştın @{u}! Yazımına bir daha bak 👀'
 S_YANLIS = ['🙈 Bu değil @{u}. İpucu: {ipucu}. Bir daha dene!', '❌ Maalesef değil @{u}, ama pes etmek yok! İpucu: {ipucu}']
 S_SORU_DIGER = '🙌 Teşekkürler @{u}! Tahminini yazmayı unutma 😉'
 S_BB_ILK = '🥇 İlk bilen sensin @{u}! Cevabı söyleme, başkaları da bulsun 🤫 Yarın sabah story\'de adın olacak 👀'
-S_BB_DOGRU = ['✅ Doğru @{u}! Cevabı kimseye söyleme 🤫', '✅ Bildin @{u}! Çözüm bir sonraki bölümde 👀', '✅ Helal @{u}! Bir sonraki bölümü kaçırma 🎯']
+S_BB_DOGRU = ['✅ Doğru @{u}! Cevabı söyleme ama bir arkadaşını etiketle, o bulabilecek mi 😏', '✅ Bildin @{u}! Çözüm bir sonraki bölümde 👀', '✅ Helal @{u}! Bir sonraki bölümü kaçırma 🎯']
 S_BB_YANLIS = ['🙈 Değil @{u}. İpucu: {ipucu}', '❌ Yaklaşamadın @{u} 😅 İpucu: {ipucu}']
+S_SERI = '🔥 @{u} {n} gündür üst üste bildin! Durdurulamıyorsun 🏆 Haftanın şampiyonu sen olabilirsin 👀'
 S_GENEL = ['🔥 Teşekkürler @{u}! Yeni bulmacalar için takipte kal 👀', '🙌 Süpersin @{u}! Her gün 21:00\'de yeni soru var 🧩',
            '😄 @{u} bir sonrakinde de bekleriz!']
 
@@ -106,6 +107,17 @@ def _secim(liste, anahtar):
     return liste[abs(hash(anahtar)) % len(liste)]
 
 
+def _seri_guncelle(d, u, gun):
+    """Kullanıcının üst üste doğru bildiği gün sayısı (gönderinin TR tarihine göre). Aynı gün birden çok doğru tek sayılır."""
+    sr = d.setdefault('seri', {}); k = sr.get(u, {})
+    son = k.get('son')
+    if son and son >= gun.isoformat():   # aynı gün ya da eski bir gönderiye geç gelen cevap: seri değişmez
+        return k.get('n', 1)
+    n = k.get('n', 0) + 1 if son == (gun - timedelta(days=1)).isoformat() else 1
+    sr[u] = {'son': gun.isoformat(), 'n': n}
+    return n
+
+
 def yorum_turu(gonderiler, tg=print, en_fazla=25):
     """Son 3 günün gönderilerine gelen yeni yorumları şablonla cevaplar. Gönderilen cevap sayısını döndürür."""
     if not acik('ig_yorum') or not instagram.hazir():
@@ -141,7 +153,10 @@ def yorum_turu(gonderiler, tg=print, en_fazla=25):
             if cevap:
                 s = instagram.sade(metin)
                 if hedef and hedef in s:
-                    if seri:
+                    n_seri = _seri_guncelle(d, u.lower(), z.astimezone(TR).date())
+                    if y['id'] != ilk_dogru and n_seri >= 3:
+                        mesaj = S_SERI.replace('{n}', str(n_seri))
+                    elif seri:
                         mesaj = S_BB_ILK if y['id'] == ilk_dogru else _secim(S_BB_DOGRU, y['id'])
                     else:
                         mesaj = S_ILK if y['id'] == ilk_dogru else _secim(S_DOGRU, y['id'])
@@ -210,10 +225,12 @@ def sampiyonlar(gonderiler):
 
 
 # ---------------- sabah story'si: dünün ilk bilenleri ----------------
-def ilk_bilenler(gonderiler, gun):
+def ilk_bilenler(gonderiler, gun, istatistik=None):
     """gun (TR tarihi) içinde paylaşılan soru ve BUL BAKALIM gönderilerinin ilk doğru bilenleri.
-    [(etiket, kullanıcı)] — önce BUL BAKALIM bölümleri, sonra Günün Sorusu; en fazla 3."""
+    [(etiket, kullanıcı)] — önce BUL BAKALIM bölümleri, sonra Günün Sorusu; en fazla 3.
+    istatistik sözlüğü verilirse 'deneyen' ve 'bilen' (farklı kişi sayısı) doldurulur."""
     soru = sorular(); bb, gs = [], []
+    deneyen, bilen = set(), set()
     for g in gonderiler:
         anahtar_s = soru_anahtari(g.get('caption'))
         if anahtar_s is None or anahtar_s not in soru:
@@ -223,7 +240,18 @@ def ilk_bilenler(gonderiler, gun):
                 continue
         except Exception:
             continue
-        u = _ilk_dogru(g, instagram.sade(soru[anahtar_s][0]))
+        hedef = instagram.sade(soru[anahtar_s][0])
+        for y in instagram.yorumlar(g['id']):
+            k = (y.get('username') or '').lower()
+            if not k or k == 'harfingo':
+                continue
+            if hedef in instagram.sade(y.get('text', '')):
+                bilen.add(k); deneyen.add(k)
+            elif _tahmin_mi(y.get('text') or ''):
+                deneyen.add(k)
+        u = _ilk_dogru(g, hedef)
+        if istatistik is not None:
+            istatistik.update(deneyen=len(deneyen), bilen=len(bilen))
         if not u:
             continue
         if isinstance(anahtar_s, tuple):
@@ -233,7 +261,7 @@ def ilk_bilenler(gonderiler, gun):
     return [(e, u) for _, e, u in sorted(bb) + sorted(gs)][:3]
 
 
-def ilk_bilen_bandi(yol, liste, sonraki='Yeni soru bu akşam 21:00’de'):
+def ilk_bilen_bandi(yol, liste, sonraki='Yeni soru bu akşam 21:00’de', bilen=0):
     """'Dünün cevapları' story görseline (1080x1920) ilk bilenler bandını çizer (yerinde).
     Son cevap yazısı ile alttaki test şeridi arasını yeniden düzenler: üstte ilk bilenler bandı,
     altında daha ince sarı "sonraki soru" düğmesi. Yer yetmezse hiçbir şeye dokunmaz. Çizdiyse True."""
@@ -273,6 +301,8 @@ def ilk_bilen_bandi(yol, liste, sonraki='Yeni soru bu akşam 21:00’de'):
     y0 = bas + (son - bas - toplam) // 2
     d.rounded_rectangle([110, y0, W - 110, y0 + h], 34, fill=(255, 255, 255, 26), outline=(242, 182, 50), width=3)
     baslik = 'DÜNÜN İLK BİLENLERİ' if len(liste) > 1 else 'DÜNÜN İLK BİLENİ'
+    if bilen >= 3:
+        baslik += f'  ·  {bilen} KİŞİ BİLDİ'
     d.text((W / 2, y0 + 26), baslik, font=f(26), fill=(255, 215, 106), anchor='mm')
     for i, (etiket, u) in enumerate(liste):
         cy = y0 + BASLIK + i * SATIR + SATIR // 2
