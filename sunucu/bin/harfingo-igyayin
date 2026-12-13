@@ -172,6 +172,9 @@ def main():
     simdi = datetime.now(TR); gun = simdi.date().isoformat()
     if gun < BASLANGIC:
         return
+    # Buffer'a geri devredilen günler (ör. Meta paylaşım iznini engellediğinde): sunucu bu günleri paylaşmaz
+    if gun in oku(REPO / 'instagram' / 'buffer-devir.json', {}).get('gunler', []):
+        return
     d = oku(DURUM, {})
     plan = plan_oku(gun)
     if plan and f'onay:{gun}' not in d:
