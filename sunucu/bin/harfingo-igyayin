@@ -159,6 +159,40 @@ def temizle():
             pass
 
 
+def test_konteyner(d, gun):
+    """instagram/test-istek.json {"id","yol"}: paylaşmadan erişim testi. Yalnızca medya kabı oluşturulur
+    (media_publish YOK, hiçbir şey herkese açık olmaz; yayınlanmayan kap 24 saatte kendiliğinden silinir)."""
+    istek = oku(REPO / 'instagram' / 'test-istek.json', {})
+    tid, yol = str(istek.get('id', '')), istek.get('yol', '')
+    anahtar = f'{gun}|test|{tid}'
+    if not tid or not yol or any(k.endswith(f'|test|{tid}') for k in d):
+        return
+    d[anahtar] = {'durum': 'deneniyor', 'ts': time.time()}; kaydet(d)
+    dosya = None
+    try:
+        url, dosya = medya_hazirla(yol)
+        k = instagram._post('me/media', image_url=url, media_type='STORIES')['id']
+        bitis, durum = time.time() + 180, ''
+        while time.time() < bitis:
+            durum = instagram._get(k, fields='status_code').get('status_code', '')
+            if durum in ('FINISHED', 'ERROR', 'EXPIRED'):
+                break
+            time.sleep(5)
+        d[anahtar] = {'durum': 'test-ok' if durum == 'FINISHED' else 'test-hata', 'kap': durum, 'ts': time.time()}
+        tg('🧪 Instagram erişim testi: ' + ('✅ paylaşım izni çalışıyor (medya hazırlandı, yayınlanmadı).' if durum == 'FINISHED'
+                                          else f'⚠️ medya hazırlanamadı ({durum or "zaman aşımı"}).'))
+    except Exception as e:
+        d[anahtar] = {'durum': 'test-hata', 'hata': str(e)[:400], 'ts': time.time()}
+        tg(f'🧪 Instagram erişim testi: ❌ {str(e)[:300]}')
+    finally:
+        kaydet(d)
+        if dosya:
+            try:
+                dosya.unlink()
+            except OSError:
+                pass
+
+
 def main():
     if not oku(OTO, {}).get('ig_yayin', True):
         return
@@ -170,6 +204,7 @@ def main():
     except OSError:
         return
     simdi = datetime.now(TR); gun = simdi.date().isoformat()
+    test_konteyner(oku(DURUM, {}), gun)
     if gun < BASLANGIC:
         return
     # Buffer'a geri devredilen günler (ör. Meta paylaşım iznini engellediğinde): sunucu bu günleri paylaşmaz
