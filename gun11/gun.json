@@ -1,0 +1,85 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "DİOJEN",
+    "plate": 57,
+    "label": "Günün Sorusu 10",
+    "fact": "Sinoplu filozof; İskender'e 'Gölge etme' dediği anlatılır."
+   },
+   {
+    "word": "ÇILDIR",
+    "plate": 75,
+    "label": "Story sorusu",
+    "fact": "Ardahan'daki göl kışın donar; üstünde atlı kızaklar gezer."
+   }
+  ],
+  "next": "Bugün 15:00 ve 21:00'de zor soru"
+ },
+ "reel1": {
+  "kind": "bb_sehir",
+  "no": 11,
+  "plate": 78,
+  "odak": [
+   0.45,
+   0.6
+  ],
+  "answer": "KARABÜK",
+  "hint": "Bir il · 7 harf",
+  "clues": [
+   "Cumhuriyet'in ilk demir-çelik fabrikasıyla büyüdü.",
+   "UNESCO listesindeki ilçesi adını bir baharattan alır."
+  ],
+  "dun": {
+   "no": 10,
+   "answer": "HÖŞMERİM"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 11,
+  "title": "Bilecik",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "SÖĞÜT",
+  "clues": [
+   "Ertuğrul Gazi'nin türbesi buradadır.",
+   "Osmanlı Beyliği'nin ilk merkezi sayılır.",
+   "Her eylül Ertuğrul Gazi'yi anma şenlikleri yapılan Bilecik ilçesi."
+  ]
+ },
+ "reel": {
+  "kind": "bb_eksik",
+  "no": 12,
+  "answer": "ATEŞ DÜŞTÜĞÜ YERİ YAKAR",
+  "acik": [
+   0,
+   3,
+   5,
+   8,
+   10,
+   13,
+   16,
+   20
+  ],
+  "hint": "Bir atasözü · 4 kelime",
+  "dun": {
+   "no": 11,
+   "answer": "KARABÜK"
+  }
+ },
+ "post2": {
+  "kind": "hard",
+  "no": 11,
+  "plate": 13,
+  "title": "Bitlis",
+  "headline": "Sadece bilenler!",
+  "answer": "AHLAT",
+  "hint": "5 harf (ilçe)",
+  "clues": [
+   "Dünyanın en büyük Türk-İslam mezarlıklarından biri buradadır.",
+   "Selçuklu kümbetleri ve dev mezar taşlarıyla 'açık hava müzesi' denir.",
+   "Van Gölü'nün kuzeybatı kıyısında bir Bitlis ilçesi."
+  ]
+ }
+}

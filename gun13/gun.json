@@ -1,0 +1,82 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "AİZANOİ",
+    "plate": 43,
+    "label": "Günün Sorusu 12",
+    "fact": "Çavdarhisar'daki antik kent; Zeus tapınağı ve 'ilk borsa'."
+   },
+   {
+    "word": "UZUN MEHMET",
+    "plate": 67,
+    "label": "Story sorusu",
+    "fact": "1829'da Ereğli'de taşkömürünü bulan efsanevi kâşif."
+   }
+  ],
+  "next": "Bugün 15:00 ve 21:00'de zor soru"
+ },
+ "reel1": {
+  "kind": "bb_eksik",
+  "no": 15,
+  "answer": "KILI KIRK YARMAK",
+  "acik": [
+   0,
+   2,
+   7,
+   10,
+   13
+  ],
+  "hint": "Bir deyim · 3 kelime",
+  "dun": {
+   "no": 14,
+   "answer": "EDİRNE"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 59,
+  "title": "Tekirdağ",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "RAKOCZİ",
+  "clues": [
+   "Habsburglara karşı ayaklanan bir Macar prensi, sürgün yıllarını bu şehirde geçirdi.",
+   "1735'te burada öldü; evi bugün müze.",
+   "Tekirdağ'da Macar ziyaretçilerin uğrak yeri olan prens."
+  ]
+ },
+ "reel": {
+  "kind": "bb_sehir",
+  "no": 16,
+  "plate": 46,
+  "odak": [
+   0.5,
+   0.62
+  ],
+  "answer": "KAHRAMANMARAŞ",
+  "hint": "Bir il · 13 harf",
+  "clues": [
+   "Keçi sütü ve salep sayesinde bıçakla kesilen dondurmasıyla ünlü.",
+   "Kurtuluş Savaşı'ndaki direnişi için adına bir unvan eklendi."
+  ],
+  "dun": {
+   "no": 15,
+   "answer": "KILI KIRK YARMAK"
+  }
+ },
+ "post2": {
+  "kind": "hard",
+  "no": 13,
+  "plate": 40,
+  "title": "Kırşehir",
+  "headline": "Haftanın en zoru!",
+  "answer": "CACABEY",
+  "hint": "7 harf (medrese)",
+  "clues": [
+   "13. yüzyılda yapıldı; gökyüzünü gözlemek için kullanıldığı için 'gökbilim medresesi' denir.",
+   "Kubbesindeki açıklık ve minaresinin gözlem için kullanıldığı anlatılır.",
+   "Kırşehir'in merkezinde; adını yaptıran Selçuklu emirinden alır."
+  ]
+ }
+}

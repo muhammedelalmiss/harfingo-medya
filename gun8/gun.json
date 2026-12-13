@@ -1,0 +1,72 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "SEVERUS",
+    "plate": 2,
+    "label": "Günün Sorusu 7",
+    "fact": "Adıyaman'daki Cendere Köprüsü, imparator Septimius Severus adına yapıldı."
+   },
+   {
+    "word": "YANARTAŞ",
+    "plate": 7,
+    "label": "Story sorusu",
+    "fact": "Çıralı'da kayalardan sızan gaz binlerce yıldır kendiliğinden yanar."
+   }
+  ],
+  "next": "Bugün 15:00 ve 21:00'de zor soru"
+ },
+ "reel1": {
+  "kind": "bb_harf",
+  "no": 5,
+  "letters": "LASOSGASAS",
+  "answer": "SAGALASSOS",
+  "hint": "Burdur'da bir antik kent · 10 harf",
+  "dun": {
+   "no": 4,
+   "answer": "MARDİN"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 37,
+  "title": "Kastamonu",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "SİYEZ",
+  "clues": [
+   "Dünyanın en eski buğday türlerinden biri; batıda 'einkorn' diye bilinir.",
+   "Binlerce yıl önce yabani atasından ilk evcilleştirilen buğdaylardandır.",
+   "Kastamonu İhsangazi'de ekilir; bulguru coğrafi işaretlidir."
+  ]
+ },
+ "reel": {
+  "kind": "bb_emoji",
+  "no": 6,
+  "emojis": [
+   "🌰",
+   "🍒",
+   "🏝️"
+  ],
+  "answer": "GİRESUN",
+  "hint": "Bir il · 7 harf",
+  "dun": {
+   "no": 5,
+   "answer": "SAGALASSOS"
+  }
+ },
+ "post2": {
+  "kind": "hard",
+  "no": 8,
+  "plate": 38,
+  "title": "Kayseri",
+  "headline": "Sadece bilenler!",
+  "answer": "KÜLTEPE",
+  "hint": "7 harf (höyük)",
+  "clues": [
+   "Anadolu'da yazının ilk kullanıldığı yer sayılır; binlerce kil tablet bulundu.",
+   "Asurlu tüccarlar burada 'karum' denen bir ticaret kolonisi kurdu; antik adı Kaniş.",
+   "Kayseri'nin yaklaşık 20 km kuzeydoğusunda bir höyük."
+  ]
+ }
+}

@@ -1,0 +1,86 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "KÜLTEPE",
+    "plate": 38,
+    "label": "Günün Sorusu 8",
+    "fact": "Antik Kaniş; Asurlu tüccarların kil tabletleri burada bulundu."
+   },
+   {
+    "word": "SİYEZ",
+    "plate": 37,
+    "label": "Story sorusu",
+    "fact": "Kastamonu'nun 'einkorn' buğdayı; dünyanın en eski buğdaylarından."
+   }
+  ],
+  "next": "Bugün 15:00 ve 21:00'de zor soru"
+ },
+ "reel1": {
+  "kind": "bb_eksik",
+  "no": 7,
+  "answer": "ÜZÜM ÜZÜME BAKA BAKA KARARIR",
+  "acik": [
+   0,
+   3,
+   6,
+   9,
+   11,
+   14,
+   18,
+   21,
+   25
+  ],
+  "hint": "Bir atasözü · 5 kelime",
+  "dun": {
+   "no": 6,
+   "answer": "GİRESUN"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 64,
+  "title": "Uşak",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "KARUN",
+  "clues": [
+   "Yurt dışına kaçırılan Lidya eserleri uzun bir davadan sonra 1993'te geri getirildi.",
+   "Koleksiyonun en ünlüsü kanatlı denizatı broşu, Uşak Müzesi'nden çalınıp yıllar sonra bulundu.",
+   "Hazineye adını veren zengin Lidya kralı."
+  ]
+ },
+ "reel": {
+  "kind": "bb_sehir",
+  "no": 8,
+  "plate": 44,
+  "odak": [
+   0.5,
+   0.62
+  ],
+  "answer": "MALATYA",
+  "hint": "Bir il · 7 harf",
+  "clues": [
+   "Dünyada kuru kayısının başkenti sayılır.",
+   "Arslantepe Höyüğü bu ilde, UNESCO Dünya Mirası listesinde."
+  ],
+  "dun": {
+   "no": 7,
+   "answer": "ÜZÜM ÜZÜME BAKA BAKA KARARIR"
+  }
+ },
+ "post2": {
+  "kind": "hard",
+  "no": 9,
+  "plate": 19,
+  "title": "Çorum",
+  "headline": "Sadece bilenler!",
+  "answer": "ALACAHÖYÜK",
+  "hint": "10 harf (höyük)",
+  "clues": [
+   "Ankara'nın eski simgesi 'Hitit Güneşi', aslında buradan çıkan bronz bir sancak başlığıdır.",
+   "Girişindeki sfenksli kapısıyla ünlüdür.",
+   "Çorum'da, Hattuşa'ya yakın bir höyük."
+  ]
+ }
+}

@@ -1,0 +1,73 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "AHLAT",
+    "plate": 13,
+    "label": "Günün Sorusu 11",
+    "fact": "Selçuklu Meydan Mezarlığı, Van Gölü kıyısındaki bu ilçede."
+   },
+   {
+    "word": "SÖĞÜT",
+    "plate": 11,
+    "label": "Story sorusu",
+    "fact": "Ertuğrul Gazi'nin türbesi; Osmanlı'nın ilk merkezi sayılır."
+   }
+  ],
+  "next": "Bugün 15:00 ve 21:00'de zor soru"
+ },
+ "reel1": {
+  "kind": "bb_harf",
+  "no": 13,
+  "letters": "KEFNAYSAH",
+  "answer": "HASANKEYF",
+  "hint": "Dicle kıyısında tarihi bir ilçe · 9 harf",
+  "dun": {
+   "no": 12,
+   "answer": "ATEŞ DÜŞTÜĞÜ YERİ YAKAR"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 67,
+  "title": "Zonguldak",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "UZUN MEHMET",
+  "hint": "4 + 6 harf",
+  "clues": [
+   "Kara elmasın hikâyesi onunla başlar.",
+   "1829'da Ereğli Köseağzı'nda bulduğu yanan kara taşları İstanbul'a götürdü.",
+   "Zonguldak'ta heykeli olan efsanevi kömür kâşifi."
+  ]
+ },
+ "reel": {
+  "kind": "bb_emoji",
+  "no": 14,
+  "emojis": [
+   "🤼",
+   "🧼",
+   "🕌"
+  ],
+  "answer": "EDİRNE",
+  "hint": "Bir il · 6 harf",
+  "dun": {
+   "no": 13,
+   "answer": "HASANKEYF"
+  }
+ },
+ "post2": {
+  "kind": "hard",
+  "no": 12,
+  "plate": 43,
+  "title": "Kütahya",
+  "headline": "Sadece bilenler!",
+  "answer": "AİZANOİ",
+  "hint": "7 harf (antik kent)",
+  "clues": [
+   "Duvarına kazınmış Roma fiyat fermanı yüzünden 'dünyanın ilk borsası' denir.",
+   "Anadolu'nun en iyi korunmuş Zeus tapınaklarından birine sahiptir.",
+   "Kütahya Çavdarhisar'da bir antik kent."
+  ]
+ }
+}

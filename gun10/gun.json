@@ -1,0 +1,72 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "ALACAHÖYÜK",
+    "plate": 19,
+    "label": "Günün Sorusu 9",
+    "fact": "'Hitit Güneşi' sancakları ve Sfenksli Kapı buradan."
+   },
+   {
+    "word": "KARUN",
+    "plate": 64,
+    "label": "Story sorusu",
+    "fact": "Lidya kralı Karun'un hazinesi 1993'te Uşak'a geri getirildi."
+   }
+  ],
+  "next": "Bugün 15:00 ve 21:00'de zor soru"
+ },
+ "reel1": {
+  "kind": "bb_emoji",
+  "no": 9,
+  "emojis": [
+   "👄",
+   "👂",
+   "😁"
+  ],
+  "answer": "AĞZI KULAKLARINDA",
+  "hint": "Bir deyim · 2 kelime",
+  "dun": {
+   "no": 8,
+   "answer": "MALATYA"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 75,
+  "title": "Ardahan",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "ÇILDIR",
+  "clues": [
+   "Kışın donan yüzeyinde atlı kızaklar gezer.",
+   "Buzda delik açılıp balık tutulur; 'Eskimo usulü' denir.",
+   "Ardahan'da, yaklaşık 1959 metre yükseklikte bir göl."
+  ]
+ },
+ "reel": {
+  "kind": "bb_harf",
+  "no": 10,
+  "letters": "RİMŞEHMÖ",
+  "answer": "HÖŞMERİM",
+  "hint": "Bir tatlı · 8 harf",
+  "dun": {
+   "no": 9,
+   "answer": "AĞZI KULAKLARINDA"
+  }
+ },
+ "post2": {
+  "kind": "hard",
+  "no": 10,
+  "plate": 57,
+  "title": "Sinop",
+  "headline": "Sadece bilenler!",
+  "answer": "DİOJEN",
+  "hint": "6 harf (filozof)",
+  "clues": [
+   "Evi yoktu; bir fıçının içinde yaşadığı anlatılır.",
+   "Büyük İskender ne istediğini sorunca 'Gölge etme, başka ihsan istemem' dediği söylenir.",
+   "Sinop'ta doğdu; kentte heykeli var."
+  ]
+ }
+}

@@ -56,3 +56,15 @@ Kullanıcı: "2 yeni oyuncu" bildirimleri yanlış görünüyor, panoda oyuncula
 
 ## 2026-12-12 — Davet hunisi
 Test sayfası düğmeleri /git/{grup,test,indir} üzerinden sayılıyor (huni.db, davet kodu ?d=). /davet artık kişiye özel kodlu link veriyor; /huni komutu ve haftalık raporda huni satırı. Sayfaya "2-3 dakika bekle" uyarısı eklendi.
+
+## 2026-12-13 — Hafta planı 14–20 Aralık (plan-2026-12-14.json, Telegram onayı bekliyor)
+Geçen hafta performansı: istatistik adresi bu çalışmada okunamadı (WebFetch izni zaman aşımına uğradı), sayı yok. BUL BAKALIM #1–#2 13 Ara'da (Buffer) yayınlandı; karşılaştırılacak veri henüz yok. Bu yüzden 4 format eşit dağıtıldı (her biri 3 kez), hashtag setleri korundu.
+Deney: bb_emoji ve bb_harf açıklamalarına videoda olmayan küçük ek ipucu cümlesi kondu (ör. #6 "emojilerden biri adını bu şehirden almış olabilir"); gelecek hafta yorum sayısını #2 (ek ipucusuz) ile karşılaştır. Açıklamalardaki çağrıya "İlk bilen yarın sabah story'de 🥇" eklendi.
+- 2026-12-14 gun7: (önceden hazır, onaylı, Buffer) BB #3 SAKLA SAMANI GELİR ZAMANI · story YANARTAŞ (7) · BB #4 MARDİN · Soru 7 SEVERUS (2)
+- 2026-12-15 gun8: sabah SEVERUS + YANARTAŞ · BB #5 bb_harf SAGALASSOS · story Kastamonu (37) SİYEZ · BB #6 bb_emoji GİRESUN (🌰🍒🏝️) · Soru 8 Kayseri (38) KÜLTEPE
+- 2026-12-16 gun9: sabah KÜLTEPE + SİYEZ · BB #7 bb_eksik ÜZÜM ÜZÜME BAKA BAKA KARARIR · story Uşak (64) KARUN · BB #8 bb_sehir MALATYA (44) · Soru 9 Çorum (19) ALACAHÖYÜK
+- 2026-12-17 gun10: sabah ALACAHÖYÜK + KARUN · BB #9 bb_emoji AĞZI KULAKLARINDA (👄👂😁) · story Ardahan (75) ÇILDIR · BB #10 bb_harf HÖŞMERİM · Soru 10 Sinop (57) DİOJEN
+- 2026-12-18 gun11: sabah DİOJEN + ÇILDIR · BB #11 bb_sehir KARABÜK (78) · story Bilecik (11) SÖĞÜT · BB #12 bb_eksik ATEŞ DÜŞTÜĞÜ YERİ YAKAR · Soru 11 Bitlis (13) AHLAT
+- 2026-12-19 gun12: sabah AHLAT + SÖĞÜT · BB #13 bb_harf HASANKEYF · story Zonguldak (67) UZUN MEHMET · BB #14 bb_emoji EDİRNE (🤼🧼🕌) · Soru 12 Kütahya (43) AİZANOİ
+- 2026-12-20 gun13: sabah AİZANOİ + UZUN MEHMET · BB #15 bb_eksik KILI KIRK YARMAK · story Tekirdağ (59) RAKOCZİ · BB #16 bb_sehir KAHRAMANMARAŞ (46) · Soru 13 Kırşehir (40) CACABEY (haftanın en zoru)
+→ 21 Aralık sabah story'si: CACABEY (40, Cacabey Gökbilim Medresesi) + RAKOCZİ (59, Rakoczi Müzesi). Sonraki BUL BAKALIM #17, "dun": {"no": 16, "answer": "KAHRAMANMARAŞ"}. Günün Sorusu 14'ten devam.
