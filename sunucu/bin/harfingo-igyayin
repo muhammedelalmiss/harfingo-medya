@@ -105,8 +105,34 @@ def medya_hazirla(yol):
     return f'https://{ALAN}/ig/{ad}', hedef
 
 
+def cevap_story_mu(yol):
+    """gunN/story1.jpg gibi bir yol o günün gun.json'unda 'answer' (Dünün cevapları) türündeyse ayarlarını, değilse None döndürür."""
+    m = re.match(r'^(gun\d+)/(\w+)\.jpg$', yol or '')
+    if not m:
+        return None
+    c = oku(REPO / m.group(1) / 'gun.json', {}).get(m.group(2))
+    return c if isinstance(c, dict) and c.get('kind') == 'answer' else None
+
+
+def ilk_bilen_ekle(dosya, yol):
+    """Dünün cevapları story'sine dünün ilk bilenlerini ekler (otomasyon: ig_ilk_bilen). Hata paylaşımı durdurmaz."""
+    try:
+        import ig_oto
+        c = cevap_story_mu(yol)
+        if not ig_oto.acik('ig_ilk_bilen') or not c:
+            return
+        dun = (datetime.now(TR) - timedelta(days=1)).date()
+        liste = ig_oto.ilk_bilenler(instagram.gonderiler(30), dun)
+        if ig_oto.ilk_bilen_bandi(dosya, liste, c.get('next', 'Yeni soru bu akşam 21:00’de')):
+            tg('🥇 Sabah story\'sine dünün ilk bilenleri eklendi: ' + ', '.join(f'{e} @{u}' for e, u in liste))
+    except Exception as e:
+        print('ilk bilen bandı:', e, flush=True)
+
+
 def paylas(p):
     url, dosya = medya_hazirla(p['yol'])
+    if p['tur'] == 'story':
+        ilk_bilen_ekle(dosya, p['yol'])
     try:
         if p['tur'] == 'story':
             alan = {'video_url': url, 'media_type': 'STORIES'} if url.endswith('.mp4') else {'image_url': url, 'media_type': 'STORIES'}

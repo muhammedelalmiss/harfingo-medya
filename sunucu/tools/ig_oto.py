@@ -25,12 +25,12 @@ ALAN = os.environ.get('HARFINGO_DOMAIN', '49-12-226-254.sslip.io')
 REPO = Path('/opt/harfingo/repo')
 VARLIK = REPO / 'sunucu' / 'varlik'
 
-S_ILK = '🥇 İlk doğru cevap senden geldi @{u}! Tebrikler 🎉'
+S_ILK = '🥇 İlk doğru cevap senden geldi @{u}! Tebrikler 🎉 Yarın sabah 09:00 story\'sinde adın olacak 👀'
 S_DOGRU = ['✅ Doğru! Tebrikler @{u} 🎉', '✅ Bildin @{u}! Az kişi bulabildi 👏', '✅ Harikasın @{u}! Yarın 21:00\'de yeni soru var 🧩']
 S_YAKIN = '😮 Çok yaklaştın @{u}! Yazımına bir daha bak 👀'
 S_YANLIS = ['🙈 Bu değil @{u}. İpucu: {ipucu}. Bir daha dene!', '❌ Maalesef değil @{u}, ama pes etmek yok! İpucu: {ipucu}']
 S_SORU_DIGER = '🙌 Teşekkürler @{u}! Tahminini yazmayı unutma 😉'
-S_BB_ILK = '🥇 İlk bilen sensin @{u}! Cevabı söyleme, başkaları da bulsun 🤫'
+S_BB_ILK = '🥇 İlk bilen sensin @{u}! Cevabı söyleme, başkaları da bulsun 🤫 Yarın sabah story\'de adın olacak 👀'
 S_BB_DOGRU = ['✅ Doğru @{u}! Cevabı kimseye söyleme 🤫', '✅ Bildin @{u}! Çözüm bir sonraki bölümde 👀', '✅ Helal @{u}! Bir sonraki bölümü kaçırma 🎯']
 S_BB_YANLIS = ['🙈 Değil @{u}. İpucu: {ipucu}', '❌ Yaklaşamadın @{u} 😅 İpucu: {ipucu}']
 S_GENEL = ['🔥 Teşekkürler @{u}! Yeni bulmacalar için takipte kal 👀', '🙌 Süpersin @{u}! Her gün 21:00\'de yeni soru var 🧩',
@@ -171,8 +171,18 @@ def yorum_turu(gonderiler, tg=print, en_fazla=25):
 
 
 # ---------------- haftanın şampiyonları ----------------
+def _ilk_dogru(g, hedef, ben='harfingo'):
+    """Bir gönderide ilk doğru cevabı yazan kullanıcı (zaman sırasına göre)."""
+    for y in sorted(instagram.yorumlar(g['id']), key=lambda y: y.get('timestamp', '')):
+        u = (y.get('username') or '').lower()
+        if u and u != ben and hedef in instagram.sade(y.get('text', '')):
+            return u
+    return None
+
+
 def sampiyonlar(gonderiler):
-    soru = sorular(); say = {}; ilk = {}
+    """Son 7 gün: her doğru cevap 1 puan, ilk bilen +2 puan. [(kullanıcı, puan, doğru sayısı)] ilk 3."""
+    soru = sorular(); say = {}; ilk = {}; bonus = {}
     simdi = datetime.now(timezone.utc)
     for g in gonderiler:
         anahtar_s = soru_anahtari(g.get('caption'))
@@ -185,13 +195,103 @@ def sampiyonlar(gonderiler):
         if simdi - z > timedelta(days=7, hours=12):
             continue
         hedef = instagram.sade(soru[anahtar_s][0])
-        for y in instagram.yorumlar(g['id']):
+        yz = sorted(instagram.yorumlar(g['id']), key=lambda y: y.get('timestamp', ''))
+        birinci = None
+        for y in yz:
             u = (y.get('username') or '').lower()
             if u and u != 'harfingo' and hedef in instagram.sade(y.get('text', '')):
                 say.setdefault(u, set()).add(g['id'])
                 ilk[u] = min(ilk.get(u, '9'), y.get('timestamp', '9'))
-    sira = sorted(say, key=lambda u: (-len(say[u]), ilk[u]))[:3]
-    return [(u, len(say[u])) for u in sira]
+                if birinci is None:
+                    birinci = u; bonus[u] = bonus.get(u, 0) + 2
+    puan = {u: len(say[u]) + bonus.get(u, 0) for u in say}
+    sira = sorted(say, key=lambda u: (-puan[u], -len(say[u]), ilk[u]))[:3]
+    return [(u, puan[u], len(say[u])) for u in sira]
+
+
+# ---------------- sabah story'si: dünün ilk bilenleri ----------------
+def ilk_bilenler(gonderiler, gun):
+    """gun (TR tarihi) içinde paylaşılan soru ve BUL BAKALIM gönderilerinin ilk doğru bilenleri.
+    [(etiket, kullanıcı)] — önce BUL BAKALIM bölümleri, sonra Günün Sorusu; en fazla 3."""
+    soru = sorular(); bb, gs = [], []
+    for g in gonderiler:
+        anahtar_s = soru_anahtari(g.get('caption'))
+        if anahtar_s is None or anahtar_s not in soru:
+            continue
+        try:
+            if _zaman(g['timestamp']).astimezone(TR).date() != gun:
+                continue
+        except Exception:
+            continue
+        u = _ilk_dogru(g, instagram.sade(soru[anahtar_s][0]))
+        if not u:
+            continue
+        if isinstance(anahtar_s, tuple):
+            bb.append((anahtar_s[1], f'BUL BAKALIM #{anahtar_s[1]}', u))
+        else:
+            gs.append((anahtar_s, f'Günün Sorusu {anahtar_s}', u))
+    return [(e, u) for _, e, u in sorted(bb) + sorted(gs)][:3]
+
+
+def ilk_bilen_bandi(yol, liste, sonraki='Yeni soru bu akşam 21:00’de'):
+    """'Dünün cevapları' story görseline (1080x1920) ilk bilenler bandını çizer (yerinde).
+    Son cevap yazısı ile alttaki test şeridi arasını yeniden düzenler: üstte ilk bilenler bandı,
+    altında daha ince sarı "sonraki soru" düğmesi. Yer yetmezse hiçbir şeye dokunmaz. Çizdiyse True."""
+    from PIL import Image, ImageDraw, ImageFont
+    if not liste:
+        return False
+    im = Image.open(yol).convert('RGB')
+    W, H = im.size
+    if (W, H) != (1080, 1920):
+        return False
+    px = im.load()
+    alt = None  # sarı düğmenin üst kenarı (≈1530)
+    for y in range(1480, 1700):
+        r, g, b = px[W // 2, y]
+        if r > 220 and 160 < g < 200 and b < 90:
+            alt = y; break
+    if alt is None:
+        return False
+    ust = 300  # üstteki son beyaz yazı satırı
+    for y in range(alt - 12, 300, -1):
+        if any(min(px[x, y]) > 200 for x in range(100, W - 100, 3)):
+            ust = y; break
+    bas, son = ust + 22, alt + 132          # düzenlenecek bölge (sarı düğme dahil, test şeridinden önce)
+    DUGME, ARA, BASLIK, SATIR = 72, 18, 44, 48
+    sigan = (son - bas - DUGME - ARA - BASLIK - 16) // SATIR
+    liste = liste[:max(0, min(3, sigan))]
+    if not liste:
+        return False
+    for y in range(bas, son):               # bölgeyi zemin rengiyle temizle (gradyan korunur)
+        c = px[12, y]
+        for x in range(W):
+            px[x, y] = c
+    f = lambda s, b=True: ImageFont.truetype(str(VARLIK / ('Poppins-Bold.ttf' if b else 'Poppins-Medium.ttf')), s)
+    d = ImageDraw.Draw(im, 'RGBA')
+    h = BASLIK + len(liste) * SATIR + 16
+    toplam = h + ARA + DUGME
+    y0 = bas + (son - bas - toplam) // 2
+    d.rounded_rectangle([110, y0, W - 110, y0 + h], 34, fill=(255, 255, 255, 26), outline=(242, 182, 50), width=3)
+    baslik = 'DÜNÜN İLK BİLENLERİ' if len(liste) > 1 else 'DÜNÜN İLK BİLENİ'
+    d.text((W / 2, y0 + 26), baslik, font=f(26), fill=(255, 215, 106), anchor='mm')
+    for i, (etiket, u) in enumerate(liste):
+        cy = y0 + BASLIK + i * SATIR + SATIR // 2
+        metin = f'{etiket}: @{u}'
+        sz = 34
+        while d.textlength(metin, font=f(sz)) > 700 and sz > 20:
+            sz -= 2
+        tw = d.textlength(metin, font=f(sz)); x = (W - tw) / 2 + 24
+        d.ellipse([x - 50, cy - 19, x - 12, cy + 19], fill=(242, 182, 50))
+        d.text((x - 31, cy + 1), '1', font=f(24), fill=(22, 38, 74), anchor='mm')
+        d.text((x, cy), metin, font=f(sz), fill=(255, 255, 255), anchor='lm')
+    yb = y0 + h + ARA
+    ss = 38
+    while d.textlength(sonraki, font=f(ss)) > 700 and ss > 24:
+        ss -= 2
+    d.rounded_rectangle([170, yb, W - 170, yb + DUGME], DUGME // 2, fill=(242, 182, 50))
+    d.text((W / 2, yb + DUGME / 2 + 1), sonraki, font=f(ss), fill=(22, 38, 74), anchor='mm')
+    im.save(yol, quality=92)
+    return True
 
 
 def sampiyon_gorseli(liste, yol):
@@ -211,7 +311,7 @@ def sampiyon_gorseli(liste, yol):
     orta(420, 'Bu hafta en çok doğru bilenler', 44, (255, 255, 255), False)
     renk = [(242, 182, 50), (200, 208, 222), (205, 127, 50)]
     y = 600
-    for i, (u, k) in enumerate(liste):
+    for i, (u, k, dg) in enumerate(liste):
         h = 220 if i == 0 else 180
         d.rounded_rectangle([90, y, W - 90, y + h], 44, fill=(255, 255, 255, 40) if False else (36, 70, 128))
         r = 62 if i == 0 else 52; cx, cy = 200, y + h / 2
@@ -222,7 +322,7 @@ def sampiyon_gorseli(liste, yol):
         while d.textlength(ad, font=f(sz)) > 620 and sz > 34:
             sz -= 2
         d.text((300, cy - 2), ad, font=f(sz), fill=(255, 255, 255), anchor='ls')
-        d.text((300, cy + 16), f'{k} doğru cevap', font=f(40, False), fill=(174, 189, 219), anchor='lt')
+        d.text((300, cy + 16), f'{k} puan · {dg} doğru', font=f(40, False), fill=(174, 189, 219), anchor='lt')
         y += h + 40
     orta(1480, 'Sen de bu listeye gir!', 58, (255, 255, 255))
     orta(1565, 'Her gün 21:00\'de yeni soru', 44, GOLD, False)
@@ -255,7 +355,7 @@ def sampiyon_turu(gonderiler, tg_foto, tg):
             ad = f'sampiyon-{hafta}-{random.randrange(10**6):06d}.jpg'
             sampiyon_gorseli(liste, MEDYA / ad); s['dosya'] = ad
             tg_foto(MEDYA / ad, '🏆 Haftanın şampiyonları story\'si 09:30\'da paylaşılacak:\n'
-                    + '\n'.join(f'{i + 1}. @{u} ({k} doğru)' for i, (u, k) in enumerate(liste))
+                    + '\n'.join(f'{i + 1}. @{u} ({k} puan, {dg} doğru)' for i, (u, k, dg) in enumerate(liste))
                     + '\n\nİstemezsen: /otomasyon kapat ig_sampiyon')
         d['sampiyon'] = s; _kaydet(d)
         return
@@ -263,7 +363,7 @@ def sampiyon_turu(gonderiler, tg_foto, tg):
         s['paylasildi'] = True; d['sampiyon'] = s; _kaydet(d)  # hata olursa tekrar denemesin (çift paylaşım riski)
         try:
             mid = instagram.story_paylas(f'https://{ALAN}/ig/{s["dosya"]}')
-            tg(f'🏆 Şampiyonlar story\'si paylaşıldı ({", ".join("@" + u for u, _ in s["liste"])}).')
+            tg(f'🏆 Şampiyonlar story\'si paylaşıldı ({", ".join("@" + x[0] for x in s["liste"])}).')
             print('ig sampiyon story', mid, flush=True)
         except Exception as e:
             tg(f'⚠️ Şampiyonlar story\'si paylaşılamadı: {str(e)[:200]}')
