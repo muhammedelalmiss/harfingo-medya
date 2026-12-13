@@ -364,6 +364,53 @@ async def kayit_oku(request: Request):
                         headers={'Cache-Control': 'no-store'})
 
 
+# ---------------- Ödül kodları ve arkadaş daveti (kurallar api/odul.py) ----------------
+import odul as _odul
+_KOD_DENEME = {}
+
+
+@app.get('/v1/davet')
+async def davet_bilgi(request: Request):
+    uid = await run_in_threadpool(_firebase_uid, request.headers.get('authorization', ''))
+    if not uid:
+        return JSONResponse({'ok': False}, status_code=401)
+    b = await run_in_threadpool(_odul.davet_bilgisi, _DURUM_DIR, uid)
+    return JSONResponse({'ok': True, **b}, headers={'Cache-Control': 'no-store'})
+
+
+@app.post('/v1/odul/al')
+async def davet_odul_al(request: Request):
+    uid = await run_in_threadpool(_firebase_uid, request.headers.get('authorization', ''))
+    if not uid:
+        return JSONResponse({'ok': False}, status_code=401)
+    r = await run_in_threadpool(_odul.odul_al, _DURUM_DIR, uid)
+    if r['altin']:
+        await run_in_threadpool(play.telegram, f'🤝 Davet ödülü verildi: +{r["altin"]} altın · getirdikleri: {", ".join(a or "?" for a in r["adlar"])}')
+    return JSONResponse({'ok': True, **r})
+
+
+@app.post('/v1/kod')
+async def kod_gir(request: Request):
+    uid = await run_in_threadpool(_firebase_uid, request.headers.get('authorization', ''))
+    if not uid:
+        return JSONResponse({'ok': False, 'mesaj': 'Oturum doğrulanamadı, biraz sonra tekrar dene.'}, status_code=401)
+    gun = time.strftime('%Y-%m-%d'); k = (uid, gun)
+    _KOD_DENEME[k] = _KOD_DENEME.get(k, 0) + 1
+    if _KOD_DENEME[k] > 15:   # kod tahmin etmeye karşı
+        return JSONResponse({'ok': False, 'mesaj': 'Bugün çok fazla deneme yaptın, yarın tekrar dene.'}, status_code=429)
+    try:
+        g = await request.json()
+    except Exception:
+        g = {}
+    r = await run_in_threadpool(_odul.kod_kullan, _DURUM_DIR, uid, str(g.get('kod', '')), _sayi(g.get('seviye'), 100000) or 0)
+    if r.get('ok'):
+        if r['tur'] == 'davet':
+            await run_in_threadpool(play.telegram, f'🤝 Yeni davet: {r.get("davetci") or "bir oyuncu"} bir arkadaşını getirdi (+{r["altin"]} altın hediye)')
+        else:
+            await run_in_threadpool(play.telegram, f'🎟️ Ödül kodu kullanıldı: +{r["altin"]} altın')
+    return JSONResponse(r)
+
+
 @app.post('/v1/geribildirim')
 async def geribildirim(request: Request):
     """Oyun içi "Görüş bildir": dosyaya yazılır ve Telegram'a iletilir (oyuncu başına günde en fazla 5)."""

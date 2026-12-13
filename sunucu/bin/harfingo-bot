@@ -156,7 +156,8 @@ def k_yardim(_):
         '/hazirlik – üretim (yayın) başvurusu hazırlık paketi\n'
         '/guvenlik – sunucu güvenlik durumu (/guvenlik 7 → son 7 gün)\n'
         '/oyuncular – oyuncu listesi: ad, seviye, puan, son görülme\n'
-        '/huni – davet hunisi: test sayfası → gruba katıl → test kullanıcısı ol → indir\n\n'
+        '/huni – davet hunisi: test sayfası → gruba katıl → test kullanıcısı ol → indir\n'
+        '/kod 50 1 7 – oyunda kullanılacak ödül kodu üret · /kodlar – kodlar ve arkadaş davetleri\n\n'
         'Kalıcı her işlem önce onay ister.')
 
 
@@ -663,6 +664,55 @@ def k_davet(arg):
             '1 gün içinde "Test kullanıcısı ol" adımına gelmezse sana ona özel hazır bir hatırlatma mesajı gönderirim.')
 
 
+def _odul_mod():
+    import importlib, sys as _s
+    if '/opt/harfingo/repo/sunucu/api' not in _s.path:
+        _s.path.insert(0, '/opt/harfingo/repo/sunucu/api')
+    import odul
+    return importlib.reload(odul)
+
+
+def _odul_sahip():
+    """odul.db'yi API'nin kullanıcısına bırak (bot root çalışır)."""
+    import shutil
+    for f in ('/var/lib/harfingo/odul.db', '/var/lib/harfingo/odul.db-journal'):
+        try:
+            shutil.chown(f, 'harfingo', 'harfingo')
+        except (OSError, LookupError):
+            pass
+
+
+def k_kod(arg):
+    """/kod ALTIN [ADET] [GÜN] [ÖNEK] — oyunda 'Kod gir'den kullanılacak ödül kodu üretir. Ör: /kod 50 1 7 ILKBILEN"""
+    p = (arg or '').split()
+    try:
+        altin = int(p[0]); adet = int(p[1]) if len(p) > 1 else 1; gun = int(p[2]) if len(p) > 2 else 30
+        on_ek = p[3] if len(p) > 3 else 'HRF'
+        if not (1 <= altin <= 2000 and 0 <= adet <= 10000 and 0 <= gun <= 365):
+            raise ValueError
+    except (ValueError, IndexError):
+        yaz('Kullanım: /kod ALTIN [ADET] [GÜN] [ÖNEK]\nÖr: /kod 50 1 7 ILKBILEN → 1 kişilik, 7 gün geçerli 50 altın\n'
+            '/kod 100 500 30 YAYIN → 500 kişilik kampanya kodu\nAdet 0 = sınırsız. Altın en fazla 2000.'); return
+    try:
+        o = _odul_mod(); kod = o.kod_uret(Path('/var/lib/harfingo'), altin, adet, gun, on_ek, 'bot'); _odul_sahip()
+    except Exception as e:
+        yaz(f'⚠️ Kod üretilemedi: {e}'); return
+    yaz(f'🎟️ Kod hazır: {kod}\n+{altin} altın · {adet or "sınırsız"} kişilik · {gun or "süresiz"} gün geçerli.\n'
+        'Oyuncu: Ayarlar → Kod gir. (Aşağıdaki mesajı iletebilirsin)')
+    yaz(f'🎁 Harfingo hediye kodun: {kod}\nOyunda Ayarlar → "Kod gir"e yaz, {altin} altın senin!')
+
+
+def k_kodlar(_):
+    """Son ödül kodları ve davet sayıları."""
+    try:
+        o = _odul_mod().ozet(Path('/var/lib/harfingo'))
+    except Exception as e:
+        yaz(f'Henüz kod/davet yok ({e}).'); return
+    s = [f'🤝 Arkadaş daveti: {o["davet"]} kişi geldi, {o["davet_oynayan"]} kişi 5. seviyeye ulaştı.', '', '🎟️ Son kodlar:']
+    s += [f'• {k["kod"]}: +{k["altin"]} · {k["kullanilan"]}/{k["adet"] or "∞"} kullanıldı · bitiş {k["bitis"] or "yok"}' for k in o['kodlar']] or ['(yok) — /kod ile üret']
+    yaz('\n'.join(s))
+
+
 def k_huni(arg):
     """Davet hunisi: test sayfası görüntüleme → gruba katıl → test kullanıcısı ol → indir (son 14 gün, davet koduna göre)."""
     import sqlite3
@@ -700,7 +750,7 @@ def k_huni(arg):
 KOMUTLAR = {'instagram': k_instagram, 'start': k_yardim, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'ozet': k_ozet,
             'bildir': k_bildir, 'duyuru': k_duyuru, 'duyurukaldir': k_duyurukaldir, 'etkinlik': k_etkinlik,
             'etkinlikbitir': k_etkinlikbitir, 'reklam': k_reklam, 'dogrulama': k_dogrulama, 'alpha': k_alpha,
-            'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon, 'hazirlik': k_hazirlik, 'guvenlik': k_guvenlik, 'oyuncular': k_oyuncular, 'yedek': k_yedek, 'huni': k_huni,
+            'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon, 'hazirlik': k_hazirlik, 'guvenlik': k_guvenlik, 'oyuncular': k_oyuncular, 'yedek': k_yedek, 'huni': k_huni, 'kod': k_kod, 'kodlar': k_kodlar,
             'pano': k_pano, 'bildirimler': k_bildirimler, 'davet': k_davet}
 
 
