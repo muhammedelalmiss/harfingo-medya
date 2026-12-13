@@ -157,7 +157,8 @@ def k_yardim(_):
         '/guvenlik – sunucu güvenlik durumu (/guvenlik 7 → son 7 gün)\n'
         '/oyuncular – oyuncu listesi: ad, seviye, puan, son görülme\n'
         '/huni – davet hunisi: test sayfası → gruba katıl → test kullanıcısı ol → indir\n'
-        '/kod 50 1 7 – oyunda kullanılacak ödül kodu üret · /kodlar – kodlar ve arkadaş davetleri\n\n'
+        '/kod 50 1 7 – oyunda kullanılacak ödül kodu üret · /kodlar – kodlar ve arkadaş davetleri\n'
+        '/hatalar – Play çökme/donma oranı ve en sık hatalar\n\n'
         'Kalıcı her işlem önce onay ister.')
 
 
@@ -713,6 +714,19 @@ def k_kodlar(_):
     yaz('\n'.join(s))
 
 
+def k_hatalar(_):
+    """Play: son çökme/donma oranı ve son 7 günün en sık hataları."""
+    import sys as _s
+    if '/opt/harfingo/repo/sunucu/tools' not in _s.path:
+        _s.path.insert(0, '/opt/harfingo/repo/sunucu/tools')
+    try:
+        import vitals
+        satir = vitals.ozet_satirlari()
+    except Exception as e:
+        yaz(f'⚠️ Play sağlık verisi okunamadı: {str(e)[:200]}'); return
+    yaz('\n'.join(satir) + '\n\nGoogle sınırı: çökme %1,09 · donma %0,47 (aşılırsa oyun mağazada geri plana itilir).')
+
+
 def k_huni(arg):
     """Davet hunisi: test sayfası görüntüleme → gruba katıl → test kullanıcısı ol → indir (son 14 gün, davet koduna göre)."""
     import sqlite3
@@ -750,7 +764,7 @@ def k_huni(arg):
 KOMUTLAR = {'instagram': k_instagram, 'start': k_yardim, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'ozet': k_ozet,
             'bildir': k_bildir, 'duyuru': k_duyuru, 'duyurukaldir': k_duyurukaldir, 'etkinlik': k_etkinlik,
             'etkinlikbitir': k_etkinlikbitir, 'reklam': k_reklam, 'dogrulama': k_dogrulama, 'alpha': k_alpha,
-            'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon, 'hazirlik': k_hazirlik, 'guvenlik': k_guvenlik, 'oyuncular': k_oyuncular, 'yedek': k_yedek, 'huni': k_huni, 'kod': k_kod, 'kodlar': k_kodlar,
+            'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon, 'hazirlik': k_hazirlik, 'guvenlik': k_guvenlik, 'oyuncular': k_oyuncular, 'yedek': k_yedek, 'huni': k_huni, 'kod': k_kod, 'kodlar': k_kodlar, 'hatalar': k_hatalar,
             'pano': k_pano, 'bildirimler': k_bildirimler, 'davet': k_davet}
 
 

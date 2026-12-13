@@ -345,6 +345,28 @@ def cokme():
     return {'gun': g.isoformat(), 'cokme': r[0] if r else None, 'donma': a[0] if a else None, 'kullanici': r[1] if r else 0}
 
 
+# Google Play "kötü davranış" eşikleri: aşılırsa uygulama mağazada geri plana itilir, uyarı gösterilebilir.
+PLAY_ESIK = {'cokme': 0.0109, 'donma': 0.0047}
+
+
+def saglik_alarmi(c, t, v):
+    """Çökme/donma oranı Play eşiğinin %80'ine yaklaşınca (en az 10 kullanıcıda) Telegram uyarısı; aynı gün için bir kez."""
+    if not v or (v.get('kullanici') or 0) < 10:
+        return
+    for ad, esik in PLAY_ESIK.items():
+        oran = v.get(ad)
+        if oran is None or oran < esik * 0.8:
+            continue
+        anahtar = f'saglik_{ad}_{v.get("gun")}'
+        if oku_anahtar(c, anahtar, False):
+            continue
+        yaz_anahtar(c, anahtar, True)
+        durum = 'EŞİĞİ AŞTI' if oran >= esik else 'eşiğe yaklaşıyor'
+        tg(f'🚨 Play sağlık uyarısı: {"çökme" if ad == "cokme" else "donma (ANR)"} oranı %{oran * 100:.2f} — {durum} '
+           f'(Google sınırı %{esik * 100:.2f}) · {v.get("gun")} · {v.get("kullanici")} kullanıcı\n'
+           'Sınır aşılırsa Google oyunu mağazada geri plana iter. En sık hatalar: /hatalar', t)
+
+
 def yeni_hatalar(c):
     """Play'de daha önce görülmemiş hata kümelerini bulur (ilk çalışmada mevcutları sessizce kaydeder)."""
     import vitals
@@ -642,6 +664,7 @@ def main():
                 zaman['cokme'] = time.time()
                 try:
                     cache['cokme'] = cokme(); yaz_anahtar(c, 'cokme', cache['cokme'])
+                    saglik_alarmi(c, t, cache['cokme'])
                 except Exception as e:
                     print('çökme:', e, flush=True)
             kontrol(c, u, sis)
