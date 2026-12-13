@@ -34,6 +34,8 @@ S_BB_ILK = '🥇 İlk bilen sensin @{u}! Cevabı söyleme, başkaları da bulsun
 S_BB_DOGRU = ['✅ Doğru @{u}! Cevabı söyleme ama bir arkadaşını etiketle, o bulabilecek mi 😏', '✅ Bildin @{u}! Çözüm bir sonraki bölümde 👀', '✅ Helal @{u}! Bir sonraki bölümü kaçırma 🎯']
 S_BB_YANLIS = ['🙈 Değil @{u}. İpucu: {ipucu}', '❌ Yaklaşamadın @{u} 😅 İpucu: {ipucu}']
 S_SERI = '🔥 @{u} {n} gündür üst üste bildin! Durdurulamıyorsun 🏆 Haftanın şampiyonu sen olabilirsin 👀'
+S_ST_ILK = '🥇 Story sorusunu ilk bilen sensin @{u}! Yarın sabah story\'de adın olacak 👀'
+S_ST_DOGRU = ['✅ Story sorusunu bildin @{u}! 🎉 Cevap yarın sabah 09:00\'da', '✅ Helal @{u}, story sorusu da tamam! 🧠']
 S_GENEL = ['🔥 Teşekkürler @{u}! Yeni bulmacalar için takipte kal 👀', '🙌 Süpersin @{u}! Her gün 21:00\'de yeni soru var 🧩',
            '😄 @{u} bir sonrakinde de bekleriz!']
 
@@ -76,6 +78,22 @@ def sorular():
             elif str(v.get('kind', '')).startswith('bb_'):
                 out[('bb', int(v['no']))] = (v['answer'], ipucu)
     return out
+
+
+def story_cevabi(tarih):
+    """O günün (TR) story sorusunun (hardstory) cevabı — instagram/gunler/<tarih>.txt planından. Yoksa None."""
+    try:
+        plan = (REPO / 'instagram' / 'gunler' / f'{tarih.isoformat()}.txt').read_text(encoding='utf-8')
+    except OSError:
+        return None
+    for m in re.finditer(r'\|\s*story\s*\|\s*(gun\d+)/(\w+)\.(?:jpg|png)', plan):
+        try:
+            v = json.load(open(REPO / m.group(1) / 'gun.json', encoding='utf-8')).get(m.group(2))
+        except Exception:
+            continue
+        if isinstance(v, dict) and v.get('kind') == 'hardstory' and v.get('answer'):
+            return v['answer']
+    return None
 
 
 def soru_anahtari(caption):
@@ -150,7 +168,16 @@ def yorum_turu(gonderiler, tg=print, en_fazla=25):
                 continue
             if 'http' in metin.lower() or 'www.' in metin.lower():
                 cevaplanan.add(y['id']); continue
-            if cevap:
+            st = story_cevabi(z.astimezone(TR).date()) if seri else None
+            st_h = instagram.sade(st) if st else ''
+            if cevap and st_h and st_h in instagram.sade(metin) and not (hedef and hedef in instagram.sade(metin)):
+                gun_s = z.astimezone(TR).date().isoformat(); sti = d.setdefault('st_ilk', {})
+                _seri_guncelle(d, u.lower(), z.astimezone(TR).date())
+                if gun_s not in sti:
+                    sti[gun_s] = u.lower(); mesaj = S_ST_ILK
+                else:
+                    mesaj = _secim(S_ST_DOGRU, y['id'])
+            elif cevap:
                 s = instagram.sade(metin)
                 if hedef and hedef in s:
                     n_seri = _seri_guncelle(d, u.lower(), z.astimezone(TR).date())
@@ -210,15 +237,26 @@ def sampiyonlar(gonderiler):
         if simdi - z > timedelta(days=7, hours=12):
             continue
         hedef = instagram.sade(soru[anahtar_s][0])
+        st = story_cevabi(z.astimezone(TR).date()) if isinstance(anahtar_s, tuple) else None
+        st_h = instagram.sade(st) if st else ''
         yz = sorted(instagram.yorumlar(g['id']), key=lambda y: y.get('timestamp', ''))
         birinci = None
         for y in yz:
             u = (y.get('username') or '').lower()
-            if u and u != 'harfingo' and hedef in instagram.sade(y.get('text', '')):
+            if not u or u == 'harfingo':
+                continue
+            t = instagram.sade(y.get('text', ''))
+            if hedef in t:
                 say.setdefault(u, set()).add(g['id'])
                 ilk[u] = min(ilk.get(u, '9'), y.get('timestamp', '9'))
                 if birinci is None:
                     birinci = u; bonus[u] = bonus.get(u, 0) + 2
+            elif st_h and st_h in t:   # story sorusu (günde bir kez sayılır)
+                say.setdefault(u, set()).add('st:' + z.astimezone(TR).date().isoformat())
+                ilk[u] = min(ilk.get(u, '9'), y.get('timestamp', '9'))
+    for gun_s, u in _durum().get('st_ilk', {}).items():
+        if u in say and (simdi.astimezone(TR).date() - datetime.fromisoformat(gun_s).date()).days <= 7:
+            bonus[u] = bonus.get(u, 0) + 2
     puan = {u: len(say[u]) + bonus.get(u, 0) for u in say}
     sira = sorted(say, key=lambda u: (-puan[u], -len(say[u]), ilk[u]))[:3]
     return [(u, puan[u], len(say[u])) for u in sira]
@@ -258,7 +296,9 @@ def ilk_bilenler(gonderiler, gun, istatistik=None):
             bb.append((anahtar_s[1], f'BUL BAKALIM #{anahtar_s[1]}', u))
         else:
             gs.append((anahtar_s, f'Günün Sorusu {anahtar_s}', u))
-    return [(e, u) for _, e, u in sorted(bb) + sorted(gs)][:3]
+    sti = _durum().get('st_ilk', {}).get(gun.isoformat())
+    st = [('Story sorusu', sti)] if sti else []
+    return ([(e, u) for _, e, u in sorted(bb)] + st + [(e, u) for _, e, u in sorted(gs)])[:3]
 
 
 def ilk_bilen_bandi(yol, liste, sonraki='Yeni soru bu akşam 21:00’de', bilen=0):

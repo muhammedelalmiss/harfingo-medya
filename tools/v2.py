@@ -135,8 +135,9 @@ def hardstory(c):
     y += 20
     bh = tiles(d, W / 2, y, c['answer'], hmax=104)
     text_center(d, W / 2, y + bh + 22, c.get('hint', f"{len(c['answer'].replace(' ', ''))} harf"), 38, GOLD2)
-    d.rounded_rectangle([170, 1620, 910, 1730], 55, fill=GOLD)
-    text_center(d, W / 2, 1645, 'Cevabını DM’den yaz', 46, INK)
+    d.rounded_rectangle([110, 1620, 970, 1730], 55, fill=GOLD)
+    cta = c.get('cta', 'Cevabını BUL BAKALIM’a yorum yaz'); cs = fit(d, cta, 44, 800)
+    text_center(d, W / 2, 1675 - cs * 0.68, cta, cs, INK)
     text_center(d, W / 2, 1765, c.get('note', 'Cevap yarın sabah 09:00’da'), 32, MUTED, bold=False)
     return im
 
