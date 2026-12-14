@@ -1,4 +1,4 @@
-# harfingo — Instagram bileşenleri (PostgreSQL)
+# harfingo — sunucu bileşenleri (PostgreSQL)
 
 Tek sunucuda **modüler monolit**: her bileşen kendi tablolarının sahibidir, diğerleriyle yalnızca kendi
 fonksiyonları ve veritabanı görünümleri üzerinden konuşur. Dış sistemler (Instagram, Telegram) `dis/` altındaki
@@ -14,6 +14,12 @@ adaptörlerin arkasındadır; birini değiştirmek diğer bileşenlere dokunmaz.
  Instagram (okuma) ───────────► etkilesim ► medya, kullanici, yorum, deneme
                                 analitik ─► medya_metrik, hesap_metrik  (zaman serisi)
                                 golge ────► eski sistemle karşılaştırma raporu (Telegram, her gece)
+
+ sunucu/icerik/levels.json ─┐
+ /var/lib/harfingo-icerik/  ├─► oyun ────► il, kelime, bulmaca, bulmaca_kelime  (şema: oyun)
+   gunluk.json             ─┘              └─► levels.json'u veritabanından aynen üretir (gölge doğrulama)
+ /var/lib/harfingo/*.db (SQLite) ─► oyuncu ► durum, durum_gunluk, kayit, satin_alma, odul_*, davet  (şema: oyuncu)
+                                            buyume.huni  (şema: buyume)
 ```
 
 | Klasör | Sorumluluk |
@@ -26,6 +32,10 @@ adaptörlerin arkasındadır; birini değiştirmek diğer bileşenlere dokunmaz.
 | `etkilesim/degerlendir.py` | Yorumu bulmacaya göre sınıflar: doğru / yakın / yanlış / diğer (+ aynı günün story sorusu). |
 | `etkilesim/sorgular.py` | İlk bilenler, haftanın şampiyonları, seri, format performansı — hepsi SQL. |
 | `golge/karsilastir.py` | Yeni kararlar ↔ eski sistem (`ig_yayin.json`, `ig_oto.json`). |
+| `oyun/kaynak.py` · `oyun/ice_aktar.py` | levels.json ve gece üretilen Günün Şehri bulmacalarını aktarır; kaynak değişmediyse iş yapmaz. Üretilen setlerin tarihçesi veritabanında kalır. |
+| `oyun/disa_aktar.py` | levels.json gövdesini veritabanından üretir; eski hattın çıktısıyla bayt bayt aynı olduğu her gece doğrulanır. |
+| `oyun/sorgular.py` | Kelime nerede kullanılmış, harf seti tekrar mı, il özeti, sözlükte olmayan ızgara kelimeleri. |
+| `oyuncu/ayna.py` | İçerik servisinin SQLite dosyalarını yalnızca okuyarak yansıtır; bulut kaydının oyun verisi kopyalanmaz. O gün oynayanların ilerlemesi günlük tarihçe olarak birikir. |
 | `migrations/NNN_*.sql` | Şema göçleri; uygulanmış dosya değiştirilmez, yeni dosya eklenir. |
 
 ## Neden git hâlâ var?
@@ -46,7 +56,8 @@ Servisler yetkisiz `harfingo` kullanıcısıyla, salt okunur dosya sistemiyle ç
 `/run/harfingo-ig`'ye kopyalanır ve servis bitince silinir.
 
 Elle: `sudo -u harfingo env PYTHONPATH=/opt/harfingo/repo/sunucu /opt/harfingo/venv/bin/python -m harfingo durum`
-(komutlar: `goc`, `ice-aktar`, `tur`, `rapor [GÜN] [--yazdir]`, `durum`).
+(komutlar: `goc`, `ice-aktar`, `tur`, `rapor [GÜN] [--yazdir]`, `durum`, `oyun-aktar [--zorla]`, `oyun-karsilastir`,
+`kelime KELİME`).
 
 ## Geçiş planı
 1. **Gölge (şimdi):** yeni yapı veriyi toplar ve yayın kararı verir ama paylaşmaz; eski sistem paylaşmaya devam eder.
@@ -55,7 +66,11 @@ Elle: `sudo -u harfingo env PYTHONPATH=/opt/harfingo/repo/sunucu /opt/harfingo/v
    şampiyonları veritabanından okunur (Instagram'a tekrar tekrar gitmeye gerek kalmaz).
 3. **Yayın devri:** `InstagramYayinci`'ye ilk bilen bandı eklenir, `HARFINGO_IG_MOD=canli` açılır, `harfingo-igyayin`
    kapatılır. Yorum cevapları da aynı şekilde `etkilesim`'e taşınır.
-4. **Oyun tarafı:** oyuncu_durum, ödül, kayıt, huni SQLite dosyaları ayrı şemalara (`oyun`, `buyume`) taşınır.
+4. **Oyun içeriği (gölgede):** veritabanı levels.json'u aynen üretiyor. Sonraki adım: gece bulmaca üreticisi
+   (`tools/gunluk.py`) veritabanına yazar ve "kullanılmış harf seti" kontrolünü oradan yapar; yayın veritabanından olur.
+5. **Oyuncu verisi (gölgede, ayna):** içerik servisi hâlâ SQLite'a yazıyor. Sonraki adım: servis doğrudan PostgreSQL'e
+   yazar (önce ödül/davet — para değeri olan işlemler tek işlemde ve kilitle), SQLite dosyaları emekliye ayrılır.
+6. **Firebase oyuncuları:** `players`/`names` koleksiyonlarının günlük kopyası (asıl kaynak Firebase'de kalır).
 
 ## Test
 ```

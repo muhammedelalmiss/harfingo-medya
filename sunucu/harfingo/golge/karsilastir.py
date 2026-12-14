@@ -67,6 +67,20 @@ def rapor(c, gun):
     except Exception as e:
         uyari = [f'içerik paketi okunamadı: {str(e)[:150]}']
     satirlar += [f'⚠️ {u}' for u in uyari[:5]]
+    try:
+        from ..oyun import disa_aktar
+        ok_o, aciklama = disa_aktar.karsilastir(c)
+        satirlar.append(('🎮 Oyun içeriği: ' if ok_o else '⚠️ Oyun içeriği: ') + aciklama)
+    except Exception as e:
+        satirlar.append(f'⚠️ Oyun içeriği karşılaştırılamadı: {str(e)[:150]}')
+    try:
+        o = c.execute("SELECT (SELECT count(*) FROM oyuncu.durum) AS toplam, "
+                      "(SELECT count(*) FROM oyuncu.durum_gunluk WHERE gun = %s) AS bugun, "
+                      "(SELECT max(an) FROM oyuncu.ayna_durumu) AS ayna", (gun,)).fetchone()
+        satirlar.append(f'👥 Oyuncular: {o["toplam"]} kişi, o gün {o["bugun"]} kişi oynadı'
+                        + (f' · son ayna {o["ayna"].astimezone(ayar.TR):%H:%M}' if o['ayna'] else ' · ayna henüz çalışmadı'))
+    except Exception as e:
+        satirlar.append(f'⚠️ Oyuncu aynası okunamadı: {str(e)[:150]}')
     satirlar.append(f'Veritabanı: {boyut} · {sayac["yorum"]} yorum, {sayac["deneme"]} deneme, {sayac["kullanici"]} kişi, '
                     f'{sayac["metrik"]} metrik kaydı')
     return '\n'.join(satirlar), not uyusmaz and (e_st == y_st)

@@ -5,6 +5,9 @@
   python -m harfingo tur          bir tur: içe aktar → topla → değerlendir → yayın motoru
   python -m harfingo rapor [GÜN]  gölge karşılaştırma raporu (Telegram'a); GÜN yoksa bugün
   python -m harfingo durum        sayılar ve son kararlar
+  python -m harfingo oyun-aktar [--zorla]   oyun içeriğini (levels.json + gece üretilenler) veritabanına aktar
+  python -m harfingo oyun-karsilastir       veritabanından üretilen levels.json yayındakiyle aynı mı?
+  python -m harfingo kelime KELİME          kelimenin sözlük durumu ve kullanıldığı iller
 
 Yayın modu HARFINGO_IG_MOD ortam değişkeninden: 'golge' (varsayılan, hiçbir şey paylaşmaz) ya da 'canli'.
 """
@@ -43,6 +46,18 @@ def tur(args):
         oz['ice_aktar_hata'] = str(e)[:300]
         if not args.sessiz:
             telegram.gonder(f'⚠️ Instagram içerik paketi veritabanına aktarılamadı: {str(e)[:300]}')
+    try:   # oyun içeriği: kaynak değişmediyse iş yapmaz
+        from .oyun import ice_aktar as oyun_ia
+        with db.islem() as c:
+            oz['oyun'] = oyun_ia.aktar(c)
+    except Exception as e:
+        oz['oyun_hata'] = str(e)[:300]
+    try:   # oyuncu/büyüme SQLite aynası: dosyalar değişmediyse iş yapmaz
+        from .oyuncu import ayna
+        with db.islem() as c:
+            oz['ayna'] = ayna.yansit(c)
+    except Exception as e:
+        oz['ayna_hata'] = str(e)[:300]
     ig = instagram.Instagram()
     with db.baglan() as c:
         oz['yayin'] = [(str(p['tarih']), f'{p["saat"]:%H:%M}', p['tur'], d) for p, d in
@@ -68,8 +83,27 @@ def rapor(args):
         telegram.gonder(metin)
 
 
+def oyun_komutu(a):
+    from .oyun import disa_aktar, ice_aktar as oyun_ia, sorgular
+    if a.komut == 'oyun-aktar':
+        with db.islem() as c:
+            print(json.dumps(oyun_ia.aktar(c, zorla=a.zorla), ensure_ascii=False))
+    elif a.komut == 'oyun-karsilastir':
+        with db.baglan() as c:
+            ok, aciklama = disa_aktar.karsilastir(c)
+        print(('✅ ' if ok else '⚠️ ') + aciklama)
+        return 0 if ok else 2
+    elif a.komut == 'kelime':
+        with db.baglan() as c:
+            print(json.dumps(sorgular.kelime(c, a.kelime), ensure_ascii=False, default=str))
+    return 0
+
+
 def durum(_):
     with db.baglan() as c:
+        for ad in ('oyun.kelime', 'oyun.bulmaca', 'oyun.bulmaca_kelime', 'oyuncu.durum', 'oyuncu.durum_gunluk', 'oyuncu.kayit',
+                   'oyuncu.satin_alma', 'oyuncu.odul_kod', 'oyuncu.davet', 'buyume.huni'):
+            print(f'{ad:20} {c.execute(f"SELECT count(*) AS n FROM {ad}").fetchone()["n"]}')
         for ad in ('bulmaca', 'paylasim', 'onay', 'yayin_denemesi', 'medya', 'kullanici', 'yorum', 'deneme', 'medya_metrik', 'hesap_metrik'):
             print(f'{ad:16} {c.execute(f"SELECT count(*) AS n FROM ig.{ad}").fetchone()["n"]}')
         for r in c.execute('SELECT p.tarih, p.saat, p.tur, d.mod, d.durum, d.neden, d.hata FROM ig.yayin_denemesi d '
@@ -85,6 +119,9 @@ def main(argv=None):
     t = alt.add_parser('tur'); t.add_argument('--sessiz', action='store_true'); t.add_argument('--toplama-yok', action='store_true')
     r = alt.add_parser('rapor'); r.add_argument('gun', nargs='?'); r.add_argument('--yazdir', action='store_true')
     alt.add_parser('durum')
+    o = alt.add_parser('oyun-aktar'); o.add_argument('--zorla', action='store_true')
+    alt.add_parser('oyun-karsilastir')
+    k = alt.add_parser('kelime'); k.add_argument('kelime')
     a = ap.parse_args(argv)
     try:
         if a.komut == 'goc':
@@ -97,6 +134,8 @@ def main(argv=None):
             rapor(a)
         elif a.komut == 'durum':
             durum(a)
+        elif a.komut in ('oyun-aktar', 'oyun-karsilastir', 'kelime'):
+            return oyun_komutu(a)
     except Exception:
         traceback.print_exc()
         return 1

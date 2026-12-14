@@ -53,6 +53,7 @@ Yedekler iki yerde durur: sunucuda `/var/backups/harfingo/` ve (sunucu dışı k
 
 ## Veritabanı ve Instagram bileşenleri (PostgreSQL)
 Ayrıntı: `harfingo/README.md`. `update.sh` PostgreSQL'i kurar, `harfingo` veritabanını açar ve göçleri uygular.
-Instagram içeriği, paylaşım kararları, yorumlar, cevap denemeleri ve metrikler `ig` şemasında tutulur.
+Instagram içeriği, paylaşım kararları, yorumlar, cevap denemeleri ve metrikler `ig` şemasında; oyun içeriği (iller, kelimeler,
+bulmacalar) `oyun` şemasında; oyuncu ilerlemesi, bulut kaydı özeti, satın alma, ödül ve davetler `oyuncu`, huni `buyume` şemasında.
 Şu an **gölge modda**: veri toplanır ve karar verilir ama paylaşımı hâlâ `harfingo-igyayin` yapar. Her gece 23:30'da
 Telegram'a karşılaştırma raporu gelir. Yedek: her gece `pg_dump` → `/var/backups/harfingo/db/` (14 gün).

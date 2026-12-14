@@ -73,3 +73,10 @@ Deney: bb_emoji ve bb_harf açıklamalarına videoda olmayan küçük ek ipucu c
 Kullanıcı isteği: büyüyen veri için yönetilebilir, bileşenlere ayrılmış yapı ve veritabanı. Seçimler: PostgreSQL, önce Instagram, gölge modda kademeli geçiş.
 sunucu/harfingo/: icerik (bulmaca), planlama (paylasim, onay), yayin (motor + adaptör), etkilesim (medya, yorum, deneme, ilk bilen/şampiyon/seri SQL), analitik (metrik zaman serisi), golge (eski sistemle karşılaştırma). Git içerik için "gelen kutusu" olarak kalır; sunucu 10 dk'da bir içe aktarır.
 Gölge modda hiçbir şey paylaşılmaz; paylaşım ve yorum cevapları eski sistemde. Her gece 23:30 Telegram'a karşılaştırma raporu. Haftalık içerik görevi değişmedi.
+
+## 2026-12-14 — Oyun içeriği ve oyuncu verisi de veritabanında (gölge)
+Kullanıcı: oyuncular, sorular, kelimeler de tutulsun; "bana sormadan onaylayabilirsin".
+- oyun şeması: 81 il, 2801 kelime (2339'u sözlükte), 2184 bulmaca (1800 seviye, 243 Günün Şehri, 120 günlük + gece üretilenler), 30795 kelime-bulmaca bağı. Veritabanından üretilen levels.json eski hattınkiyle bayt bayt aynı (testli); her gece raporda doğrulanıyor. Gece üretilen Günün Şehri setlerinin tarihçesi artık kaybolmuyor.
+- oyuncu/buyume şemaları: içerik servisinin SQLite dosyalarının salt okunur aynası (durum, kayıt özeti — oyun verisi kopyalanmaz —, satın alma, ödül kodları, davetler, huni) + o gün oynayanların günlük ilerleme tarihçesi.
+- Yayın hâlâ eski hatta: levels.json'u gunluk.py birlestir yayınlıyor, servis SQLite'a yazıyor.
+Not: 18 Aralık oyundaki Günün Şehri KARABÜK, aynı gün Instagram BUL BAKALIM #11'in cevabı da KARABÜK (oyuncular için ipucu; sorun değil ama ileride bilinçli eşleştirme fikri).
