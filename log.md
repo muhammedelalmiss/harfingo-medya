@@ -111,3 +111,6 @@ Sunucu: POST /v1/oyun/olay (toplu, istek başına ≤50 olay, ≤32 KB, oyuncu b
 - yayin: sabah cevap story'si için ilk bilenler veritabanından; gölgede karar kaydında, canlıda eski çizim koduyla görsele.
 - Devir: HARFINGO_IG_MOD=canli (paylaşım) ve HARFINGO_IG_CEVAP=canli (cevap+şampiyon), eski harfingo-igyayin ve nabızdaki ig_oto kapatılır (/otomasyon). Canlıda harfingo-ig servisinin /var/lib/harfingo-ig'ye yazabilmesi gerekir (ReadWritePaths).
 - Hata düzeltmesi: otomasyon duyuruları (lig/sezon/bayram) sunucu katmanına yazılıp süresi bitince de depodaki duyuruyu (Instagram "BUL BAKALIM" duyurusu, 31.12'ye kadar) kalıcı olarak örtüyordu. update.sh artık süresi geçmiş otomatik duyuruyu atlıyor; /duyurukaldir (bitişsiz) korunuyor.
+
+## 2026-12-14 — İçerik: tur bölümlerinde tekrar azaltıldı (kullanıcı onayı "alalım")
+tools/tekrar_azalt.py (tavan 6): 505/1800 bölüm yeniden üretildi; kimlik, sıra, şehir kelimesi, harf sayısı korundu, il adları ızgaraya girmedi. 81 başlangıç ortalaması: en sık kelime tekrarı 25.9 → 10.1, aynı harf setli bölüm 46.8 → 12.0, ilk 100 bölümde 4+ kez geçen 16.8 → 7.0, farklı kelime 1342 → 1507. Sıradaki: nadir/saçma kelimeleri ayıklama + baştan sona kademeli zorluk.
