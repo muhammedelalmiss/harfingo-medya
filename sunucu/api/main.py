@@ -384,7 +384,8 @@ def _firebase_uid(yetki: str):
         c = id_token.verify_firebase_token(yetki[7:], _greq, audience=FIREBASE_PROJE)
         uid = c.get('user_id') or c.get('sub')
         return uid if uid and _UID.match(uid) else None
-    except Exception:
+    except Exception as e:
+        print(f'kayit: kimlik dogrulanamadi: {type(e).__name__}: {str(e)[:160]}', flush=True)
         return None
 
 
@@ -412,8 +413,14 @@ async def kayit_yaz(request: Request):
     satir = (uid, json.dumps(veri, ensure_ascii=False, separators=(',', ':')), _sayi(g.get('seviye'), 100000),
              _sayi(g.get('puan'), 10**9), str(g.get('surum', ''))[:24], time.time())
     def yaz():
-        c = _kdb(); c.execute('INSERT OR REPLACE INTO kayit VALUES(?,?,?,?,?,?)', satir); c.commit(); c.close()
-    await run_in_threadpool(yaz)
+        c = _kdb()
+        yeni = c.execute('SELECT 1 FROM kayit WHERE uid = ?', (uid,)).fetchone() is None
+        c.execute('INSERT OR REPLACE INTO kayit VALUES(?,?,?,?,?,?)', satir); c.commit()
+        toplam = c.execute('SELECT count(*) FROM kayit').fetchone()[0]; c.close()
+        return yeni, toplam
+    yeni, toplam = await run_in_threadpool(yaz)
+    if yeni:  # ilk yedek = oyuncu Google ile kaydoldu
+        await run_in_threadpool(play.telegram, f'☁️ Google ile kayıt: yeni oyuncu ({satir[2]}. seviye). Toplam {toplam} kayıtlı oyuncu.')
     return JSONResponse({'ok': True, 'zaman': satir[-1]})
 
 

@@ -164,7 +164,8 @@ def k_yardim(_):
         '/oyuncurapor – geri dönüş, kayıp riski, bırakılan yerler (şimdi)\n'
         '/golge [gün] – yeni sistem ↔ eski sistem karşılaştırması\n'
         '/kelime KARS – kelime sözlükte mi, hangi illerde/bulmacalarda\n'
-        '/vt – veritabanı kayıt sayıları\n\n'
+        '/vt – veritabanı kayıt sayıları\n'
+        '/google – Google ile kayıtlı oyuncular ve son hatalar\n\n'
         'Kalıcı her işlem önce onay ister.')
 
 
@@ -819,12 +820,39 @@ def k_vt(_):
     _hf_yaz('Veritabanı durumu alınamadı', 'durum')
 
 
+def k_google(_):
+    """Google ile kayıt: sunucuya yedeği gelen oyuncu sayısı + son kimlik doğrulama hataları."""
+    import sqlite3
+    yol = Path('/var/lib/harfingo/kayit.db')
+    satir = []
+    if yol.exists():
+        try:
+            c = sqlite3.connect(f'file:{yol}?mode=ro', uri=True, timeout=5)
+            n = c.execute('SELECT count(*) FROM kayit').fetchone()[0]
+            son = c.execute('SELECT seviye, zaman FROM kayit ORDER BY zaman DESC LIMIT 5').fetchall()
+            c.close()
+            satir.append(f'☁️ Google ile kayıtlı oyuncu: {n}')
+            satir += [f'  · {sv}. seviye, son yedek {datetime.fromtimestamp(z, TR):%d.%m %H:%M}' for sv, z in son]
+        except Exception as e:
+            satir.append(f'⚠️ kayit.db okunamadı: {type(e).__name__}')
+    else:
+        satir.append('☁️ Google ile kayıtlı oyuncu: 0 (sunucuya hiç yedek gelmedi)')
+    _, gunluk = calistir('journalctl', '-u', 'harfingo-api', '--since', '-7d', '--no-pager', '-o', 'cat', zaman=20)
+    hata = [l for l in gunluk.splitlines() if 'kayit: kimlik' in l]
+    istek = [l for l in gunluk.splitlines() if '/v1/kayit' in l]
+    satir.append(f'Son 7 gün: {len(istek)} yedek isteği, {len(hata)} kimlik doğrulama hatası')
+    satir += [f'  ⚠️ {l[-160:]}' for l in hata[-3:]]
+    if not istek:
+        satir.append('Hiç istek yok → sorun telefonda: Google girişi tamamlanamıyor (Firebase SHA-1 / Google sağlayıcısı).')
+    yaz('\n'.join(satir))
+
+
 KOMUTLAR = {'instagram': k_instagram, 'start': k_yardim, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'ozet': k_ozet,
             'bildir': k_bildir, 'duyuru': k_duyuru, 'duyurukaldir': k_duyurukaldir, 'etkinlik': k_etkinlik,
             'etkinlikbitir': k_etkinlikbitir, 'reklam': k_reklam, 'dogrulama': k_dogrulama, 'alpha': k_alpha,
             'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon, 'hazirlik': k_hazirlik, 'guvenlik': k_guvenlik, 'oyuncular': k_oyuncular, 'yedek': k_yedek, 'huni': k_huni, 'kod': k_kod, 'kodlar': k_kodlar, 'hatalar': k_hatalar,
             'pano': k_pano, 'bildirimler': k_bildirimler, 'davet': k_davet,
-            'zorluk': k_zorluk, 'kelime': k_kelime, 'golge': k_golge, 'oyuncurapor': k_oyuncurapor, 'iller': k_iller, 'vt': k_vt}
+            'zorluk': k_zorluk, 'kelime': k_kelime, 'golge': k_golge, 'oyuncurapor': k_oyuncurapor, 'iller': k_iller, 'vt': k_vt, 'google': k_google}
 
 
 def isle(u):
