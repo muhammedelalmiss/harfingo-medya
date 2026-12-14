@@ -74,3 +74,21 @@ def test_uc_ve_zor_bolumler(dsn, monkeypatch):
         from harfingo.oyuncu import analiz
         from datetime import date
         assert '🧗 En zor bölümler' in analiz.rapor(c, date.today()) and '34.1.3 %33 bitirme' in analiz.rapor(c, date.today())
+
+
+def test_hata_bildirimi(monkeypatch):
+    pytest.importorskip('fastapi')
+    from fastapi.testclient import TestClient
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'api'))
+    import main
+    giden = []
+    monkeypatch.setattr(main.play, 'telegram', lambda m: giden.append(m) or True)
+    k = TestClient(main.app)
+    g = {'alan': 'google_kayit', 'kod': 'unknownError', 'detay': '[10] DEVELOPER_ERROR', 'surum': '1.4.0+40', 'uid': 'test-uid-123'}
+    assert k.post('/v1/hata', json=g).status_code == 200
+    assert 'google_kayit' in giden[0] and 'unknownError' in giden[0]
+    assert k.post('/v1/hata', json={'kod': 'x'}).status_code == 400
+    for _ in range(2):
+        k.post('/v1/hata', json=g)
+    assert k.post('/v1/hata', json=g).status_code == 429  # oyuncu başına günde 3

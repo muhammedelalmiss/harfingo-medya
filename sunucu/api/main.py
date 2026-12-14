@@ -514,6 +514,34 @@ async def geribildirim(request: Request):
     return JSONResponse({'ok': True})
 
 
+_hata_say = {}
+
+
+@app.post('/v1/hata')
+async def hata(request: Request):
+    """Oyunun bildirdiği işlev hatası (ör. Google ile kayıt): günlüğe yazılır, Telegram'a iletilir.
+    Kişisel veri yok: alan, hata kodu, kısa açıklama, sürüm. Oyuncu başına günde 3, toplam günde 30."""
+    try:
+        g = await request.json()
+    except Exception:
+        return JSONResponse({'ok': False}, status_code=400)
+    alan = _re.sub(r'[^a-z_]', '', str(g.get('alan', '')))[:24]
+    kod = str(g.get('kod', ''))[:64]; detay = str(g.get('detay', ''))[:300]; surum = str(g.get('surum', ''))[:24]
+    uid = str(g.get('uid', ''))[:128]
+    if not alan:
+        return JSONResponse({'ok': False}, status_code=400)
+    gun = time.strftime('%Y-%m-%d')
+    for k, sinir in (((uid or '?', gun), 3), (('*', gun), 30)):
+        _hata_say[k] = _hata_say.get(k, 0) + 1
+        if _hata_say[k] > sinir:
+            return JSONResponse({'ok': False}, status_code=429)
+    if len(_hata_say) > 10000:
+        _hata_say.clear()
+    print(f'hata: {alan} {kod} {surum} {detay}', flush=True)
+    await run_in_threadpool(play.telegram, f'⚠️ Oyunda hata: {alan}\nkod: {kod or "?"} · sürüm {surum or "?"}' + (f'\n{detay}' if detay else ''))
+    return JSONResponse({'ok': True})
+
+
 @app.post('/v1/play/dogrula')
 async def dogrula(request: Request):
     ip = request.headers.get('x-forwarded-for', request.client.host if request.client else '?').split(',')[0].strip()
