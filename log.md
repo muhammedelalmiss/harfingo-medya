@@ -110,3 +110,4 @@ Sunucu: POST /v1/oyun/olay (toplu, istek başına ≤50 olay, ≤32 KB, oyuncu b
 - etkilesim/sampiyon.py: pazartesi şampiyon listesi veritabanından; gece raporunda eskisiyle karşılaştırma (🏆).
 - yayin: sabah cevap story'si için ilk bilenler veritabanından; gölgede karar kaydında, canlıda eski çizim koduyla görsele.
 - Devir: HARFINGO_IG_MOD=canli (paylaşım) ve HARFINGO_IG_CEVAP=canli (cevap+şampiyon), eski harfingo-igyayin ve nabızdaki ig_oto kapatılır (/otomasyon). Canlıda harfingo-ig servisinin /var/lib/harfingo-ig'ye yazabilmesi gerekir (ReadWritePaths).
+- Hata düzeltmesi: otomasyon duyuruları (lig/sezon/bayram) sunucu katmanına yazılıp süresi bitince de depodaki duyuruyu (Instagram "BUL BAKALIM" duyurusu, 31.12'ye kadar) kalıcı olarak örtüyordu. update.sh artık süresi geçmiş otomatik duyuruyu atlıyor; /duyurukaldir (bitişsiz) korunuyor.

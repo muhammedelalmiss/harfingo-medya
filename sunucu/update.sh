@@ -97,7 +97,12 @@ try:
     ek = json.load(open(sys.argv[2], encoding="utf-8"))
 except (OSError, ValueError):
     ek = {}
+import datetime
+bugun = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=3)).date().isoformat()
 for k, v in ek.items():
+    # Süresi geçmiş otomatik duyuru (lig, sezon, bayram…) depodaki duyuruyu örtmesin; /duyurukaldir (bitişsiz) korunur.
+    if k == "duyuru" and isinstance(v, dict) and v.get("metin") and v.get("bitis") and v["bitis"] < bugun:
+        continue
     if isinstance(v, dict) and isinstance(d.get(k), dict): d[k].update(v)
     else: d[k] = v
 open(sys.argv[3], "w", encoding="utf-8").write(json.dumps(d, ensure_ascii=False, indent=1))
