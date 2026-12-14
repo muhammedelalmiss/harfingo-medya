@@ -158,7 +158,13 @@ def k_yardim(_):
         '/oyuncular – oyuncu listesi: ad, seviye, puan, son görülme\n'
         '/huni – davet hunisi: test sayfası → gruba katıl → test kullanıcısı ol → indir\n'
         '/kod 50 1 7 – oyunda kullanılacak ödül kodu üret · /kodlar – kodlar ve arkadaş davetleri\n'
-        '/hatalar – Play çökme/donma oranı ve en sık hatalar\n\n'
+        '/hatalar – Play çökme/donma oranı ve en sık hatalar\n'
+        '/iller – bu haftanın iller ligi (anlık)\n'
+        '/zorluk – Instagram soruları kaç kişi biliyor + oyunda en zor bölümler\n'
+        '/oyuncurapor – geri dönüş, kayıp riski, bırakılan yerler (şimdi)\n'
+        '/golge [gün] – yeni sistem ↔ eski sistem karşılaştırması\n'
+        '/kelime KARS – kelime sözlükte mi, hangi illerde/bulmacalarda\n'
+        '/vt – veritabanı kayıt sayıları\n\n'
         'Kalıcı her işlem önce onay ister.')
 
 
@@ -761,11 +767,64 @@ def k_huni(arg):
     yaz('\n'.join(s))
 
 
+# ---------------- veritabanı komutları (harfingo paketi, yetkisiz 'harfingo' kullanıcısıyla) ----------------
+def hf(*arg, zaman=120):
+    return calistir('runuser', '-u', 'harfingo', '--', 'env', 'PYTHONPATH=/opt/harfingo/repo/sunucu', 'PYTHONDONTWRITEBYTECODE=1',
+                    '/opt/harfingo/venv/bin/python', '-m', 'harfingo', *arg, zaman=zaman)
+
+
+def _hf_yaz(baslik_hata, *arg):
+    kod, cikti = hf(*arg)
+    yaz(cikti if kod == 0 and cikti else f'⚠️ {baslik_hata}: {cikti[-400:] or "çıktı yok"}')
+
+
+def k_zorluk(_):
+    _hf_yaz('Zorluk alınamadı', 'panel', 'zorluk')
+
+
+def k_kelime(arg):
+    k = (arg or '').strip()
+    if not re.fullmatch(r'[A-Za-zÇĞİÖŞÜçğıöşüâîûÂÎÛ]{2,20}', k):
+        return yaz('Kullanım: /kelime KARS')
+    _hf_yaz('Kelime sorgulanamadı', 'panel', 'kelime', k.replace('i', 'İ').replace('ı', 'I').upper())
+
+
+def k_golge(arg):
+    gun = (arg or '').strip()
+    if gun and not re.fullmatch(r'\d{4}-\d{2}-\d{2}', gun):
+        return yaz('Kullanım: /golge ya da /golge 2026-12-15')
+    _hf_yaz('Gölge rapor alınamadı', 'rapor', '--yazdir', *([gun] if gun else []))
+
+
+def k_oyuncurapor(_):
+    _hf_yaz('Oyuncu raporu alınamadı', 'oyuncu-rapor', '--yazdir')
+
+
+def k_iller(_):
+    try:
+        import firebase, iller_ligi
+        if not firebase.hazir():
+            return yaz('⚠️ Firebase anahtarı yok.')
+        hafta = firebase.hafta_anahtari(datetime.now(TR).date())
+        liste = iller_ligi.hesapla(firebase, hafta)
+        if not liste:
+            return yaz(f'🏙️ İller ligi ({hafta} haftası): henüz memleketi belli puan yok.')
+        yaz(f'🏙️ İller ligi · {hafta} haftası (anlık)\n' + '\n'.join(
+            f'{i + 1}. {x["il"]} — {x["puan"]} puan ({x["oyuncu"]} kişi)' for i, x in enumerate(liste[:10])))
+    except Exception as e:
+        yaz(f'⚠️ İller ligi alınamadı: {type(e).__name__}: {str(e)[:200]}')
+
+
+def k_vt(_):
+    _hf_yaz('Veritabanı durumu alınamadı', 'durum')
+
+
 KOMUTLAR = {'instagram': k_instagram, 'start': k_yardim, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'ozet': k_ozet,
             'bildir': k_bildir, 'duyuru': k_duyuru, 'duyurukaldir': k_duyurukaldir, 'etkinlik': k_etkinlik,
             'etkinlikbitir': k_etkinlikbitir, 'reklam': k_reklam, 'dogrulama': k_dogrulama, 'alpha': k_alpha,
             'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon, 'hazirlik': k_hazirlik, 'guvenlik': k_guvenlik, 'oyuncular': k_oyuncular, 'yedek': k_yedek, 'huni': k_huni, 'kod': k_kod, 'kodlar': k_kodlar, 'hatalar': k_hatalar,
-            'pano': k_pano, 'bildirimler': k_bildirimler, 'davet': k_davet}
+            'pano': k_pano, 'bildirimler': k_bildirimler, 'davet': k_davet,
+            'zorluk': k_zorluk, 'kelime': k_kelime, 'golge': k_golge, 'oyuncurapor': k_oyuncurapor, 'iller': k_iller, 'vt': k_vt}
 
 
 def isle(u):
@@ -806,6 +865,8 @@ def main():
         ('duyuru', 'Ana sayfa duyurusu'), ('etkinlik', 'Altın etkinliği'), ('reklam', 'Geçiş reklamları'),
         ('alpha', 'Sürümü kapalı teste gönder'), ('yorumlar', 'Play yorumlarını kontrol et'),
         ('otomasyon', 'Otomatik bildirim ve etkinlikler'), ('hazirlik', 'Üretim başvurusu hazırlık paketi'), ('guvenlik', 'Sunucu güvenlik durumu'), ('oyuncular', 'Oyuncu listesi: ad, seviye, son görülme'), ('huni', 'Davet hunisi: sayfa → grup → test → indir'), ('bildirimler', 'Anlık bildirim ayarları'),
+        ('iller', 'Bu haftanın iller ligi'), ('zorluk', 'Soru/bölüm zorluğu'), ('oyuncurapor', 'Oyuncu tutma raporu'),
+        ('golge', 'Yeni sistem karşılaştırması'), ('kelime', 'Kelime sorgula'),
         ('yardim', 'Komut listesi')]])
     ofs = None
     while True:

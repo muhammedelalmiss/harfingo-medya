@@ -138,6 +138,38 @@ def oyuncu_rapor(a):
         telegram.gonder(metin)
 
 
+def panel(a):
+    """Telegram paneli için kısa metinler (harfingo-bot çağırır)."""
+    from .etkilesim import sorgular
+    from .oyun import olay, sorgular as osorg
+    with db.baglan() as c:
+        if a.ne == 'zorluk':
+            s = ['🎚 Instagram zorluğu (son 28 gün; hedef: denediklerin %10–40\'ı bilsin)']
+            for x in sorgular.zorluk_onerisi(c):
+                oran = f'%{round(100 * x["bilme_orani"])}' if x['bilme_orani'] is not None else '—'
+                s.append(f'• {x["grup"]}: {x["bilen"]}/{x["deneyen"]} bildi ({oran}) → {x["oneri"]}')
+            if len(s) == 1:
+                s.append('Henüz veri yok (yorumlar toplanınca dolar).')
+            zor = olay.zor_bolumler(c)
+            s.append('\n🧗 Oyunda en zor bölümler (28 gün, ≥5 başlayan)')
+            s += [f'• {z["bolum"] or "Günün Şehri " + (z["il_ad"] or "")}: {z["bitiren"]}/{z["baslayan"]} bitirdi'
+                  + (f', medyan {round(z["medyan_sure_sn"] / 60, 1)} dk' if z['medyan_sure_sn'] else '')
+                  + (f', {z["ort_ipucu"]} ipucu' if z['ort_ipucu'] is not None else '') for z in zor] or \
+                 ['Henüz veri yok (oyunun bölüm olayları sürümü yayınlanınca dolar).']
+            print('\n'.join(s))
+        elif a.ne == 'kelime':
+            k = osorg.kelime(c, a.arg or '')
+            if not k:
+                print(f'"{(a.arg or "").upper()}" veritabanında yok (hiçbir bulmacada ve sözlükte geçmiyor).'); return
+            print(f'🔤 {k["kelime"]} ({k["uzunluk"]} harf) · sözlükte: {"evet" if k["sozlukte"] else "hayır"}\n'
+                  f'Izgarada {k["izgarada"]} kez, bonus listesinde {k["bonusta"]} kez · {k["il_sayisi"]} ilde'
+                  + (': ' + ', '.join(r['ad'] for r in c.execute('SELECT ad FROM oyun.il WHERE plaka = ANY(%s) ORDER BY plaka',
+                                                                  ((k['iller'] or [])[:20],))) if k['il_sayisi'] else ''))
+            ayni = osorg.harf_seti_kullanildi_mi(c, k['kelime'])
+            if ayni:
+                print(f'Aynı harf setiyle bulmaca: {", ".join(r["kimlik"] for r in ayni[:5])}')
+
+
 def durum(_):
     with db.baglan() as c:
         for ad in ('oyun.kelime', 'oyun.bulmaca', 'oyun.bulmaca_kelime', 'oyuncu.durum', 'oyuncu.durum_gunluk', 'oyuncu.kayit',
@@ -161,6 +193,7 @@ def main(argv=None):
     o = alt.add_parser('oyun-aktar'); o.add_argument('--zorla', action='store_true')
     alt.add_parser('oyun-karsilastir')
     alt.add_parser('veri-disa')
+    pn = alt.add_parser('panel'); pn.add_argument('ne', choices=['zorluk', 'kelime']); pn.add_argument('arg', nargs='?')
     orp = alt.add_parser('oyuncu-rapor'); orp.add_argument('--yazdir', action='store_true')
     k = alt.add_parser('kelime'); k.add_argument('kelime')
     a = ap.parse_args(argv)
@@ -177,6 +210,8 @@ def main(argv=None):
             durum(a)
         elif a.komut == 'oyuncu-rapor':
             oyuncu_rapor(a)
+        elif a.komut == 'panel':
+            panel(a)
         elif a.komut == 'veri-disa':
             print(veri_disa())
         elif a.komut in ('oyun-aktar', 'oyun-karsilastir', 'kelime'):
