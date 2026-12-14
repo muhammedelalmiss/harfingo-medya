@@ -50,3 +50,9 @@ Yedekler iki yerde durur: sunucuda `/var/backups/harfingo/` ve (sunucu dışı k
   ```
 - Şifreler ve anahtarlar (`/etc/harfingo`) bilerek yedeklenmez; yeni sunucuda `harfingo-*-kur` yardımcılarıyla yeniden girilir.
 - Elle hemen durum paketi almak için: `sudo /opt/harfingo/venv/bin/python /usr/local/sbin/harfingo-yedek --durum`
+
+## Veritabanı ve Instagram bileşenleri (PostgreSQL)
+Ayrıntı: `harfingo/README.md`. `update.sh` PostgreSQL'i kurar, `harfingo` veritabanını açar ve göçleri uygular.
+Instagram içeriği, paylaşım kararları, yorumlar, cevap denemeleri ve metrikler `ig` şemasında tutulur.
+Şu an **gölge modda**: veri toplanır ve karar verilir ama paylaşımı hâlâ `harfingo-igyayin` yapar. Her gece 23:30'da
+Telegram'a karşılaştırma raporu gelir. Yedek: her gece `pg_dump` → `/var/backups/harfingo/db/` (14 gün).

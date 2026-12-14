@@ -68,3 +68,8 @@ Deney: bb_emoji ve bb_harf açıklamalarına videoda olmayan küçük ek ipucu c
 - 2026-12-19 gun12: sabah AHLAT + SÖĞÜT · BB #13 bb_harf HASANKEYF · story Zonguldak (67) UZUN MEHMET · BB #14 bb_emoji EDİRNE (🤼🧼🕌) · Soru 12 Kütahya (43) AİZANOİ
 - 2026-12-20 gun13: sabah AİZANOİ + UZUN MEHMET · BB #15 bb_eksik KILI KIRK YARMAK · story Tekirdağ (59) RAKOCZİ · BB #16 bb_sehir KAHRAMANMARAŞ (46) · Soru 13 Kırşehir (40) CACABEY (haftanın en zoru)
 → 21 Aralık sabah story'si: CACABEY (40, Cacabey Gökbilim Medresesi) + RAKOCZİ (59, Rakoczi Müzesi). Sonraki BUL BAKALIM #17, "dun": {"no": 16, "answer": "KAHRAMANMARAŞ"}. Günün Sorusu 14'ten devam.
+
+## 2026-12-14 — Yazılım mimarisi: PostgreSQL + modüler Instagram bileşenleri (gölge mod)
+Kullanıcı isteği: büyüyen veri için yönetilebilir, bileşenlere ayrılmış yapı ve veritabanı. Seçimler: PostgreSQL, önce Instagram, gölge modda kademeli geçiş.
+sunucu/harfingo/: icerik (bulmaca), planlama (paylasim, onay), yayin (motor + adaptör), etkilesim (medya, yorum, deneme, ilk bilen/şampiyon/seri SQL), analitik (metrik zaman serisi), golge (eski sistemle karşılaştırma). Git içerik için "gelen kutusu" olarak kalır; sunucu 10 dk'da bir içe aktarır.
+Gölge modda hiçbir şey paylaşılmaz; paylaşım ve yorum cevapları eski sistemde. Her gece 23:30 Telegram'a karşılaştırma raporu. Haftalık içerik görevi değişmedi.

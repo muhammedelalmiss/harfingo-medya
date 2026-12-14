@@ -397,6 +397,130 @@ for t in harfingo-izle.timer harfingo-ozet.timer harfingo-yedek.timer harfingo-o
   systemctl is-enabled --quiet "$t" 2>/dev/null || { systemctl enable --now "$t" >/dev/null 2>&1 && log "$t etkinleştirildi"; }
 done
 
+# --- Veritabanı (PostgreSQL) + Instagram bileşenleri (sunucu/harfingo, gölge mod) ----------------
+# Her adım korumalıdır: bir şey olmazsa yalnızca uyarı yazılır; güncellemenin geri kalanı ve eski
+# Instagram sistemi (harfingo-igyayin, nabızdaki ig_oto) hiç etkilenmez. Gölge modda hiçbir şey paylaşılmaz.
+pgsu() { (cd / && runuser -u postgres -- "$@"); }
+DB_HAZIR=0
+if ! command -v pg_lsclusters >/dev/null 2>&1; then
+  log "PostgreSQL kuruluyor"
+  if DEBIAN_FRONTEND=noninteractive apt-get -yq install postgresql >/dev/null 2>&1; then
+    log "PostgreSQL kuruldu"
+  else
+    log "UYARI: PostgreSQL kurulamadı (sonraki güncellemede tekrar denenecek)"
+  fi
+fi
+if command -v pg_lsclusters >/dev/null 2>&1; then
+  systemctl is-active --quiet postgresql || systemctl start postgresql || true
+  if pgsu psql -tAc "SELECT 1" >/dev/null 2>&1; then
+    DB_HAZIR=1
+    if [ "$(pgsu psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='harfingo'" 2>/dev/null)" != 1 ]; then
+      pgsu createuser harfingo && log "veritabanı rolü oluşturuldu" || DB_HAZIR=0
+    fi
+    if [ "$(pgsu psql -tAc "SELECT 1 FROM pg_database WHERE datname='harfingo'" 2>/dev/null)" != 1 ]; then
+      pgsu createdb -O harfingo harfingo && log "veritabanı oluşturuldu" || DB_HAZIR=0
+    fi
+  else
+    log "UYARI: PostgreSQL çalışmıyor"
+  fi
+fi
+if [ "$DB_HAZIR" = 1 ] && ! cmp -s sunucu/harfingo/requirements.txt "$VENV/.harfingo-req"; then
+  if "$VENV/bin/pip" install --quiet -r sunucu/harfingo/requirements.txt; then
+    cp sunucu/harfingo/requirements.txt "$VENV/.harfingo-req"
+  else
+    log "UYARI: veritabanı paketleri kurulamadı"
+  fi
+fi
+[ -f "$VENV/.harfingo-req" ] || DB_HAZIR=0
+if [ "$DB_HAZIR" = 1 ]; then
+  if ! GOC=$(cd / && runuser -u harfingo -- env PYTHONPATH="$REPO/sunucu" PYTHONDONTWRITEBYTECODE=1 "$VENV/bin/python" -m harfingo goc 2>&1); then
+    log "UYARI: veritabanı göçü başarısız: $(echo "$GOC" | tail -1)"; DB_HAZIR=0
+  elif [ -n "$GOC" ]; then
+    log "$GOC"
+  fi
+fi
+DB_UNITS=0
+yaz /etc/systemd/system/harfingo-ig.service 644 <<'UNIT' && DB_UNITS=1 || true
+[Unit]
+Description=Harfingo Instagram bilesenleri (golge mod: ice aktar, topla, degerlendir, yayin karari)
+After=network-online.target postgresql.service
+[Service]
+Type=oneshot
+TimeoutStartSec=15min
+User=harfingo
+RuntimeDirectory=harfingo-ig
+RuntimeDirectoryMode=0700
+Environment=PYTHONPATH=/opt/harfingo/repo/sunucu
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=HARFINGO_IG_MOD=golge
+ExecStartPre=+/bin/sh -c 'for f in instagram telegram; do [ -f /etc/harfingo/$$f.env ] && install -o harfingo -m 600 /etc/harfingo/$$f.env /run/harfingo-ig/$$f.env; done; [ -f /var/lib/harfingo-bot/instagram.json ] && install -o harfingo -m 600 /var/lib/harfingo-bot/instagram.json /run/harfingo-ig/bot-instagram.json; true'
+ExecStart=/opt/harfingo/venv/bin/python -m harfingo tur --sessiz
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UNIT
+yaz /etc/systemd/system/harfingo-ig.timer 644 <<'UNIT' && DB_UNITS=1 || true
+[Unit]
+Description=Harfingo Instagram bilesenleri (10 dakikada bir)
+[Timer]
+OnCalendar=*-*-* *:03/10:00
+AccuracySec=30s
+[Install]
+WantedBy=timers.target
+UNIT
+yaz /etc/systemd/system/harfingo-ig-rapor.service 644 <<'UNIT' && DB_UNITS=1 || true
+[Unit]
+Description=Harfingo Instagram golge karsilastirma raporu
+After=network-online.target postgresql.service
+[Service]
+Type=oneshot
+User=harfingo
+RuntimeDirectory=harfingo-ig-rapor
+RuntimeDirectoryMode=0700
+Environment=PYTHONPATH=/opt/harfingo/repo/sunucu
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=RUNTIME_DIRECTORY=/run/harfingo-ig-rapor
+ExecStartPre=+/bin/sh -c '[ -f /etc/harfingo/telegram.env ] && install -o harfingo -m 600 /etc/harfingo/telegram.env /run/harfingo-ig-rapor/telegram.env; true'
+ExecStart=/opt/harfingo/venv/bin/python -m harfingo rapor
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UNIT
+yaz /etc/systemd/system/harfingo-ig-rapor.timer 644 <<'UNIT' && DB_UNITS=1 || true
+[Unit]
+Description=Harfingo Instagram golge raporu (23:30 TR)
+[Timer]
+OnCalendar=*-*-* 20:30:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+yaz /etc/systemd/system/harfingo-db-yedek.service 644 <<'UNIT' && DB_UNITS=1 || true
+[Unit]
+Description=Harfingo veritabani yedegi (pg_dump, 14 gun)
+After=postgresql.service
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'install -d -m 700 /var/backups/harfingo/db && cd / && runuser -u postgres -- pg_dump -Fc harfingo > /var/backups/harfingo/db/harfingo-$$(date +%%F).dump && find /var/backups/harfingo/db -name "*.dump" -mtime +14 -delete'
+UNIT
+yaz /etc/systemd/system/harfingo-db-yedek.timer 644 <<'UNIT' && DB_UNITS=1 || true
+[Unit]
+Description=Harfingo veritabani yedegi (03:50 TR)
+[Timer]
+OnCalendar=*-*-* 00:50:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+[ "$DB_UNITS" = 1 ] && systemctl daemon-reload && log "veritabanı birimleri güncellendi"
+if [ "$DB_HAZIR" = 1 ]; then
+  for t in harfingo-ig.timer harfingo-ig-rapor.timer harfingo-db-yedek.timer; do
+    systemctl is-enabled --quiet "$t" 2>/dev/null || { systemctl enable --now "$t" >/dev/null 2>&1 && log "$t etkinleştirildi"; } || true
+  done
+fi
+
 saglikli() { for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS -m 3 http://127.0.0.1:8080/v1/manifest >/dev/null 2>&1 && return 0; sleep 1; done; return 1; }
 if [ "$API_UNIT" = 1 ] || echo "$CHANGED" | grep -q '^sunucu/api/' || [ "$FORCE" = --force ]; then
   systemctl restart harfingo-api
