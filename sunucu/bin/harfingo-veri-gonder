@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Haftalık içerik görevi için özet istatistikleri ŞİFRELEYİP GitHub'daki `sunucu-veri` dalına gönderir
+# (her gün 13:10 ve pazar 20:30 TR). Bulut görevi sunucuya ulaşamaz ama depoyu okuyabilir; veri bu yolla ona gider.
+# Kullanıcı onayı: 14.12.2026 ("onaylıyorum").
+#
+# Gizlilik: depo herkese açık olduğu için dala yalnızca şifreli dosya girer (istatistik.json.hfy; RSA-3072 + AES-256-GCM,
+# açık anahtar sunucu/veri-acik-anahtar.pem). Açma anahtarı yalnızca haftalık görevin talimatındadır; sunucuda yoktur.
+# İçerik zaten yalnızca sayılardır (python -m harfingo veri-disa): kullanıcı adı ve bulmaca cevabı yok.
+# Yazma yetkisi: sunucunun kendi anahtarı /etc/harfingo/github-yaz (ed25519, yalnızca root). Açık kısmı ilk çalışmada
+# Telegram'a gönderilir; GitHub → harfingo-medya → Settings → Deploy keys → "Add deploy key", "Allow write access"
+# işaretli eklenince gönderim başlar. Eklenmeden önce sessizce atlanır.
+set -euo pipefail
+export HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ANAHTAR=/etc/harfingo/github-yaz
+DIZIN=/var/lib/harfingo-veri
+DEPO=${HARFINGO_VERI_DEPO:-git@github.com:muhammedelalmiss/harfingo-medya.git}
+DAL=sunucu-veri
+SUNUCU=/opt/harfingo/repo/sunucu
+log() { echo "$(date -Is) $*"; }
+
+install -d -m 700 /etc/harfingo "$DIZIN"
+if [ ! -f "$ANAHTAR" ]; then
+  ssh-keygen -q -t ed25519 -N '' -C "harfingo-sunucu-veri" -f "$ANAHTAR"
+  chmod 600 "$ANAHTAR"
+fi
+# GitHub'ın yayımladığı ana makine anahtarı (docs.github.com → GitHub's SSH key fingerprints)
+echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$DIZIN/known_hosts"
+export GIT_SSH_COMMAND="ssh -i $ANAHTAR -o IdentitiesOnly=yes -o UserKnownHostsFile=$DIZIN/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes"
+
+if [ ! -f "$DIZIN/anahtar-bildirildi" ] && command -v harfingo-telegram >/dev/null 2>&1; then
+  harfingo-telegram "🔑 Haftalık içerik görevinin istatistikleri okuyabilmesi için sunucunun GitHub anahtarını bir kez ekle:
+GitHub → harfingo-medya → Settings → Deploy keys → Add deploy key
+Title: harfingo-sunucu-veri · ✅ Allow write access
+Key:
+$(cat "$ANAHTAR.pub")
+(Sunucu yalnızca sunucu-veri dalına ŞİFRELİ istatistik yazar.)" && touch "$DIZIN/anahtar-bildirildi"
+fi
+
+# GitHub'a erişim var mı? Yoksa (anahtar henüz eklenmedi) sessizce çık.
+if ! git ls-remote -q "$DEPO" >/dev/null 2>&1; then log "GitHub'a erişim yok (anahtar eklenmemiş olabilir), atlandı"; exit 0; fi
+
+# özet JSON (harfingo kullanıcısıyla, veritabanından) → şifreli dosya
+GECICI=$(mktemp -d); trap 'rm -rf "$GECICI"' EXIT
+(cd / && runuser -u harfingo -- env PYTHONPATH="$SUNUCU" PYTHONDONTWRITEBYTECODE=1 \
+   /opt/harfingo/venv/bin/python -m harfingo veri-disa) > "$GECICI/istatistik.json"
+/opt/harfingo/venv/bin/python -I -c '
+import sys; sys.path.insert(0, sys.argv[1])
+from harfingo import yedek
+yedek.dosya_sifrele(sys.argv[2], sys.argv[3], sys.argv[1] + "/veri-acik-anahtar.pem")
+' "$SUNUCU" "$GECICI/istatistik.json" "$GECICI/istatistik.json.hfy"
+
+cd "$DIZIN"
+[ -d is/.git ] || { git init -q is && git -C is remote add origin "$DEPO"; }
+cd is
+git config user.name "Harfingo Sunucu"; git config user.email "sunucu@harfingo.invalid"
+if git fetch -q --depth 1 origin "$DAL" 2>/dev/null; then
+  git checkout -q -f -B "$DAL" FETCH_HEAD
+else
+  git checkout -q --orphan "$DAL" 2>/dev/null || git checkout -q -f "$DAL"
+  git rm -rqf . 2>/dev/null || true
+  printf '# sunucu-veri\nSunucunun günlük özet istatistikleri, ŞİFRELİ (harfingo-veri-gonder). Yalnızca haftalık içerik görevi açabilir.\n' > README.md
+fi
+# Şifreli dosya her seferinde farklı olur: içerik aynıysa (düz JSON'un özeti) yeni commit atma
+OZET=$(grep -v '"olusturuldu"' "$GECICI/istatistik.json" | sha256sum | cut -c1-16)
+if [ -f ozet.txt ] && [ "$(cat ozet.txt)" = "$OZET" ]; then log "değişiklik yok"; exit 0; fi
+cp "$GECICI/istatistik.json.hfy" istatistik.json.hfy
+echo "$OZET" > ozet.txt
+git add -A
+git commit -q -m "istatistik $(date +%F)"
+git push -q origin "$DAL" && log "gönderildi"

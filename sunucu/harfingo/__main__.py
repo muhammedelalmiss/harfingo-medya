@@ -8,6 +8,7 @@
   python -m harfingo oyun-aktar [--zorla]   oyun içeriğini (levels.json + gece üretilenler) veritabanına aktar
   python -m harfingo oyun-karsilastir       veritabanından üretilen levels.json yayındakiyle aynı mı?
   python -m harfingo kelime KELİME          kelimenin sözlük durumu ve kullanıldığı iller
+  python -m harfingo veri-disa              haftalık görev için özet JSON (şifrelenip sunucu-veri dalına gider)
 
 Yayın modu HARFINGO_IG_MOD ortam değişkeninden: 'golge' (varsayılan, hiçbir şey paylaşmaz) ya da 'canli'.
 """
@@ -99,6 +100,31 @@ def oyun_komutu(a):
     return 0
 
 
+def veri_disa():
+    """Haftalık içerik görevi için özet. Şifrelenip (sunucu/veri-acik-anahtar.pem) depoya gider; yine de kullanıcı adı ve
+    bulmaca CEVABI içermez, yalnızca sayılar."""
+    import decimal
+    from .etkilesim import sorgular
+    with db.baglan() as c:
+        v = {
+            'olusturuldu': datetime.now(ayar.TR).isoformat(timespec='seconds'),
+            'zorluk_hedefi': {'alt': sorgular.HEDEF_ALT, 'ust': sorgular.HEDEF_UST, 'en_az_deneyen': sorgular.EN_AZ_DENEYEN},
+            'zorluk': sorgular.zorluk_onerisi(c),
+            'bulmacalar': [{k: r[k] for k in ('gun', 'seri', 'format', 'no', 'deneyen', 'bilen')} for r in sorgular.bulmaca_oranlari(c)],
+            'format_performansi': sorgular.format_performansi(c),
+            'gonderiler': c.execute(
+                "SELECT caption_ilk AS baslik, tur, yayin_an, begeni, yorum, erisim, izlenme, kaydetme, paylasim, toplam_etkilesim "
+                "FROM ig.medya_son_metrik WHERE yayin_an > now() - interval '28 days' ORDER BY yayin_an").fetchall(),
+            'takipci_gunluk': c.execute(
+                "SELECT DISTINCT ON (gun) gun, takipci FROM (SELECT (an AT TIME ZONE 'Europe/Istanbul')::date AS gun, an, takipci "
+                "FROM ig.hesap_metrik WHERE an > now() - interval '35 days') x ORDER BY gun, an DESC").fetchall(),
+            'oyuncu_gunluk': c.execute("SELECT gun, oynayan, ilk_gun, ort_seviye FROM oyuncu.gunluk_ozet "
+                                       "WHERE gun > now() - interval '35 days' ORDER BY gun").fetchall(),
+        }
+    return json.dumps(v, ensure_ascii=False, indent=1,
+                      default=lambda o: float(o) if isinstance(o, decimal.Decimal) else str(o))
+
+
 def durum(_):
     with db.baglan() as c:
         for ad in ('oyun.kelime', 'oyun.bulmaca', 'oyun.bulmaca_kelime', 'oyuncu.durum', 'oyuncu.durum_gunluk', 'oyuncu.kayit',
@@ -121,6 +147,7 @@ def main(argv=None):
     alt.add_parser('durum')
     o = alt.add_parser('oyun-aktar'); o.add_argument('--zorla', action='store_true')
     alt.add_parser('oyun-karsilastir')
+    alt.add_parser('veri-disa')
     k = alt.add_parser('kelime'); k.add_argument('kelime')
     a = ap.parse_args(argv)
     try:
@@ -134,6 +161,8 @@ def main(argv=None):
             rapor(a)
         elif a.komut == 'durum':
             durum(a)
+        elif a.komut == 'veri-disa':
+            print(veri_disa())
         elif a.komut in ('oyun-aktar', 'oyun-karsilastir', 'kelime'):
             return oyun_komutu(a)
     except Exception:

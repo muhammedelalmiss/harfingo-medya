@@ -514,9 +514,28 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 UNIT
+yaz /etc/systemd/system/harfingo-veri-gonder.service 644 <<'UNIT' && DB_UNITS=1 || true
+[Unit]
+Description=Harfingo sifreli ozet istatistikleri GitHub sunucu-veri dalina (haftalik icerik gorevi icin)
+After=network-online.target postgresql.service
+[Service]
+Type=oneshot
+TimeoutStartSec=10min
+ExecStart=/usr/local/sbin/harfingo-veri-gonder
+UNIT
+yaz /etc/systemd/system/harfingo-veri-gonder.timer 644 <<'UNIT' && DB_UNITS=1 || true
+[Unit]
+Description=Harfingo ozet istatistik gonderimi (her gun 13:10 TR, pazar 20:30 TR)
+[Timer]
+OnCalendar=*-*-* 10:10:00 UTC
+OnCalendar=Sun *-*-* 17:30:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
 [ "$DB_UNITS" = 1 ] && systemctl daemon-reload && log "veritabanı birimleri güncellendi"
 if [ "$DB_HAZIR" = 1 ]; then
-  for t in harfingo-ig.timer harfingo-ig-rapor.timer harfingo-db-yedek.timer; do
+  for t in harfingo-ig.timer harfingo-ig-rapor.timer harfingo-db-yedek.timer harfingo-veri-gonder.timer; do
     systemctl is-enabled --quiet "$t" 2>/dev/null || { systemctl enable --now "$t" >/dev/null 2>&1 && log "$t etkinleştirildi"; } || true
   done
 fi
