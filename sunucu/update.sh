@@ -561,6 +561,14 @@ Persistent=true
 WantedBy=timers.target
 UNIT
 [ "$DB_UNITS" = 1 ] && systemctl daemon-reload && log "veritabanı birimleri güncellendi"
+# Sunucunun GitHub yazma anahtarı: üret ve açık kısmını hemen Telegram'a gönder (veritabanından bağımsız, bir kez)
+if [ ! -f /var/lib/harfingo-veri/anahtar-bildirildi ] && [ -f /etc/harfingo/telegram.env ]; then
+  if /usr/local/sbin/harfingo-veri-gonder --anahtar >/dev/null 2>&1 && [ -f /var/lib/harfingo-veri/anahtar-bildirildi ]; then
+    log "GitHub yazma anahtarı Telegram'a gönderildi"
+  else
+    log "UYARI: GitHub yazma anahtarı üretilemedi ya da gönderilemedi (ssh-keygen/Telegram)"
+  fi
+fi
 if [ "$DB_HAZIR" = 1 ]; then
   for t in harfingo-ig.timer harfingo-ig-rapor.timer harfingo-db-yedek.timer harfingo-veri-gonder.timer harfingo-oyuncu-rapor.timer; do
     systemctl is-enabled --quiet "$t" 2>/dev/null || { systemctl enable --now "$t" >/dev/null 2>&1 && log "$t etkinleştirildi"; } || true

@@ -7,7 +7,7 @@
 # açık anahtar sunucu/veri-acik-anahtar.pem). Açma anahtarı yalnızca haftalık görevin talimatındadır; sunucuda yoktur.
 # İçerik zaten yalnızca sayılardır (python -m harfingo veri-disa): kullanıcı adı ve bulmaca cevabı yok.
 # Yazma yetkisi: sunucunun kendi anahtarı /etc/harfingo/github-yaz (ed25519, yalnızca root). Açık kısmı ilk çalışmada
-# Telegram'a gönderilir; GitHub → harfingo-medya → Settings → Deploy keys → "Add deploy key", "Allow write access"
+# Telegram'a gönderilir (sunucu güncellenince hemen, update.sh → --anahtar); GitHub → harfingo-medya → Settings → Deploy keys → "Add deploy key", "Allow write access"
 # işaretli eklenince gönderim başlar. Eklenmeden önce sessizce atlanır.
 set -euo pipefail
 export HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -35,6 +35,8 @@ Key:
 $(cat "$ANAHTAR.pub")
 (Sunucu yalnızca sunucu-veri dalına ŞİFRELİ istatistik yazar.)" && touch "$DIZIN/anahtar-bildirildi"
 fi
+# --anahtar: yalnızca anahtarı üret ve bildir (update.sh kurulumda bir kez çağırır)
+[ "${1:-}" = --anahtar ] && exit 0
 
 # GitHub'a erişim var mı? Yoksa (anahtar henüz eklenmedi) sessizce çık.
 if ! git ls-remote -q "$DEPO" >/dev/null 2>&1; then log "GitHub'a erişim yok (anahtar eklenmemiş olabilir), atlandı"; exit 0; fi
