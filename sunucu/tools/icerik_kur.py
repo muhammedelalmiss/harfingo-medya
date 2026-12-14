@@ -35,8 +35,11 @@ HEDEF = {
     0: dict(harf=(5.0, 6.4), kelime=(3.0, 5.0), boy=(4.3, 4.7), tavan=6, izgara=(7, 8)),
     1: dict(harf=(6.0, 7.6), kelime=(4.0, 6.0), boy=(4.6, 5.1), tavan=5, izgara=(8, 9)),
     2: dict(harf=(7.0, 8.6), kelime=(5.0, 7.0), boy=(5.0, 5.7), tavan=5, izgara=(8, 9)),
+    # 3 usta, 4 efsane: uygulamanın 2026-12 sürümünden itibaren turun son illerinde (eski sürümler görmez)
+    3: dict(harf=(7.6, 9.0), kelime=(5.5, 7.5), boy=(5.2, 6.0), tavan=5, izgara=(8, 9)),
+    4: dict(harf=(8.0, 9.0), kelime=(6.0, 8.0), boy=(5.4, 6.3), tavan=5, izgara=(8, 9)),
 }
-SEHIR_EN_UZUN = {0: 6, 1: 7, 2: 8}  # tercih; il içinde farklılık daha önemli
+SEHIR_EN_UZUN = {0: 6, 1: 7, 2: 8, 3: 8, 4: 8}  # tercih; il içinde farklılık daha önemli
 EN_COK_HARF = 9  # harf çarkı (eski içerikte de en çok 9)
 
 
@@ -199,12 +202,21 @@ def kur(doc, sehir, kademeler=(1, 2, 0), yaz=print):
     sozluk = Sozluk(doc['dictionary'])
     rapor = Counter()
     yaygin = {w for w, n in Counter(w for v in sehir.values() for w in v).items() if n > 1}
-    ortak_say, kolay_say, harfset = Counter(), Counter(), set()
+    ortak_say, kolay_say, usta_say, harfset = Counter(), Counter(), Counter(), set()
+    # yeniden kurulmayan kademelerin harf setleri de tekrar edilmesin
+    for p, tiers in doc['levelTiers'].items():
+        for t, lst in enumerate(tiers):
+            if t not in kademeler:
+                harfset.update(anahtar(r[0]) for r in lst)
+    for p, tiers in doc['levelTiers'].items():  # yeni kademe: il başına kademe 2 kadar bölüm
+        for t in sorted(kademeler):
+            while len(tiers) <= t:
+                tiers.append([[*r[:6], f'{p}.{len(tiers)}.{i}'] for i, r in enumerate(tiers[2])])
     for t in kademeler:
         bas = time.time()
         havuz = Havuz(doc['dictionary'], t, kural, puanlar)
-        kur_ = Kurucu(sozluk, havuz, t, kolay_say if t == 0 else ortak_say, harfset)
-        gevsek = Havuz(doc['dictionary'], min(2, t + 1), kural, puanlar)
+        kur_ = Kurucu(sozluk, havuz, t, kolay_say if t == 0 else (ortak_say if t <= 2 else usta_say), harfset)
+        gevsek = Havuz(doc['dictionary'], min(2, t + 1) if t < 2 else t, kural, puanlar)
         plakalar = sorted(doc['levelTiers'], key=int)
         plan = {}  # plaka → [(id, tohum)]
         for p in plakalar:

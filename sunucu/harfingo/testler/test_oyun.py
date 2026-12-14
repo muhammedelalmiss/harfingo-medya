@@ -44,7 +44,9 @@ def test_aktar_ve_bayt_bayt_ayni(ortam):
     dsn, d = ortam
     with db.islem(dsn) as c:
         oz = ice_aktar.aktar(c)
-    assert oz['yeni'] == 1800 + 243 + 120 + 3 * len(json.load(open(d / 'gunluk.json'))['iller'])
+    taban = json.load(open(REPO / 'sunucu' / 'icerik' / 'levels.json', encoding='utf-8'))
+    seviye = sum(len(t) for tiers in taban['levelTiers'].values() for t in tiers)
+    assert oz['yeni'] == seviye + 243 + 120 + 3 * len(json.load(open(d / 'gunluk.json'))['iller'])
     with db.baglan(dsn) as c:
         ok, aciklama = disa_aktar.karsilastir(c)
         assert ok, aciklama
