@@ -37,6 +37,16 @@ def _cevap_story_cikti_mi(yayin_an, simdi):
     return simdi >= (yerel + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
 
 
+def _gecerli_mi(c, r):
+    """Katılım şartı (ig_kosul): 15.12.2026+ gönderide kişinin bu gönderide arkadaş etiketlediği bir yorumu var mı."""
+    if r['yayin_an'] < datetime(2026, 12, 15, tzinfo=ayar.TR):
+        return True
+    return bool(c.execute(
+        "SELECT 1 FROM ig.yorum e JOIN ig.kullanici k ON k.id = e.kullanici_id "
+        "WHERE e.medya_ig_id = %s AND k.kullanici_adi = %s AND ig.etiketli(e.metin, k.kullanici_adi) LIMIT 1",
+        (r['medya_ig_id'], r['u'])).fetchone())
+
+
 def kararlar(c, mod, simdi=None, en_fazla=25):
     """Cevap bekleyen yorumlar için [(yorum_id, kullanıcı, kategori, mesaj)] — 'atla' kararları dahil (mesaj None)."""
     simdi = simdi or datetime.now(timezone.utc)
@@ -80,13 +90,18 @@ def kararlar(c, mod, simdi=None, en_fazla=25):
                 st = story_cache[gun]
             st_dogru = st and sonuc != 'dogru' and c.execute(
                 "SELECT 1 FROM ig.deneme WHERE yorum_ig_id = %s AND bulmaca_id = %s AND sonuc = 'dogru'", (r['ig_id'], st['id'])).fetchone()
-            if st_dogru:
+            if st_dogru and not _gecerli_mi(c, r):
+                kat, msg = 'bb_etiket', K.S_BB_ETIKET
+            elif st_dogru:
                 ilk = c.execute("SELECT kullanici_adi FROM ig.dogru_bilen WHERE bulmaca_id = %s AND sira = 1", (st['id'],)).fetchone()
                 kat, msg = ('st_ilk', K.S_ST_ILK) if ilk and ilk['kullanici_adi'] == u else ('st_dogru', _sec(K.S_ST_DOGRU, r['ig_id']))
+            elif sonuc == 'dogru' and not _gecerli_mi(c, r):
+                # katılım şartı: doğru ama aynı gönderide arkadaş etiketi yok → geçersiz, hatırlat
+                kat, msg = ('bb_etiket', K.S_BB_ETIKET) if bb else ('etiket', K.S_ETIKET)
             elif sonuc == 'dogru':
-                ilk = c.execute("SELECT d.yorum_ig_id FROM ig.deneme d WHERE d.bulmaca_id = %s AND d.sonuc = 'dogru' "
-                                'ORDER BY d.an, d.yorum_ig_id LIMIT 1', (r['bulmaca_id'],)).fetchone()
-                ilk_mi = ilk and ilk['yorum_ig_id'] == r['ig_id']
+                ilk = c.execute("SELECT kullanici_adi FROM ig.dogru_bilen WHERE bulmaca_id = %s AND sira = 1 "
+                                'ORDER BY ilk_an LIMIT 1', (r['bulmaca_id'],)).fetchone()
+                ilk_mi = bool(ilk) and ilk['kullanici_adi'] == u
                 n_seri = sorgular.seri(c, u, gun)
                 if not ilk_mi and n_seri >= 3:
                     kat, msg = 'seri', K.S_SERI.replace('{n}', str(n_seri))

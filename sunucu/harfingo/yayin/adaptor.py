@@ -8,11 +8,20 @@ import os
 import random
 import shutil
 from pathlib import Path
+from datetime import datetime
 from typing import Protocol
 
 from .. import ayar
 
 MEDYA = Path('/var/lib/harfingo-ig')   # Caddy /ig/* olarak sunar; Instagram dosyayı buradan çeker
+
+
+def _kosul():
+    """Katılım şartları modülü (tools/ig_kosul.py; eski otomasyonla tek kaynak)."""
+    from ..etkilesim.cevaplayici import _kaliplar
+    _kaliplar()  # tools yolunu ekler
+    import ig_kosul
+    return ig_kosul
 
 
 class Yayinci(Protocol):
@@ -60,6 +69,10 @@ class InstagramYayinci:
             print('ilk bilen bandı:', e, flush=True)   # bant çizilemezse story yine paylaşılır
 
     def yayinla(self, p):
+        if p['tur'] != 'story' and p.get('aciklama'):
+            K = _kosul()
+            if K.kural_var(datetime.now(K.TR)):
+                p = {**p, 'aciklama': K.kosul_ekle(p['aciklama'])}   # soru gönderilerine katılım şartları
         url, hedef = self._hazirla(p['medya_yolu'])
         if p.get('ilk_bilenler'):
             self._bant(hedef, p)

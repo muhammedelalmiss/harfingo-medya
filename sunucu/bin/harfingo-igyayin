@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, '/opt/harfingo/repo/sunucu/tools')
+import ig_kosul  # noqa: E402
 import instagram  # noqa: E402
 
 TR = timezone(timedelta(hours=3))
@@ -132,6 +133,8 @@ def ilk_bilen_ekle(dosya, yol):
 
 
 def paylas(p):
+    if p['tur'] != 'story' and ig_kosul.kural_var(datetime.now(TR)):
+        p = {**p, 'metin': ig_kosul.kosul_ekle(p['metin'])}   # soru gönderilerine katılım şartları
     url, dosya = medya_hazirla(p['yol'])
     if p['tur'] == 'story':
         ilk_bilen_ekle(dosya, p['yol'])

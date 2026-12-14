@@ -15,6 +15,7 @@ import difflib, glob, json, os, random, re, time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import ig_kosul
 import instagram
 
 TR = timezone(timedelta(hours=3))
@@ -36,6 +37,9 @@ S_BB_YANLIS = ['🙈 Değil @{u}. İpucu: {ipucu}', '❌ Yaklaşamadın @{u} �
 S_SERI = '🔥 @{u} {n} gündür üst üste bildin! Durdurulamıyorsun 🏆 Haftanın şampiyonu sen olabilirsin 👀'
 S_ST_ILK = '🥇 Story sorusunu ilk bilen sensin @{u}! Yarın sabah story\'de adın olacak 👀'
 S_ST_DOGRU = ['✅ Story sorusunu bildin @{u}! 🎉 Cevap yarın sabah 09:00\'da', '✅ Helal @{u}, story sorusu da tamam! 🧠']
+# Katılım şartı (15.12.2026+): doğru ama arkadaş etiketi yok → geçersiz, etiketlemesi hatırlatılır
+S_ETIKET = '✅ Doğru @{u}! Ama geçerli sayılması için yorumda bir arkadaşını etiketlemelisin 👥 Takip, beğeni ve gönderiyi bir arkadaşına göndermeyi de unutma 😉'
+S_BB_ETIKET = '✅ Bildin @{u}, cevabı söyleme 🤫 Geçerli sayılması için bir arkadaşını etiketle 👥 Takip + beğeni + arkadaşına gönder şartlarını da unutma 😉'
 S_GENEL = ['🔥 Teşekkürler @{u}! Yeni bulmacalar için takipte kal 👀', '🙌 Süpersin @{u}! Her gün 21:00\'de yeni soru var 🧩',
            '😄 @{u} bir sonrakinde de bekleriz!']
 
@@ -158,7 +162,9 @@ def yorum_turu(gonderiler, tg=print, en_fazla=25):
         seri = isinstance(anahtar_s, tuple)
         yz = sorted(instagram.yorumlar(g['id']), key=lambda y: y.get('timestamp', ''))
         hedef = instagram.sade(cevap[0]) if cevap else ''
-        ilk_dogru = next((y['id'] for y in yz if hedef and hedef in instagram.sade(y.get('text', ''))), None)
+        kural = ig_kosul.kural_var(z)
+        gecerli = ig_kosul.gecerli_zamanlar(yz, lambda t: bool(hedef) and hedef in instagram.sade(t), kural, ben)
+        ilk_kisi = min(gecerli, key=gecerli.get) if gecerli else None
         for y in yz:
             if n >= en_fazla:
                 break
@@ -170,23 +176,30 @@ def yorum_turu(gonderiler, tg=print, en_fazla=25):
                 cevaplanan.add(y['id']); continue
             st = story_cevabi(z.astimezone(TR).date()) if seri else None
             st_h = instagram.sade(st) if st else ''
+            gecerli_mi = not kural or any(ig_kosul.etiketli(x.get('text'), u) for x in yz if (x.get('username') or '').lower() == u.lower())
             if cevap and st_h and st_h in instagram.sade(metin) and not (hedef and hedef in instagram.sade(metin)):
-                gun_s = z.astimezone(TR).date().isoformat(); sti = d.setdefault('st_ilk', {})
-                _seri_guncelle(d, u.lower(), z.astimezone(TR).date())
-                if gun_s not in sti:
-                    sti[gun_s] = u.lower(); mesaj = S_ST_ILK
+                if not gecerli_mi:
+                    mesaj = S_BB_ETIKET
                 else:
-                    mesaj = _secim(S_ST_DOGRU, y['id'])
+                    gun_s = z.astimezone(TR).date().isoformat(); sti = d.setdefault('st_ilk', {})
+                    _seri_guncelle(d, u.lower(), z.astimezone(TR).date())
+                    if gun_s not in sti:
+                        sti[gun_s] = u.lower(); mesaj = S_ST_ILK
+                    else:
+                        mesaj = _secim(S_ST_DOGRU, y['id'])
             elif cevap:
                 s = instagram.sade(metin)
-                if hedef and hedef in s:
+                if hedef and hedef in s and not gecerli_mi:
+                    mesaj = S_BB_ETIKET if seri else S_ETIKET
+                elif hedef and hedef in s:
                     n_seri = _seri_guncelle(d, u.lower(), z.astimezone(TR).date())
-                    if y['id'] != ilk_dogru and n_seri >= 3:
+                    ilk_mi = u.lower() == ilk_kisi
+                    if not ilk_mi and n_seri >= 3:
                         mesaj = S_SERI.replace('{n}', str(n_seri))
                     elif seri:
-                        mesaj = S_BB_ILK if y['id'] == ilk_dogru else _secim(S_BB_DOGRU, y['id'])
+                        mesaj = S_BB_ILK if ilk_mi else _secim(S_BB_DOGRU, y['id'])
                     else:
-                        mesaj = S_ILK if y['id'] == ilk_dogru else _secim(S_DOGRU, y['id'])
+                        mesaj = S_ILK if ilk_mi else _secim(S_DOGRU, y['id'])
                 elif _tahmin_mi(metin):
                     # ipucu yalnızca cevap açıklanana kadar: soru → ertesi sabah 09:00, seri bölümü → 24 saat
                     if (simdi - z > timedelta(hours=24)) if seri else _cevap_story_cikti_mi(z):
@@ -213,13 +226,20 @@ def yorum_turu(gonderiler, tg=print, en_fazla=25):
 
 
 # ---------------- haftanın şampiyonları ----------------
+def _gecerli(g, hedef, yz=None, ben='harfingo'):
+    """{kullanıcı: geçerli doğru zamanı} — 15.12.2026'dan sonraki gönderilerde arkadaş etiketi şartıyla (ig_kosul)."""
+    yz = instagram.yorumlar(g['id']) if yz is None else yz
+    try:
+        kural = ig_kosul.kural_var(_zaman(g['timestamp']))
+    except Exception:
+        kural = True
+    return ig_kosul.gecerli_zamanlar(yz, lambda t: bool(hedef) and hedef in instagram.sade(t), kural, ben)
+
+
 def _ilk_dogru(g, hedef, ben='harfingo'):
-    """Bir gönderide ilk doğru cevabı yazan kullanıcı (zaman sırasına göre)."""
-    for y in sorted(instagram.yorumlar(g['id']), key=lambda y: y.get('timestamp', '')):
-        u = (y.get('username') or '').lower()
-        if u and u != ben and hedef in instagram.sade(y.get('text', '')):
-            return u
-    return None
+    """Bir gönderide ilk geçerli doğru cevabı veren kullanıcı."""
+    v = _gecerli(g, hedef, ben=ben)
+    return min(v, key=v.get) if v else None
 
 
 def sampiyonlar(gonderiler):
@@ -239,21 +259,19 @@ def sampiyonlar(gonderiler):
         hedef = instagram.sade(soru[anahtar_s][0])
         st = story_cevabi(z.astimezone(TR).date()) if isinstance(anahtar_s, tuple) else None
         st_h = instagram.sade(st) if st else ''
-        yz = sorted(instagram.yorumlar(g['id']), key=lambda y: y.get('timestamp', ''))
-        birinci = None
-        for y in yz:
-            u = (y.get('username') or '').lower()
-            if not u or u == 'harfingo':
-                continue
-            t = instagram.sade(y.get('text', ''))
-            if hedef in t:
-                say.setdefault(u, set()).add(g['id'])
-                ilk[u] = min(ilk.get(u, '9'), y.get('timestamp', '9'))
-                if birinci is None:
-                    birinci = u; bonus[u] = bonus.get(u, 0) + 2
-            elif st_h and st_h in t:   # story sorusu (günde bir kez sayılır)
+        yz = instagram.yorumlar(g['id'])
+        ana = _gecerli(g, hedef, yz)
+        for u, ts in ana.items():
+            say.setdefault(u, set()).add(g['id'])
+            ilk[u] = min(ilk.get(u, '9'), ts)
+        if ana:
+            birinci = min(ana, key=ana.get); bonus[birinci] = bonus.get(birinci, 0) + 2
+        if st_h:   # story sorusu (günde bir kez sayılır); ana cevabı da yazan kişide yalnız ana cevap sayılır
+            for u, ts in _gecerli(g, st_h, yz).items():
+                if u in ana:
+                    continue
                 say.setdefault(u, set()).add('st:' + z.astimezone(TR).date().isoformat())
-                ilk[u] = min(ilk.get(u, '9'), y.get('timestamp', '9'))
+                ilk[u] = min(ilk.get(u, '9'), ts)
     for gun_s, u in _durum().get('st_ilk', {}).items():
         if u in say and (simdi.astimezone(TR).date() - datetime.fromisoformat(gun_s).date()).days <= 7:
             bonus[u] = bonus.get(u, 0) + 2
@@ -426,6 +444,10 @@ def sampiyon_turu(gonderiler, tg_foto, tg):
             sampiyon_gorseli(liste, MEDYA / ad); s['dosya'] = ad
             tg_foto(MEDYA / ad, '🏆 Haftanın şampiyonları story\'si 09:30\'da paylaşılacak:\n'
                     + '\n'.join(f'{i + 1}. @{u} ({k} puan, {dg} doğru)' for i, (u, k, dg) in enumerate(liste))
+                    + '\n\n🎁 Altın ödülü için önce şartları kontrol et (Instagram göstermediği için otomatik bakılamıyor):\n'
+                    + '\n'.join(f'• instagram.com/{u} → @harfingo\'yu takip ediyor mu, haftanın soru gönderilerini beğenmiş mi'
+                                 for u, _, _ in liste)
+                    + '\nSağlayana /kod 100 1 7 ile kod üret ve Instagram DM\'den gönder.'
                     + '\n\nİstemezsen: /otomasyon kapat ig_sampiyon')
         d['sampiyon'] = s; _kaydet(d)
         return

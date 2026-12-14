@@ -104,9 +104,10 @@ def test_etkilesim(dsn, c):
           'timestamp': '2026-12-15T09:30:05+0000', 'comments_count': 5, 'like_count': 10, 'permalink': 'x'},
          {'id': 'm8', 'caption': '🧩 GÜNÜN SORUSU · 8 · ZORLUK 5/5', 'media_product_type': 'FEED',
           'timestamp': '2026-12-15T18:00:05+0000', 'comments_count': 2, 'like_count': 7, 'permalink': 'y'}]
-    y = {'m5': [_y(1, 'Ali', 'sagalassos', 5), _y(2, 'veli', 'Sagalasos', 3), _y(3, 'ayse', 'Siyez!! ve sagalassos', 9),
-                _y(4, 'can', 'siyez', 20), _y(5, 'harfingo', 'sagalassos', 1)],
-         'm8': [_y(6, 'can', 'Kültepe', 600), _y(7, 'ali', 'kultepe', 610)]}
+    # 15.12.2026'dan itibaren doğru cevap arkadaş etiketiyle geçerli (ig_kosul): doğru bilenler birini etiketliyor
+    y = {'m5': [_y(1, 'Ali', 'sagalassos @deniz', 5), _y(2, 'veli', 'Sagalasos', 3), _y(3, 'ayse', 'Siyez!! ve sagalassos @ece', 9),
+                _y(4, 'can', 'siyez @kemal', 20), _y(5, 'harfingo', 'sagalassos', 1)],
+         'm8': [_y(6, 'can', 'Kültepe @mert', 600), _y(7, 'ali', 'kultepe @nur', 610)]}
     ig = SahteIG(g, y)
     simdi = datetime(2026, 12, 15, 20, 0, tzinfo=timezone.utc)
     oz = toplayici.topla(c, ig, simdi)
