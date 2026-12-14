@@ -70,6 +70,17 @@ def tur(args):
             except Exception as e:
                 c.rollback(); oz['topla_hata'] = str(e)[:300]
         oz['degerlendir'] = degerlendir.degerlendir(c)
+        # yorum cevapları ve şampiyonlar: HARFINGO_IG_CEVAP=canli olmadıkça yalnızca karar kaydedilir (gölge)
+        from .etkilesim import cevaplayici, sampiyon
+        cmod = 'canli' if os.environ.get('HARFINGO_IG_CEVAP') == 'canli' and ig.hazir else 'golge'
+        try:
+            oz['cevap'] = cevaplayici.uygula(c, ig, cmod)
+        except Exception as e:
+            c.rollback(); oz['cevap_hata'] = str(e)[:300]
+        try:
+            oz['sampiyon'] = sampiyon.tur(c, ig, cmod, bildir=telegram.gonder)
+        except Exception as e:
+            c.rollback(); oz['sampiyon_hata'] = str(e)[:300]
     print(json.dumps(oz, ensure_ascii=False, default=str))
     return oz
 

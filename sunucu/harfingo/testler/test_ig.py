@@ -132,6 +132,39 @@ def test_etkilesim(dsn, c):
     assert oneriler['gunun_sorusu']['bilme_orani'] == 1.0
 
 
+def test_cevaplayici_ve_sampiyon(dsn, c):
+    """test_etkilesim'in yorumları üzerinde: eski ig_oto kurallarıyla aynı kararlar (gölge)."""
+    from datetime import date
+    from harfingo.etkilesim import cevaplayici, sampiyon
+    simdi = datetime(2026, 12, 15, 20, 0, tzinfo=timezone.utc)
+    say = cevaplayici.uygula(c, None, 'golge', simdi)
+    k = {r['yorum_ig_id']: r for r in c.execute("SELECT * FROM ig.cevap WHERE mod = 'golge'")}
+    assert {i: r['kategori'] for i, r in k.items()} == {'y2': 'yakin', 'y1': 'bb_ilk', 'y3': 'bb_dogru', 'y4': 'st_ilk',
+                                                       'y6': 'ilk', 'y7': 'dogru'}
+    assert '@ali' in k['y1']['mesaj'] and 'SAGALASSOS' not in k['y1']['mesaj'].upper()   # cevabı asla söylemez
+    assert sum(say.values()) == 6 and cevaplayici.uygula(c, None, 'golge', simdi) == {}  # ikinci tur: yeni karar yok
+    # ertesi gün BUL BAKALIM'a gelen yanlış tahmin (24 saati geçti) → ipucu yok, atlanır
+    c.execute("INSERT INTO ig.yorum (ig_id, medya_ig_id, kullanici_id, metin, an) "
+              "SELECT 'y9', 'm5', id, 'giresun', '2026-12-16T12:00:00+00:00' FROM ig.kullanici WHERE kullanici_adi = 'veli'")
+    c.execute("INSERT INTO ig.yorum (ig_id, medya_ig_id, kullanici_id, metin, an) "
+              "SELECT 'y10', 'm8', id, 'nemrut', '2026-12-16T01:00:00+00:00' FROM ig.kullanici WHERE kullanici_adi = 'veli'")
+    c.commit(); degerlendir.degerlendir(c)
+    # y9: veli bu gönderide zaten cevap aldı → kişi başına tek cevap kuralı önce gelir, hiç kaydedilmez (eskisiyle aynı)
+    # y10: Günün Sorusu'na ertesi gün 09:00'dan sonra gelen yanlış tahmin → ipucu yok, atlanır
+    assert cevaplayici.uygula(c, None, 'golge', datetime(2026, 12, 16, 12, 5, tzinfo=timezone.utc)) == {'atla_sure': 1}
+    assert c.execute("SELECT kategori FROM ig.cevap WHERE yorum_ig_id = 'y10'").fetchone()['kategori'] == 'atla_sure'
+    # gece raporu karşılaştırması: eski sistem y1, y2, y3, y4, y6 işlemiş, y7'yi işlememiş
+    n, nc, ortak, farklar = karsilastir.cevaplar(c, date(2026, 12, 15), eski={'cevaplanan': ['y1', 'y2', 'y3', 'y4', 'y6']},
+                                                 simdi=datetime(2026, 12, 16, 12, 0, tzinfo=timezone.utc))
+    assert (n, nc) == (6, 6) and len(farklar) == 1 and farklar[0].startswith('@ali: yeni=dogru')
+    # pazartesi şampiyonları
+    assert sampiyon.tur(c, None, 'golge', datetime(2026, 12, 21, 9, 5, tzinfo=TR)) == 'golge'
+    assert sampiyon.tur(c, None, 'golge', datetime(2026, 12, 21, 9, 35, tzinfo=TR)) is None
+    y_l, e_l = karsilastir.sampiyon_karsilastir(c, date(2026, 12, 21), eski={'sampiyon': {
+        'hafta': '2026-52', 'liste': [['can', 6, 2], ['ali', 4, 2], ['ayse', 1, 1]]}})
+    assert y_l == e_l == [['can', 6, 2], ['ali', 4, 2], ['ayse', 1, 1]]
+
+
 def test_onaysiz_gun_suresi_gecince_iptal(dsn, c):
     c.execute("UPDATE ig.onay SET gecerli=false, kaynak='telegram:2026-12-14' WHERE tarih='2026-12-17'"); c.commit()
     g = adaptor.GolgeYayinci()

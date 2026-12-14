@@ -104,3 +104,9 @@ Bulgu: ızgarada geçen ama sözlükte olmayan 462 kelimenin hepsi "şehir kelim
 
 ## 2026-12-14 — Bölüm zorluk ölçümü (sunucu hazır; uygulama PR'ı bekliyor)
 Sunucu: POST /v1/oyun/olay (toplu, istek başına ≤50 olay, ≤32 KB, oyuncu başına saatte ≤600) → oyun.bolum_olay; oyun.bolum_istatistik görünümü (başlayan/bitiren/bırakan, bitirme oranı, medyan süre, ort. ipucu/yanlış). Pazartesi oyuncu raporuna "🧗 En zor bölümler" (28 gün, ≥5 başlayan). Uygulama tarafı harfingo-flutter'da PR olarak; birleştirilip yayınlanınca veri akmaya başlar.
+
+## 2026-12-14 — Yayın devrine hazırlık (gölgede)
+- etkilesim/cevaplayici.py: yorum cevapları eski ig_oto kurallarıyla (ilk/doğru/seri/BB/story/yakın/ipucu süresi/kişi başına tek cevap/bağlantı); kalıplar ig_oto'dan. Gölgede ig.cevap'a karar yazılır; gece raporu "💬 Yorumlar" satırında eski sistemin işlediği yorumlarla karşılaştırır.
+- etkilesim/sampiyon.py: pazartesi şampiyon listesi veritabanından; gece raporunda eskisiyle karşılaştırma (🏆).
+- yayin: sabah cevap story'si için ilk bilenler veritabanından; gölgede karar kaydında, canlıda eski çizim koduyla görsele.
+- Devir: HARFINGO_IG_MOD=canli (paylaşım) ve HARFINGO_IG_CEVAP=canli (cevap+şampiyon), eski harfingo-igyayin ve nabızdaki ig_oto kapatılır (/otomasyon). Canlıda harfingo-ig servisinin /var/lib/harfingo-ig'ye yazabilmesi gerekir (ReadWritePaths).

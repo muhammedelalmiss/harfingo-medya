@@ -44,6 +44,36 @@ def story_ilk(c, gun, eski=None):
     return e, y
 
 
+def cevaplar(c, gun, eski=None, simdi=None):
+    """O gün (TR) yazılan yorumlar: yeni sistemin cevap kararı ↔ eski sistemin işlediği yorumlar (ig_oto.json 'cevaplanan').
+    Son 30 dakikanın yorumları sayılmaz (eski sistem 10 dakikada bir çalışır)."""
+    eski = _json(ayar.ESKI_OTO_DURUM) if eski is None else eski
+    eski_islenen = set(eski.get('cevaplanan', []))
+    yeni = c.execute("""
+      SELECT y.ig_id, k.kullanici_adi AS u, x.kategori FROM ig.yorum y JOIN ig.kullanici k ON k.id = y.kullanici_id
+      LEFT JOIN ig.cevap x ON x.yorum_ig_id = y.ig_id AND x.mod = 'golge'
+      WHERE NOT y.bizden AND (y.an AT TIME ZONE 'Europe/Istanbul')::date = %s AND y.an < coalesce(%s, now()) - interval '30 minutes'""",
+                     (gun, simdi)).fetchall()
+    cevap = {r['ig_id'] for r in yeni if r['kategori'] and not r['kategori'].startswith('atla')}
+    kapsanan = {r['ig_id'] for r in yeni if r['kategori']}
+    farklar = [f'@{r["u"]}: yeni={r["kategori"] or "karar yok"}, eski={"işledi" if r["ig_id"] in eski_islenen else "işlemedi"}'
+               for r in yeni if (r['ig_id'] in cevap) != (r['ig_id'] in eski_islenen) and not
+               (r['kategori'] or '').startswith('atla')]
+    return len(yeni), len(cevap), len(kapsanan & eski_islenen), farklar
+
+
+def sampiyon_karsilastir(c, gun, eski=None):
+    """Pazartesi: yeni sistemin şampiyon listesi ↔ eski sistemin (ig_oto.json 'sampiyon')."""
+    if gun.weekday() != 0:
+        return None
+    hafta = gun.strftime('%G-%V')
+    y = c.execute("SELECT liste FROM ig.sampiyon WHERE hafta = %s AND mod = 'golge'", (hafta,)).fetchone()
+    e = (_json(ayar.ESKI_OTO_DURUM) if eski is None else eski).get('sampiyon') or {}
+    e_liste = [list(x) for x in e.get('liste', [])] if e.get('hafta') == hafta else None
+    y_liste = y['liste'] if y else None
+    return y_liste, e_liste
+
+
 def rapor(c, gun):
     satir, uyusmaz = yayin(c, gun)
     e_st, y_st = story_ilk(c, gun)
@@ -81,6 +111,20 @@ def rapor(c, gun):
                         + (f' · son ayna {o["ayna"].astimezone(ayar.TR):%H:%M}' if o['ayna'] else ' · ayna henüz çalışmadı'))
     except Exception as e:
         satirlar.append(f'⚠️ Oyuncu aynası okunamadı: {str(e)[:150]}')
+    try:
+        n, nc, ortak, farklar = cevaplar(c, gun)
+        if n:
+            satirlar.append(f'💬 Yorumlar: {n} yorum · yeni sistem {nc} cevap verirdi' +
+                            (' ✅' if not farklar else f' · {len(farklar)} farklı karar ⚠️'))
+            satirlar += [f'  • {f}' for f in farklar[:6]]
+        sk = sampiyon_karsilastir(c, gun)
+        if sk:
+            y_l, e_l = sk
+            ad = lambda l: ', '.join(f'@{x[0]} {x[1]}p' for x in (l or [])) or 'yok'
+            satirlar.append(f'🏆 Şampiyonlar: yeni {ad(y_l)} · eski {ad(e_l) if e_l is not None else "—"}'
+                            + (' ✅' if e_l is not None and [x[0] for x in y_l or []] == [x[0] for x in e_l] else ' ⚠️'))
+    except Exception as e:
+        satirlar.append(f'⚠️ Cevap/şampiyon karşılaştırılamadı: {str(e)[:150]}')
     try:   # zorluk ayarı: son 28 günde format başına bilme oranı (hedef %10–40)
         oneriler = [x for x in sorgular.zorluk_onerisi(c) if x['oneri'] != 'veri az']
         if oneriler:

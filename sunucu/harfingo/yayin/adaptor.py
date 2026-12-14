@@ -31,8 +31,8 @@ class GolgeYayinci:
 
 
 class InstagramYayinci:
-    """Canlı yayın. Not: sabah cevap story'sine 'dünün ilk bilenleri' bandı (eski ig_oto.ilk_bilen_bandi) canlıya
-    geçmeden önce etkilesim bileşeninin verisiyle eklenecek; o zamana kadar canlı yayın eski paylaşımcıda kalır."""
+    """Canlı yayın. Sabah cevap story'sine 'dünün ilk bilenleri' bandı, motorun veritabanından hesapladığı listeyle
+    eski çizim koduyla (ig_oto.ilk_bilen_bandi) eklenir; çizilemezse story bantsız paylaşılır."""
     mod = 'canli'
 
     def __init__(self, istemci, medya_dizini=MEDYA, alan=ayar.ALAN):
@@ -46,10 +46,23 @@ class InstagramYayinci:
         ad = f'{random.randrange(16 ** 12):012x}{kaynak.suffix.lower()}'
         hedef = self.dizin / ad
         shutil.copyfile(kaynak, hedef); os.chmod(hedef, 0o644)
-        return f'https://{self.alan}/ig/{ad}'
+        return f'https://{self.alan}/ig/{ad}', hedef
+
+    def _bant(self, hedef, p):
+        try:
+            import json
+            from ..etkilesim.cevaplayici import _kaliplar
+            gun, anahtar = p['medya_yolu'].split('/')[0], p['medya_yolu'].split('/')[-1].split('.')[0]
+            sonraki = (json.loads((ayar.REPO / gun / 'gun.json').read_text(encoding='utf-8')).get(anahtar) or {}).get(
+                'next', 'Yeni soru bu akşam 21:00’de')
+            _kaliplar().ilk_bilen_bandi(hedef, p['ilk_bilenler'], sonraki, p.get('bilen', 0))
+        except Exception as e:
+            print('ilk bilen bandı:', e, flush=True)   # bant çizilemezse story yine paylaşılır
 
     def yayinla(self, p):
-        url = self._hazirla(p['medya_yolu'])
+        url, hedef = self._hazirla(p['medya_yolu'])
+        if p.get('ilk_bilenler'):
+            self._bant(hedef, p)
         if p['tur'] == 'story':
             alan = {'media_type': 'STORIES', ('video_url' if url.endswith('.mp4') else 'image_url'): url}
         elif p['tur'] == 'reel':

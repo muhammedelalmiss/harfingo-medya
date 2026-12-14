@@ -56,10 +56,16 @@ def tur(c, yayinci, simdi=None, bildir=print):
             continue
         if mod == 'canli':
             _yaz(c, p['id'], mod, 'deneniyor', deneme); c.commit()
+        ek = ''
+        if p['rol'] == 'cevap_story':   # sabah story'si: dünün ilk bilenleri (bant canlıda görsele çizilir)
+            from ..etkilesim import sorgular
+            dun = p['tarih'] - timedelta(days=1)
+            p = {**p, 'ilk_bilenler': sorgular.ilk_bilenler(c, dun), 'bilen': (sorgular.gun_istatistigi(c, dun) or {}).get('bilen', 0)}
+            ek = ' · ilk bilenler: ' + (', '.join(f'{e} @{u}' for e, u in p['ilk_bilenler']) or 'yok')
         try:
             mid, link = yayinci.yayinla(p)
             _yaz(c, p['id'], mod, 'yayinda' if mod == 'canli' else 'golge', deneme, ig_medya_id=mid, link=link,
-                 neden=None if mod == 'canli' else f'gölge: {simdi.astimezone(ayar.TR):%H:%M} turunda paylaşılırdı')
+                 neden=None if mod == 'canli' else f'gölge: {simdi.astimezone(ayar.TR):%H:%M} turunda paylaşılırdı{ek}')
             c.commit(); olan.append((p, 'yayinda' if mod == 'canli' else 'golge'))
         except Exception as e:
             hata = str(e)[:300]
