@@ -74,3 +74,27 @@ def test_ayna(dsn, tmp_path):
         assert k['boyut'] == len('{"altin": 5}') and 'veri' not in k
         assert c.execute('SELECT test FROM oyuncu.satin_alma').fetchone()['test'] is True
         assert c.execute('SELECT oynayan FROM oyuncu.gunluk_ozet').fetchone()['oynayan'] == 1
+
+
+def test_analiz(dsn):
+    from datetime import date, datetime, timedelta
+    from harfingo import ayar
+    from harfingo.oyuncu import analiz
+    bugun = date(2027, 1, 20)
+    with db.islem(dsn) as c:
+        c.execute('DELETE FROM oyuncu.durum_gunluk'); c.execute('DELETE FROM oyuncu.durum')
+        # a: 10'unda başladı, 11 ve 17'de oynadı · b: 10'unda başladı, bir daha gelmedi · c: 19'unda başladı (d1 ölçülemez)
+        for uid, gunler in (('a', [10, 11, 17]), ('b', [10]), ('c', [19])):
+            for g in gunler:
+                c.execute('INSERT INTO oyuncu.durum_gunluk (gun, uid, seviye) VALUES (%s,%s,%s)', (date(2027, 1, g), uid, g))
+        for uid, ad, il, sv, gun in (('a', 'Ali', 34, 17, 17), ('b', 'Bora', 6, 4, 10), ('c', 'Can', 6, 4, 19), ('d', 'Dila', 6, 4, 1)):
+            c.execute('INSERT INTO oyuncu.durum (uid, ad, il, seviye, son) VALUES (%s,%s,%s,%s,%s)',
+                      (uid, ad, il, sv, datetime(2027, 1, gun, 12, tzinfo=ayar.TR)))
+        k = {r['gun'].day: r for r in analiz.geri_donus(c, bugun)}
+        assert (k[10]['yeni'], k[10]['d1'], k[10]['d7']) == (2, 1, 1) and k[19]['d1'] is None
+        assert analiz.ozet_oran(list(k.values()), 'd1') == (0.5, 2)
+        assert [r['uid'] for r in analiz.kayip_riski(c, bugun)] == ['a', 'b']   # d 19 gündür yok: 14 günü aştı
+        t = analiz.takilma_noktalari(c, bugun)
+        assert (t[0]['il'], t[0]['seviye'], t[0]['kisi']) == (6, 4, 2)          # b ve d; c yeni oynadı
+        metin = analiz.rapor(c, bugun)
+        assert 'Ertesi gün dönen: %50' in metin and 'Kayıp riski: 2' in metin

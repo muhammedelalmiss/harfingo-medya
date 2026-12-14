@@ -514,6 +514,33 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 UNIT
+yaz /etc/systemd/system/harfingo-oyuncu-rapor.service 644 <<'UNIT' && DB_UNITS=1 || true
+[Unit]
+Description=Harfingo haftalik oyuncu tutma raporu (geri donus, kayip riski, takilma noktalari)
+After=network-online.target postgresql.service
+[Service]
+Type=oneshot
+User=harfingo
+RuntimeDirectory=harfingo-oyuncu-rapor
+RuntimeDirectoryMode=0700
+Environment=PYTHONPATH=/opt/harfingo/repo/sunucu
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStartPre=+/bin/sh -c '[ -f /etc/harfingo/telegram.env ] && install -o harfingo -m 600 /etc/harfingo/telegram.env /run/harfingo-oyuncu-rapor/telegram.env; true'
+ExecStart=/opt/harfingo/venv/bin/python -m harfingo oyuncu-rapor
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UNIT
+yaz /etc/systemd/system/harfingo-oyuncu-rapor.timer 644 <<'UNIT' && DB_UNITS=1 || true
+[Unit]
+Description=Harfingo haftalik oyuncu raporu (pazartesi 10:05 TR)
+[Timer]
+OnCalendar=Mon *-*-* 07:05:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
 yaz /etc/systemd/system/harfingo-veri-gonder.service 644 <<'UNIT' && DB_UNITS=1 || true
 [Unit]
 Description=Harfingo sifreli ozet istatistikleri GitHub sunucu-veri dalina (haftalik icerik gorevi icin)
@@ -535,7 +562,7 @@ WantedBy=timers.target
 UNIT
 [ "$DB_UNITS" = 1 ] && systemctl daemon-reload && log "veritabanı birimleri güncellendi"
 if [ "$DB_HAZIR" = 1 ]; then
-  for t in harfingo-ig.timer harfingo-ig-rapor.timer harfingo-db-yedek.timer harfingo-veri-gonder.timer; do
+  for t in harfingo-ig.timer harfingo-ig-rapor.timer harfingo-db-yedek.timer harfingo-veri-gonder.timer harfingo-oyuncu-rapor.timer; do
     systemctl is-enabled --quiet "$t" 2>/dev/null || { systemctl enable --now "$t" >/dev/null 2>&1 && log "$t etkinleştirildi"; } || true
   done
 fi

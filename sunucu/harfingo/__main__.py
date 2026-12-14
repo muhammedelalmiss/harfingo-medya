@@ -8,6 +8,7 @@
   python -m harfingo oyun-aktar [--zorla]   oyun içeriğini (levels.json + gece üretilenler) veritabanına aktar
   python -m harfingo oyun-karsilastir       veritabanından üretilen levels.json yayındakiyle aynı mı?
   python -m harfingo kelime KELİME          kelimenin sözlük durumu ve kullanıldığı iller
+  python -m harfingo oyuncu-rapor [--yazdir]  haftalık oyuncu tutma raporu (Telegram'a)
   python -m harfingo veri-disa              haftalık görev için özet JSON (şifrelenip sunucu-veri dalına gider)
 
 Yayın modu HARFINGO_IG_MOD ortam değişkeninden: 'golge' (varsayılan, hiçbir şey paylaşmaz) ya da 'canli'.
@@ -125,6 +126,16 @@ def veri_disa():
                       default=lambda o: float(o) if isinstance(o, decimal.Decimal) else str(o))
 
 
+def oyuncu_rapor(a):
+    from .dis import telegram
+    from .oyuncu import analiz
+    with db.baglan() as c:
+        metin = analiz.rapor(c, datetime.now(ayar.TR).date())
+    print(metin)
+    if not a.yazdir:
+        telegram.gonder(metin)
+
+
 def durum(_):
     with db.baglan() as c:
         for ad in ('oyun.kelime', 'oyun.bulmaca', 'oyun.bulmaca_kelime', 'oyuncu.durum', 'oyuncu.durum_gunluk', 'oyuncu.kayit',
@@ -148,6 +159,7 @@ def main(argv=None):
     o = alt.add_parser('oyun-aktar'); o.add_argument('--zorla', action='store_true')
     alt.add_parser('oyun-karsilastir')
     alt.add_parser('veri-disa')
+    orp = alt.add_parser('oyuncu-rapor'); orp.add_argument('--yazdir', action='store_true')
     k = alt.add_parser('kelime'); k.add_argument('kelime')
     a = ap.parse_args(argv)
     try:
@@ -161,6 +173,8 @@ def main(argv=None):
             rapor(a)
         elif a.komut == 'durum':
             durum(a)
+        elif a.komut == 'oyuncu-rapor':
+            oyuncu_rapor(a)
         elif a.komut == 'veri-disa':
             print(veri_disa())
         elif a.komut in ('oyun-aktar', 'oyun-karsilastir', 'kelime'):

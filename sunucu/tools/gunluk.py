@@ -8,6 +8,7 @@ o ilin kelimelerinden yeni 3 bulmaca üretir. Böylece aynı il bir sonraki geli
   gunluk.py uret      TABAN.json DURUM_KLASÖRÜ          → yeni bulmacaları üretir (durum klasörüne yazar)
   gunluk.py birlestir TABAN.json DURUM_KLASÖRÜ ÇIKTI.json [YAYINDAKİ.json]
                                                         → taban içerik + üretilenler = yayınlanacak içerik
+  gunluk.py takvim YYYY-AA-GG [GÜN]                      → o günden itibaren oyunun Günün Şehri takvimi (plaka, il)
 """
 import hashlib, json, os, random, sys
 from collections import Counter
@@ -226,5 +227,10 @@ def birlestir(taban_yol, durum_dir, cikti, yayindaki=None):
 if __name__ == '__main__':
     if sys.argv[1] == 'uret':
         uret(sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == 'takvim':
+        bas = date.fromisoformat(sys.argv[2]); n = int(sys.argv[3]) if len(sys.argv) > 3 else 7
+        for i in range(n):
+            g = bas + timedelta(days=i); p = gunun_ili(g)
+            print(f"{g.isoformat()} {p} {ILLER[str(p)]}")
     elif sys.argv[1] == 'birlestir':
         birlestir(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5] if len(sys.argv) > 5 else None)

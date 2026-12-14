@@ -88,3 +88,8 @@ Not: 18 Aralık oyundaki Günün Şehri KARABÜK, aynı gün Instagram BUL BAKAL
 
 ## 2026-12-14 — İstatistikler haftalık göreve şifreli dal ile (kullanıcı onayı: "onaylıyorum")
 Sunucu her gün 13:10 ve pazar 20:30'da özet istatistikleri (yalnızca sayılar; kullanıcı adı ve cevap yok) sunucu/veri-acik-anahtar.pem ile şifreleyip harfingo-medya'nın sunucu-veri dalına koyar (istatistik.json.hfy). Açma anahtarı yalnızca haftalık görevin talimatında. Yazma için sunucunun deploy key'i (/etc/harfingo/github-yaz) — açık kısmı Telegram'a gider, kullanıcı GitHub'a "Allow write access" ile bir kez ekler; eklenene kadar gönderim sessizce atlanır.
+
+## 2026-12-14 — Oyuncu tutma raporu + oyunla eşleşme
+- harfingo/oyuncu/analiz.py: geri dönüş (ilk günü d olanların d+1 ve d+7'de oynama oranı), kayıp riski (3–14 gündür girmeyen), bırakılan yerler (3+ gündür girmeyenlerin il/seviyesi), haftalık aktiflik. Her pazartesi 10:05 Telegram'a (harfingo-oyuncu-rapor.timer). Yalnızca okur; oyunculara bir şey göndermez. Tarihçe 14.12'den başladığı için 7. gün oranı ~21.12'den sonra ölçülür.
+- tools/gunluk.py takvim: oyunun Günün Şehri takvimi. Haftalık görev: bb_sehir cevabı o günün oyun şehri olmasın; Günün Sorusu açıklamasına "🎮 Bugün Harfingo'da Günün Şehri: <İl>!" satırı (cevabı ele vermiyorsa).
+- Önümüzdeki hafta oyun takvimi: 21 Sivas · 22 Erzurum · 23 Kırıkkale · 24 Kayseri · 25 Amasya · 26 Niğde · 27 Çankırı.
