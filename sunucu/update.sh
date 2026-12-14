@@ -569,6 +569,10 @@ if [ ! -f /var/lib/harfingo-veri/anahtar-bildirildi ] && [ -f /etc/harfingo/tele
     log "UYARI: GitHub yazma anahtarı üretilemedi ya da gönderilemedi (ssh-keygen/Telegram)"
   fi
 fi
+# Anahtar GitHub'a eklenene kadar her güncellemede ilk gönderimi dene (erişim yoksa sessizce atlar); başarınca durur.
+if [ "$DB_HAZIR" = 1 ] && [ -f /var/lib/harfingo-veri/anahtar-bildirildi ] && [ ! -f /var/lib/harfingo-veri/ilk-gonderim ]; then
+  systemctl start --no-block harfingo-veri-gonder.service 2>/dev/null || true
+fi
 if [ "$DB_HAZIR" = 1 ]; then
   for t in harfingo-ig.timer harfingo-ig-rapor.timer harfingo-db-yedek.timer harfingo-veri-gonder.timer harfingo-oyuncu-rapor.timer; do
     systemctl is-enabled --quiet "$t" 2>/dev/null || { systemctl enable --now "$t" >/dev/null 2>&1 && log "$t etkinleştirildi"; } || true

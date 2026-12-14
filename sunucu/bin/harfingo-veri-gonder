@@ -64,9 +64,9 @@ else
 fi
 # Şifreli dosya her seferinde farklı olur: içerik aynıysa (düz JSON'un özeti) yeni commit atma
 OZET=$(grep -v '"olusturuldu"' "$GECICI/istatistik.json" | sha256sum | cut -c1-16)
-if [ -f ozet.txt ] && [ "$(cat ozet.txt)" = "$OZET" ]; then log "değişiklik yok"; exit 0; fi
+if [ -f ozet.txt ] && [ "$(cat ozet.txt)" = "$OZET" ]; then log "değişiklik yok"; touch "$DIZIN/ilk-gonderim"; exit 0; fi
 cp "$GECICI/istatistik.json.hfy" istatistik.json.hfy
 echo "$OZET" > ozet.txt
 git add -A
 git commit -q -m "istatistik $(date +%F)"
-git push -q origin "$DAL" && log "gönderildi"
+git push -q origin "$DAL" && log "gönderildi" && touch "$DIZIN/ilk-gonderim"
