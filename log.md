@@ -96,3 +96,8 @@ Sunucu her gün 13:10 ve pazar 20:30'da özet istatistikleri (yalnızca sayılar
 
 ## 2026-12-14 — Sözlüğe 81 il adı (içerik sürümü 202612141132)
 Bulgu: ızgarada geçen ama sözlükte olmayan 462 kelimenin hepsi "şehir kelimesi" (yer adı/yöresel ürün; kendi ilinin bulmacasında +10 altın). Başka ilin bulmacasında yazılınca "yanlış" sayılıyordu — Konya bulmacasında KARS yazan oyuncu ses+kombo kaybı yaşıyordu. Karar (ılımlı): yalnızca 78 il adı (AYDIN, ORDU, TOKAT zaten vardı) sözlüğe eklendi → her bulmacada bonus kelime olarak kabul. 29 il 317 bulmaca-kelime çiftinde yazılabiliyor (KARS 128, VAN 44, RİZE 31...). İlçe/ürün adları (URLA, MESİR...) şehir kelimesi olarak kalır. Kelime Tahmin cevap havuzu değişmez (uygulama içi sözlüğü kullanır). Doğrulayıcıdan geçti; gece üreticisi sorunsuz.
+
+## 2026-12-14 — İller ligi + hafta sonu telafisi + yılbaşı notu
+- İller ligi (tools/iller_ligi.py): pazartesi lig duyurusu artık "İller liginde zirve: <İl>" de söylüyor; Telegram'a ilk 5 il (toplam haftalık puan, oyuncu sayısı). Memleket: oyuncu nabzındaki il, yoksa players/{uid}.plate.
+- Hata düzeltmesi: hafta sonu 2x, cuma 18:00'de daha güçlü bir etkinlik (yılbaşı 3x, 31 Ara–1 Oca) açıksa atlanıyordu → 2–3 Ocak hafta sonu bonussuz kalacaktı. ozelgun (her sabah 08:00) cumartesi/pazar 2x yoksa pazara kadar açıyor.
+- YILBAŞI NOTU (28 Ara–3 Oca haftasını hazırlayan görev için): 31 Aralık ve 1 Ocak'ta oyunda 3x altın, 2–3 Ocak'ta 2x. 31 Aralık'ın iki BUL BAKALIM bölümünden biri yılbaşı temalı olsun (ör. bb_emoji ya da bb_eksik; Türkiye'ye özgü yılbaşı gelenekleri, bilgiler doğrulanmış), 31 Aralık ve 1 Ocak açıklamalarında "Yılbaşında oyunda 3x altın! 🎆" yaz; 2–3 Ocak için "Hafta sonu oyunda 2x altın!".

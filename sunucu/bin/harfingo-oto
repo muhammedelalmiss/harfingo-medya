@@ -5,9 +5,9 @@ Kullanım: harfingo-oto haftasonu | lig | sezon | ozelgun   [--zorla]
 
 (Günlük "Günün Şehri" hatırlatmasını oyun kendisi yerel bildirimle 19:00'da atıyor; sunucu tekrarlamaz.)
   haftasonu : cuma 18:00 TR — pazar gecesine kadar 2x altın etkinliği + bildirim
-  lig       : pazartesi 09:30 TR — geçen haftanın lig birincisi duyurusu + bildirim
+  lig       : pazartesi 09:30 TR — geçen haftanın lig birincisi + iller ligi zirvesi duyurusu + bildirim
   sezon     : her ayın 1'i 09:45 TR — geçen ayın sezon şampiyonu (ilk 3) duyurusu + bildirim
-  ozelgun   : her sabah 08:00 TR — resmi bayramlarda altın etkinliği + bildirim
+  ozelgun   : her sabah 08:00 TR — resmi bayramlarda altın etkinliği + bildirim; cumartesi/pazar 2x eksikse telafi
 
 Her biri Telegram'dan /otomasyon ile açılıp kapatılabilir (/var/lib/harfingo-icerik/otomasyon.json).
 Aynı iş aynı gün iki kez çalışmaz (/var/lib/harfingo/oto.json). Elle açılmış daha güçlü bir
@@ -106,10 +106,22 @@ def lig(bugun):
     puan = ilk[0].get('score', 0)
     baslik = 'Haftanın ligi bitti! 🏆'
     metin = f'Birinci {ad} ({puan} puan). Yeni hafta başladı, zirve seni bekliyor!'
+    il_satiri = ''
+    try:   # iller ligi: haftalık puanların memlekete göre toplamı (hata duyuruyu durdurmaz)
+        import iller_ligi
+        iller = iller_ligi.hesapla(firebase, firebase.hafta_anahtari(dun))
+        if iller:
+            ilk_il = iller[0]
+            metin = (f'Birinci {ad} ({puan} puan). İller liginde zirve: {ilk_il["il"]} 🏙️ '
+                     f'Yeni hafta başladı, ilini zirveye taşı!')
+            il_satiri = '\n🏙️ İller ligi: ' + ' · '.join(
+                f'{i + 1}. {x["il"]} {x["puan"]} puan ({x["oyuncu"]} kişi)' for i, x in enumerate(iller[:5]))
+    except Exception as e:
+        il_satiri = f'\n⚠️ İller ligi hesaplanamadı: {type(e).__name__}: {str(e)[:150]}'
     ek_yaz({'duyuru': {'id': 'lig' + bugun.isoformat(), 'baslik': baslik, 'metin': metin, 'buton': '', 'link': '',
                        'bitis': (bugun + timedelta(days=1)).isoformat()}})
     bildir(baslik, metin)
-    return f'🏆 Lig duyurusu yayında ve bildirildi: {metin}'
+    return f'🏆 Lig duyurusu yayında ve bildirildi: {metin}{il_satiri}'
 
 
 def temiz(ad):
@@ -142,6 +154,13 @@ def sezon(bugun):
 def ozelgun(bugun):
     o = OZEL.get((bugun.month, bugun.day))
     if not o:
+        # Hafta sonu telafisi: cuma 18:00'de daha güçlü bir etkinlik (ör. yılbaşı 3x) açık olduğu için 2x atlandıysa ve o
+        # etkinlik hafta sonu bitmeden kapandıysa, cumartesi/pazar sabahı 2x pazar sonuna kadar yeniden açılır.
+        if bugun.weekday() in (5, 6) and etkin_carpan(bugun) < 2:
+            b = etkinlik_ac(bugun, 2, 7 - bugun.weekday())
+            if b:
+                return f'🎉 Hafta sonu 2x altın telafisi açıldı ({b} sonuna kadar; cuma günü daha güçlü bir etkinlik açıktı)'
+            return '⚠️ Hafta sonu 2x telafisi açılamadı' if b is False else None
         return None
     ad, carpan, gun, baslik, metin = o
     b = etkinlik_ac(bugun, carpan, gun)
