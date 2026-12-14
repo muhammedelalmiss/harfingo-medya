@@ -9,9 +9,21 @@ DOMAIN=$(systemctl show caddy -p Environment --value | tr ' ' '\n' | sed -n 's/^
 for u in harfingo-api harfingo-update caddy fail2ban; do
   systemctl is-failed --quiet "$u" && SORUNLAR+=("$u servisi hata durumunda")
 done
+# Arka plan işleri: son çalışması hatayla bittiyse (bir sonraki başarılı çalışmada kendiliğinden düzelir)
+declare -A ISLER=(
+  [harfingo-igyayin]="Instagram paylaşımcısı" [harfingo-nabiz]="Nabız (pano/bildirim)" [harfingo-bot]="Telegram paneli"
+  [harfingo-gunluk]="Gece bulmaca üretici" [harfingo-yedek]="Gece yedeği" [harfingo-ig]="Veritabanı turu (Instagram/oyun/oyuncu)"
+  [harfingo-ig-rapor]="Gece gölge raporu" [harfingo-db-yedek]="Veritabanı yedeği" [harfingo-veri-gonder]="İstatistik gönderimi"
+  [harfingo-oyuncu-rapor]="Oyuncu raporu")
+for u in "${!ISLER[@]}"; do
+  systemctl is-failed --quiet "$u" 2>/dev/null && SORUNLAR+=("${ISLER[$u]} ($u) son çalışmada hata verdi")
+done
+if command -v pg_lsclusters >/dev/null 2>&1; then
+  systemctl is-active --quiet postgresql || SORUNLAR+=("Veritabanı (PostgreSQL) çalışmıyor")
+fi
 DISK=$(df --output=pcent / | tail -1 | tr -dc 0-9)
 [ "${DISK:-0}" -ge 85 ] && SORUNLAR+=("Disk %$DISK dolu")
-YENI=$(printf '%s\n' "${SORUNLAR[@]}")
+YENI=$(printf '%s\n' "${SORUNLAR[@]}" | sort)
 ESKI=$(cat "$D/durum" 2>/dev/null || true)
 if [ "$YENI" != "$ESKI" ]; then
   if [ -n "$YENI" ]; then
