@@ -308,6 +308,46 @@ def _sayi(v, ust):
     return v if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= ust else None
 
 
+_olay_sayaci = {}
+
+
+@app.post('/v1/oyun/olay')
+async def oyun_olay(request: Request):
+    """Bölüm olayları (başla / bitir / bırak): bölüm zorluk ölçümü. Toplu gelir (istek başına en çok 50 olay).
+    Kişisel veri yok: misafir kimliği + bölüm + süre/ipucu/yanlış sayıları. Veritabanı yoksa sessizce düşer."""
+    govde = await request.body()
+    if len(govde) > 32 * 1024:
+        return JSONResponse({'ok': False}, status_code=413)
+    try:
+        import sys
+        if '/opt/harfingo/repo/sunucu' not in sys.path:
+            sys.path.insert(0, '/opt/harfingo/repo/sunucu')
+        from harfingo.oyun import olay as h_olay
+        uid, _, satirlar = h_olay.dogrula(json.loads(govde))
+    except Exception:
+        return JSONResponse({'ok': False}, status_code=400)
+    # oyuncu başına saatte en çok 600 olay (işçi başına)
+    saat = int(time.time() // 3600)
+    anahtar = (uid, saat)
+    if _olay_sayaci.get(anahtar, 0) + len(satirlar) > 600:
+        return JSONResponse({'ok': False}, status_code=429)
+    _olay_sayaci[anahtar] = _olay_sayaci.get(anahtar, 0) + len(satirlar)
+    if len(_olay_sayaci) > 20000:
+        for k in [k for k in _olay_sayaci if k[1] < saat]:
+            _olay_sayaci.pop(k, None)
+
+    def yaz():
+        from harfingo import ayar as h_ayar, db as h_db
+        with h_db.baglan(h_ayar.DB_DSN + ' connect_timeout=3') as c:
+            n = h_olay.yaz(c, satirlar); c.commit()
+            return n
+    try:
+        n = await run_in_threadpool(yaz)
+    except Exception:
+        return JSONResponse({'ok': False})
+    return JSONResponse({'ok': True, 'n': n})
+
+
 @app.post('/v1/oyuncu/nabiz')
 async def oyuncu_nabiz(request: Request):
     """Oyun açılınca/bölüm bitince ilerleme (5 dk'da en fazla bir). Pano ve /oyuncular için; kişisel veri yok."""

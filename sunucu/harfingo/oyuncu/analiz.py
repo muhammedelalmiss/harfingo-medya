@@ -80,4 +80,15 @@ def rapor(c, bugun):
             f'{r["ad"] or "adsız"} (sv {r["seviye"]}, {r["il_ad"] or "-"})' for r in risk[:5]))
     if tak:
         s.append('🧱 Bırakılan yerler (3+ gün): ' + ', '.join(f'{r["il_ad"] or "-"} sv {r["seviye"]}: {r["kisi"]}' for r in tak))
+    try:   # bölüm zorluğu (oyun 'bölüm olayları' gönderiyorsa)
+        from ..oyun import olay
+        zor = olay.zor_bolumler(c)
+        if zor:
+            s.append('🧗 En zor bölümler (28 gün, ≥5 başlayan): ' + ', '.join(
+                (f'{z["bolum"]}' if z['bolum'] else f'Günün Şehri {z["il_ad"] or ""}'.strip())
+                + f' %{round(100 * float(z["bitirme_orani"] or 0))} bitirme'
+                + (f', {round(z["medyan_sure_sn"] / 60, 1)} dk' if z['medyan_sure_sn'] else '')
+                + (f', {z["ort_ipucu"]} ipucu' if z['ort_ipucu'] is not None else '') for z in zor))
+    except Exception:
+        pass
     return '\n'.join(s)
