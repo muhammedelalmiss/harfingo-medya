@@ -79,6 +79,8 @@ def rapor(args):
     from .golge import karsilastir
     gun = date.fromisoformat(args.gun) if args.gun else datetime.now(ayar.TR).date()
     with db.baglan() as c:
+        # saklama süresi: bölüm olayları en fazla 12 ay (gizlilik politikası)
+        c.execute("DELETE FROM oyun.bolum_olay WHERE an < now() - interval '365 days'"); c.commit()
         metin, _ = karsilastir.rapor(c, gun)
     print(metin)
     if not args.yazdir:
