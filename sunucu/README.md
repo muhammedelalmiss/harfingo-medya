@@ -40,20 +40,29 @@ Sırlar (şifre, anahtar) bu depoda **tutulmaz**; sunucuda `/etc/systemd/system/
 - Çökme oranı ve hata kümeleri (Play Developer Reporting API) günlük özete eklenir; gece yedeği Telegram'a belge olarak da gönderilir.
 
 ## Yedekten geri yükleme
-Yedekler iki yerde durur: sunucuda `/var/backups/harfingo/` ve (sunucu dışı kopya) Telegram sohbetinde belge olarak.
+Yedekler iki yerde durur: sunucuda `/var/backups/harfingo/` (şifresiz, yalnızca root) ve sunucu dışında Telegram sohbetinde
+**şifreli** belge olarak (`.hfy`). Şifreleme açık anahtarla yapılır (`sunucu/yedek-acik-anahtar.pem`); açma (özel) anahtarı
+sunucuda ve depoda YOKTUR, yalnızca sahibindedir (`harfingo-yedek-ozel-anahtar.pem`, parola yöneticisinde sakla).
+Şifreli belgeyi açmak: `pip install cryptography` → `python3 sunucu/tools/yedek_coz.py DOSYA.hfy harfingo-yedek-ozel-anahtar.pem`
+- **Kritik paket**, her gece: `harfingo-kritik-AAAAGGSS.tar.gz` — oyuncu ilerlemesi, bulut kayıtları, ödül/davet, satın alma
+  (SQLite, tutarlı kopya), satış kaydı, içerik ve bot durumu, PostgreSQL dökümü (`veritabani/harfingo.pgdump`). Yeni sunucuda:
+  ```
+  sudo systemctl stop harfingo-api harfingo-nabiz harfingo-bot
+  sudo tar xzf harfingo-kritik-AAAAGGSS.tar.gz -C / --exclude=veritabani
+  sudo tar xzf harfingo-kritik-AAAAGGSS.tar.gz -C /tmp veritabani/harfingo.pgdump
+  sudo chown -R harfingo:harfingo /var/lib/harfingo
+  sudo -u postgres pg_restore --clean --if-exists -d harfingo /tmp/veritabani/harfingo.pgdump
+  sudo systemctl start harfingo-api harfingo-nabiz harfingo-bot
+  ```
 - **Oyuncu verisi (Firestore)**, her gece: `firestore-AAAAGGSS.json.gz`. Firestore yönetici araçlarıyla ya da `sunucu/tools/firebase.py` ile geri yazılır (Claude'a "şu yedeği geri yükle" demen yeterli).
-- **Sunucu durumu**, pazar geceleri: `sunucu-durum-AAAAGGSS.tar.gz`. Pano geçmişi, otomasyon ayarları, Instagram paylaşım kaydı ve bot durumu içerir. Yeni ya da bozulan sunucuda:
-  ```
-  sudo systemctl stop harfingo-nabiz harfingo-bot
-  sudo tar xzf sunucu-durum-AAAAGGSS.tar.gz -C /
-  sudo systemctl start harfingo-nabiz harfingo-bot
-  ```
+- **Tam sunucu durumu**, pazar geceleri: `sunucu-durum-AAAAGGSS.tar.gz` (pano geçmişi dahil). `sudo tar xzf ... -C /`.
 - Şifreler ve anahtarlar (`/etc/harfingo`) bilerek yedeklenmez; yeni sunucuda `harfingo-*-kur` yardımcılarıyla yeniden girilir.
-- Elle hemen durum paketi almak için: `sudo /opt/harfingo/venv/bin/python /usr/local/sbin/harfingo-yedek --durum`
+- Elle hemen yedek almak için: `sudo /opt/harfingo/venv/bin/python /usr/local/sbin/harfingo-yedek --durum`
+- Şifreleme kurulamazsa yedek eskisi gibi şifresiz gider ve Telegram'a "ŞİFRESİZ" uyarısı düşer.
 
 ## Veritabanı ve Instagram bileşenleri (PostgreSQL)
 Ayrıntı: `harfingo/README.md`. `update.sh` PostgreSQL'i kurar, `harfingo` veritabanını açar ve göçleri uygular.
 Instagram içeriği, paylaşım kararları, yorumlar, cevap denemeleri ve metrikler `ig` şemasında; oyun içeriği (iller, kelimeler,
 bulmacalar) `oyun` şemasında; oyuncu ilerlemesi, bulut kaydı özeti, satın alma, ödül ve davetler `oyuncu`, huni `buyume` şemasında.
 Şu an **gölge modda**: veri toplanır ve karar verilir ama paylaşımı hâlâ `harfingo-igyayin` yapar. Her gece 23:30'da
-Telegram'a karşılaştırma raporu gelir. Yedek: her gece `pg_dump` → `/var/backups/harfingo/db/` (14 gün).
+Telegram'a karşılaştırma raporu gelir. Yedek: her gece `pg_dump` → `/var/backups/harfingo/db/` (14 gün) ve şifreli kritik pakette Telegram'a.

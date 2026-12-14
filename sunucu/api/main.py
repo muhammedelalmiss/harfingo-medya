@@ -80,8 +80,35 @@ def instagram_istatistik(k: str = ''):
         yayin = json.loads(Path('/var/lib/harfingo/ig_yayin.json').read_text(encoding='utf-8'))
     except (OSError, ValueError):
         yayin = {}
-    return JSONResponse({'instagram': ig, 'paylasim_kaydi': {a: v for a, v in yayin.items() if '|' in a}},
-                        headers={'Cache-Control': 'no-store'})
+    return JSONResponse({'instagram': ig, 'paylasim_kaydi': {a: v for a, v in yayin.items() if '|' in a},
+                         'veritabani': _ig_veritabani()}, headers={'Cache-Control': 'no-store'})
+
+
+def _ig_veritabani():
+    """Veritabanındaki Instagram etkileşimi (zorluk ayarı için). Veritabanı yoksa yalnızca 'hata' alanı döner;
+    uç nokta yine çalışır."""
+    import sys
+    try:
+        if '/opt/harfingo/repo/sunucu' not in sys.path:
+            sys.path.insert(0, '/opt/harfingo/repo/sunucu')
+        from harfingo import ayar as h_ayar, db as h_db
+        from harfingo.etkilesim import sorgular as h_s
+        with h_db.baglan(h_ayar.DB_DSN + ' connect_timeout=3') as c:
+            c.execute("SET statement_timeout = '5s'")
+            v = {
+                'zorluk': h_s.zorluk_onerisi(c),
+                'zorluk_hedefi': {'alt': h_s.HEDEF_ALT, 'ust': h_s.HEDEF_UST, 'en_az_deneyen': h_s.EN_AZ_DENEYEN},
+                'bulmacalar': h_s.bulmaca_oranlari(c),
+                'format_performansi': h_s.format_performansi(c),
+                'takipci_gunluk': c.execute(
+                    "SELECT DISTINCT ON (gun) gun, takipci FROM (SELECT (an AT TIME ZONE 'Europe/Istanbul')::date AS gun, an, takipci "
+                    "FROM ig.hesap_metrik WHERE an > now() - interval '35 days') x ORDER BY gun, an DESC").fetchall(),
+            }
+        import decimal
+        return json.loads(json.dumps(v, ensure_ascii=False,
+                                     default=lambda o: float(o) if isinstance(o, decimal.Decimal) else str(o)))
+    except Exception as e:
+        return {'hata': f'{type(e).__name__}: {str(e)[:200]}'}
 
 
 @app.get('/v1/durum')

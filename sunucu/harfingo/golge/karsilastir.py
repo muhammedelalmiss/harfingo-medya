@@ -81,6 +81,13 @@ def rapor(c, gun):
                         + (f' · son ayna {o["ayna"].astimezone(ayar.TR):%H:%M}' if o['ayna'] else ' · ayna henüz çalışmadı'))
     except Exception as e:
         satirlar.append(f'⚠️ Oyuncu aynası okunamadı: {str(e)[:150]}')
+    try:   # zorluk ayarı: son 28 günde format başına bilme oranı (hedef %10–40)
+        oneriler = [x for x in sorgular.zorluk_onerisi(c) if x['oneri'] != 'veri az']
+        if oneriler:
+            satirlar.append('🎚 Zorluk (28 gün): ' + ' · '.join(
+                f'{x["grup"]} %{round(100 * x["bilme_orani"])} {x["oneri"]}' for x in oneriler))
+    except Exception as e:
+        satirlar.append(f'⚠️ Zorluk hesaplanamadı: {str(e)[:150]}')
     satirlar.append(f'Veritabanı: {boyut} · {sayac["yorum"]} yorum, {sayac["deneme"]} deneme, {sayac["kullanici"]} kişi, '
                     f'{sayac["metrik"]} metrik kaydı')
     return '\n'.join(satirlar), not uyusmaz and (e_st == y_st)

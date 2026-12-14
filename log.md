@@ -80,3 +80,8 @@ Kullanıcı: oyuncular, sorular, kelimeler de tutulsun; "bana sormadan onaylayab
 - oyuncu/buyume şemaları: içerik servisinin SQLite dosyalarının salt okunur aynası (durum, kayıt özeti — oyun verisi kopyalanmaz —, satın alma, ödül kodları, davetler, huni) + o gün oynayanların günlük ilerleme tarihçesi.
 - Yayın hâlâ eski hatta: levels.json'u gunluk.py birlestir yayınlıyor, servis SQLite'a yazıyor.
 Not: 18 Aralık oyundaki Günün Şehri KARABÜK, aynı gün Instagram BUL BAKALIM #11'in cevabı da KARABÜK (oyuncular için ipucu; sorun değil ama ileride bilinçli eşleştirme fikri).
+
+## 2026-12-14 — Şifreli sunucu dışı yedek + zorluk ayarı
+- Yedek: her gece "kritik paket" (oyuncu ilerlemesi, bulut kayıtları, ödül/davet, satın alma SQLite'ları, satış kaydı, içerik/bot durumu, PostgreSQL dökümü). Daha önce bu SQLite'lar haftada bir yedekleniyordu. Telegram'a giden TÜM yedekler artık açık anahtarla şifreli (.hfy, RSA-4096 + AES-256-GCM). Açık anahtar: sunucu/yedek-acik-anahtar.pem; özel anahtar yalnızca kullanıcıda (sunucuda/depoda yok). Açma: sunucu/tools/yedek_coz.py. Geri yükleme yerelde denendi (2184 bulmaca, 2801 kelime, 40 paylaşım eksiksiz).
+- Zorluk ayarı: sorgular.zorluk_onerisi (format başına son 28 gün bilme oranı, hedef %10–40, en az 5 deneyen). Gece raporunda "🎚 Zorluk" satırı; /v1/instagram/istatistik yanıtında "veritabani" alanı; haftalık görev bu öneriye göre zorluğu bir kademe ayarlıyor (görev talimatı güncellendi).
+- Denenip vazgeçilen: istatistikleri herkese açık GitHub dalına gönderme (veri sızıntısı riski, güvenlik kontrolü durdurdu). Haftalık görevin istatistik adresini okuyabilmesi hâlâ açık sorun (WebFetch izni gece onaylanamıyor).

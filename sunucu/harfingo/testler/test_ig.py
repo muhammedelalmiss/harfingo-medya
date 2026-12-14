@@ -126,6 +126,10 @@ def test_etkilesim(dsn, c):
     assert sorgular.seri(c, 'can', gun) == 1
     e_st, y_st = karsilastir.story_ilk(c, gun, eski={'st_ilk': {'2026-12-15': 'can'}})
     assert e_st == y_st == 'can'
+    oneriler = {x['grup']: x for x in sorgular.zorluk_onerisi(c, bugun=datetime(2026, 12, 16).date())}
+    assert oneriler['bb_harf']['deneyen'] == 4 and oneriler['bb_harf']['bilen'] == 2 and oneriler['bb_harf']['oneri'] == 'veri az'
+    assert oneriler['story_sorusu']['deneyen'] == 4 and oneriler['story_sorusu']['bilen'] == 1
+    assert oneriler['gunun_sorusu']['bilme_orani'] == 1.0
 
 
 def test_onaysiz_gun_suresi_gecince_iptal(dsn, c):
