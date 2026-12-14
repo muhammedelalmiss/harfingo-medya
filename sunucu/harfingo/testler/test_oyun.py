@@ -82,10 +82,12 @@ def test_sorgular(ortam):
     with db.baglan(dsn) as c:
         k = sorgular.kelime(c, 'vapur')
         assert k['izgarada'] >= 1 and 34 in k['iller']
-        assert sorgular.harf_seti_kullanildi_mi(c, 'UAPRVA')[0]['kimlik'] == '34.0.0'
+        doc = json.load(open(REPO / 'sunucu' / 'icerik' / 'levels.json', encoding='utf-8'))
+        ilk = doc['levelTiers']['34'][0][0]
+        harfler = ''.join(reversed(ilk[0]))  # aynı harf seti, başka sıra
+        assert sorgular.harf_seti_kullanildi_mi(c, harfler)[0]['kimlik'] == '34.0.0'
         il = {r['plaka']: r for r in sorgular.il_ozeti(c)}
         assert len(il) == 81 and il[34]['ad'] == 'İstanbul' and il[34]['seviye'] > 0
-        doc = json.load(open(REPO / 'sunucu' / 'icerik' / 'levels.json', encoding='utf-8'))
         izgara = {g[0] for t in doc['levelTiers'].values() for lst in t for L in lst for g in L[3]}
         izgara |= {g[0] for v in doc['dailyCity'].values() for L in v for g in L[3]} | {g[0] for L in doc['dailyData'] for g in L[3]}
         assert len(sorgular.sozlukte_olmayan_izgara_kelimeleri(c, 1000)) == len(izgara - set(doc['dictionary']))

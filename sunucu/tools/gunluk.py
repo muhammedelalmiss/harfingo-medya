@@ -150,6 +150,29 @@ def bulmaca(tohum, asama, sozluk, rnd, yasak=frozenset()):
     return [''.join(harfler), lay['w'], lay['h'], [[w, x, y, bool(v)] for w, x, y, v in lay['words']],
             [w for w in havuz if w not in izgara], tohum]
 
+_KURAL = None
+
+
+def izgara_sozlugu(kelimeler, asama, tohum):
+    """Izgaraya girebilecek kelimeler (kelime_kurallari.json): yasak liste ve il adları dışarıda, bilinirlik eşiği
+    aşamaya göre (0 kolay → 2 zor). Tohum (şehir kelimesi) her zaman girer. Bonus için uygulama tüm sözlüğü kabul eder."""
+    global _KURAL
+    if _KURAL is None:
+        d = Path(__file__).resolve().parent
+        k = json.load(open(d / 'kelime_kurallari.json', encoding='utf-8'))
+        p = json.load(open(d / 'kelime_puanlari.json', encoding='utf-8'))
+        tr = str.maketrans({'i': 'İ', 'ı': 'I'})
+        yasak = set(k['izgaraya_girmez']) | {v.translate(tr).upper() for v in ILLER.values()}
+        _KURAL = (yasak, set(k['gundelik_nadir']), p, {0: 3.8, 1: 3.4, 2: 3.0})
+    yasak, gundelik, puan, esik = _KURAL
+    out = []
+    for w in kelimeler:
+        b = 3.1 if w in gundelik and asama == 2 else puan.get(w, 0.0)
+        if w == tohum or (w not in yasak and b >= esik[asama]):
+            out.append((w, Counter(w)))
+    return out
+
+
 def il_kelimeleri(taban, plaka):
     s = set()
     for t in taban['levelTiers'].get(plaka, []):
@@ -178,7 +201,7 @@ def uret(taban_yol, durum_dir):
             continue
         rnd = random.Random(f'{plaka}-{gun.isoformat()}')
         tohumlar = il_kelimeleri(taban, plaka)
-        sozluk = [(w, Counter(w)) for w in sorted(set(sozluk_k) | set(tohumlar))]
+        sozluk_tam = sorted(set(sozluk_k) | set(tohumlar))
         onceki = {L[5] for L in durum['iller'].get(plaka, {}).get('seviyeler', [])}
         seviyeler = []
         for asama in range(3):
@@ -186,8 +209,8 @@ def uret(taban_yol, durum_dir):
             adaylar = [w for w in adaylar if not any(w == L[5] for L in seviyeler)]
             if asama == 1: adaylar = sorted(adaylar, key=lambda w: (abs(len(w) - 6), w in onceki, rnd.random()))
             L = None
-            for t in adaylar[:6] + rnd.sample([w for w, _ in sozluk if len(w) in (5, 6, 7)], 20):
-                L = bulmaca(t, asama, sozluk, rnd, kullanilan)
+            for t in adaylar[:6] + rnd.sample([w for w, _ in izgara_sozlugu(sozluk_tam, asama, '') if len(w) in (5, 6, 7)], 20):
+                L = bulmaca(t, asama, izgara_sozlugu(sozluk_tam, asama, t), rnd, kullanilan)
                 if L and anahtar(L) not in kullanilan: break
                 L = None
             if L is None: break
