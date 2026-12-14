@@ -29,6 +29,7 @@ def iller_yolu():
 
 
 GOVDE = ('levelTiers', 'dailyCity', 'dailyData', 'dictionary')
+HAVUZLAR = ('wordle', 'duello')  # isteğe bağlı kelime havuzları (sözlükten sonra)
 
 
 @dataclass

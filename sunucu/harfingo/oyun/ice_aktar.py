@@ -78,6 +78,12 @@ def aktar(c, taban_yolu=None, uretilen_yolu=None, iller_yolu=None, zorla=False):
         c.execute('UPDATE oyun.kelime SET sozlukte = false, sozluk_sira = NULL WHERE sozlukte')
         c.cursor().executemany('UPDATE oyun.kelime SET sozlukte = true, sozluk_sira = %s WHERE id = %s',
                                [(i, kid[k]) for i, k in enumerate(doc['dictionary'])])
+        c.execute('DELETE FROM oyun.havuz')
+        for ad in kyn.HAVUZLAR:
+            if isinstance(doc.get(ad), list):
+                hk = _kelime_kimlikleri(c, doc[ad])
+                c.cursor().executemany('INSERT INTO oyun.havuz (ad, sira, kelime_id) VALUES (%s, %s, %s)',
+                                       [(ad, i, hk[k]) for i, k in enumerate(doc[ad])])
         c.execute('INSERT INTO oyun.kaynak_durumu (ad, ozet) VALUES (%s, %s) ON CONFLICT (ad) DO UPDATE SET ozet = EXCLUDED.ozet, an = now()',
                   ('taban', t_oz))
         oz['taban'] = f'aktarıldı ({len(gorulen)} bulmaca, {len(doc["dictionary"])} kelime)'

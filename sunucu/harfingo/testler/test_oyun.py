@@ -48,10 +48,11 @@ def test_aktar_ve_bayt_bayt_ayni(ortam):
     with db.baglan(dsn) as c:
         ok, aciklama = disa_aktar.karsilastir(c)
         assert ok, aciklama
+        assert len(disa_aktar.govde(c).get('wordle', [])) > 200
         yayin = json.load(open(d / 'levels.json', encoding='utf-8'))
         govde = disa_aktar.govde(c)
         assert json.dumps(govde, ensure_ascii=False, separators=(',', ':')) == \
-            json.dumps({k: yayin[k] for k in kaynak.GOVDE}, ensure_ascii=False, separators=(',', ':'))
+            json.dumps({k: yayin[k] for k in kaynak.GOVDE + kaynak.HAVUZLAR if k in yayin}, ensure_ascii=False, separators=(',', ':'))
 
 
 def test_degismeyen_kaynak_tekrar_aktarilmaz(ortam):

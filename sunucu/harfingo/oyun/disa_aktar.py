@@ -27,7 +27,13 @@ def govde(c):
             dc[plaka] = sv
     dd = [r['veri'] for r in c.execute("SELECT veri FROM oyun.bulmaca WHERE kaynak='taban' AND aktif AND tur='gunluk' ORDER BY sira")]
     sozluk = [r['kelime'] for r in c.execute('SELECT kelime FROM oyun.kelime WHERE sozlukte ORDER BY sozluk_sira')]
-    return {'levelTiers': lt, 'dailyCity': dc, 'dailyData': dd, 'dictionary': sozluk}
+    out = {'levelTiers': lt, 'dailyCity': dc, 'dailyData': dd, 'dictionary': sozluk}
+    for ad in kyn.HAVUZLAR:
+        h = [r['kelime'] for r in c.execute('SELECT k.kelime FROM oyun.havuz h JOIN oyun.kelime k ON k.id = h.kelime_id '
+                                            'WHERE h.ad = %s ORDER BY h.sira', (ad,))]
+        if h:
+            out[ad] = h
+    return out
 
 
 def karsilastir(c):
