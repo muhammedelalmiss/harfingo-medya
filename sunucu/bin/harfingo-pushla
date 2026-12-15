@@ -165,8 +165,43 @@ def gunluk(d, simdi):
             tg(f'⚠️ Günlük bildirim gönderilemedi: {cikti}')
 
 
+def tek_seferlik(d, simdi):
+    """sunucu/tek_seferlik.json: onaylı, bir kez çalışacak kampanyalar (sabit ödül kodu + tüm oyunculara bildirim).
+    Her kayıt id'siyle bir kez işlenir; yalnızca 10:00-21:00 arası."""
+    if not (10 <= simdi.hour < 21):
+        return
+    liste = oku(Path('/opt/harfingo/repo/sunucu/tek_seferlik.json'), [])
+    yapilan = d.setdefault('tek', [])
+    for k in liste:
+        if k.get('id') in yapilan:
+            continue
+        yapilan.append(k['id']); kaydet(d)
+        kod = k.get('kod')
+        if kod:
+            import sqlite3, shutil
+            sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
+            import odul
+            c = odul._db(Path('/var/lib/harfingo'))
+            c.execute('INSERT OR IGNORE INTO kod VALUES(?,?,?,0,?,?,?)',
+                      (kod['kod'], int(kod['altin']), int(kod.get('adet', 0)), kod.get('bitis', ''), k['id'], time.time()))
+            c.commit(); c.close()
+            for f in ('/var/lib/harfingo/odul.db', '/var/lib/harfingo/odul.db-journal'):
+                try:
+                    shutil.chown(f, 'harfingo', 'harfingo')
+                except (OSError, LookupError):
+                    pass
+        b = k.get('bildirim')
+        ok = gonder(b['baslik'], b['metin'])[0] if b else True
+        tg(f"🎁 Kampanya '{k['id']}': " + (f"kod {kod['kod']} (+{kod['altin']} altın) hazır · " if kod else '')
+           + ('bildirim gönderildi' if ok else 'bildirim GÖNDERİLEMEDİ'))
+
+
 def main():
     d = oku(DURUM, {}); simdi = datetime.now(TR)
+    try:
+        tek_seferlik(d, simdi)
+    except Exception as e:
+        print('tek seferlik:', e, flush=True)
     try:
         surum(d, simdi)
     finally:

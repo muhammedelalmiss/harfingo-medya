@@ -107,7 +107,8 @@ def odul_al(dizin: Path, uid: str) -> dict:
 
 def kod_kullan(dizin: Path, uid: str, kod: str, seviye: int) -> dict:
     """Ödül ya da davet kodu. Dönüş: {'ok': bool, 'altin': n, 'tur': 'odul'|'davet', 'mesaj': str, 'davetci': ad}"""
-    kod = ''.join(ch for ch in (kod or '').upper() if ch.isalnum() or ch == '-')[:24]
+    kod = (kod or '').translate(str.maketrans('çğıöşüÇĞİÖŞÜ', 'CGIOSUCGIOSU')).upper()  # "teşekkür" da kabul
+    kod = ''.join(ch for ch in kod if (ch.isascii() and ch.isalnum()) or ch == '-')[:24]
     if len(kod) < 4:
         return {'ok': False, 'mesaj': 'Kod geçersiz.'}
     c = _db(dizin)
