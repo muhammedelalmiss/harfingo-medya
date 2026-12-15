@@ -28,6 +28,7 @@ OGLE = [
     ('🏆 Sıralamada yerini koru', 'Bugün oynayanlar Türkiye sıralamasında yükseliyor. Puanını topla!'),
     ('🧠 3 dakikalık zihin molası', 'Bir bölüm Harfingo öğleden sonrana enerji katar. Hadi!'),
     ('🧩 Günün Şehri yenilendi', 'Bugünün 3 duraklı şehir bulmacası hazır. İlk sen çöz!'),
+    ('🔥 Serini bozma!', 'Bugünkü bölümünü oynadın mı? Bir bölüm çöz, günlük serin devam etsin.'),
 ]
 AKSAM = [
     ('🌙 Günü bir kelimeyle kapat', 'Günün Sorusu seni bekliyor. Bilenler sıralamada öne geçiyor!'),
@@ -37,6 +38,7 @@ AKSAM = [
     ('🌟 Akşam bulmacası', 'Bu akşamın zor kelimesi seni bekliyor. Bulabilecek misin?'),
     ('🏆 Sezonun zirvesi kimin?', 'Aylık Türkiye sıralamasında kaçıncısın? Bir bölümle yerini sağlamlaştır.'),
     ('🎯 Instagram\'da yeni BUL BAKALIM', '@harfingo\'da bugünkü bulmacanın cevabını kimse söylemiyor… Sen bulabilir misin?'),
+    ('🤝 Arkadaşını getir, ikiniz kazanın', 'Ayarlar → Arkadaşını davet et: kodunu paylaş, arkadaşın 100, sen 200 altın kazan!'),
 ]
 HAFTASONU = ('💰 Hafta sonu 2x altın!', 'Bütün altın ödülleri bu hafta sonu 2 katı. Kaçırmadan oyna!')
 SLOTLAR = {'ogle': ((12, 15), OGLE), 'aksam': ((20, 45), AKSAM)}
