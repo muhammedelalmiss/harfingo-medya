@@ -198,8 +198,27 @@ def tek_seferlik(d, simdi):
            + ('bildirim gönderildi' if ok else 'bildirim GÖNDERİLEMEDİ'))
 
 
+def lansman_ertesi(d, simdi):
+    """Yayın günü paketinden sonraki gün 19:00-21:00 arası bir kez 'puan ver' bildirimi."""
+    l = oku(Path('/var/lib/harfingo-icerik/lansman.json'), {})
+    if not l.get('basladi') or d.get('lansman2') or not (19 <= simdi.hour < 21):
+        return
+    if simdi.date() <= datetime.fromisoformat(l['basladi']).date():
+        return
+    b = oku(Path('/opt/harfingo/repo/sunucu/yayin/plan.json'), {}).get('bildirim2')
+    if not b:
+        return
+    d['lansman2'] = simdi.isoformat(timespec='seconds'); kaydet(d)
+    ok = gonder(b['baslik'], b['metin'])[0]
+    tg('⭐ Yayın günü ertesi "puan ver" bildirimi ' + ('gönderildi.' if ok else 'GÖNDERİLEMEDİ.'))
+
+
 def main():
     d = oku(DURUM, {}); simdi = datetime.now(TR)
+    try:
+        lansman_ertesi(d, simdi)
+    except Exception as e:
+        print('lansman ertesi:', e, flush=True)
     try:
         tek_seferlik(d, simdi)
     except Exception as e:

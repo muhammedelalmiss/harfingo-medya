@@ -1,0 +1,27 @@
+{
+  "_aciklama": "Yayın günü paketi. Telegram'da /yayin → onay ile başlar (yalnızca Play'de üretim sürümü yayındaysa). Metinleri buradan değiştirebilirsin.",
+  "play_link": "https://play.google.com/store/apps/details?id=com.harfingo.harfingo",
+  "kod": {"kod": "YAYIN", "altin": 100, "adet": 0, "gun": 14},
+  "bildirim": {
+    "baslik": "🎉 Harfingo artık Google Play'de!",
+    "metin": "Testteki desteğin için teşekkürler! 🎁 Ayarlar → Kod gir: YAYIN (+100 altın). Arkadaşlarını davet et, ikiniz de kazanın 🤝"
+  },
+  "bildirim2": {
+    "baslik": "⭐ Harfingo'yu sevdin mi?",
+    "metin": "Google Play'de 5 yıldız ve kısa bir yorum, oyunun çok daha fazla kişiye ulaşmasını sağlar. Teşekkürler! 🙏"
+  },
+  "duyuru": {
+    "id": "yayin-1",
+    "baslik": "🎉 Artık Google Play'de!",
+    "metin": "Desteğin için teşekkürler! Hediye kodun: YAYIN (+100 altın) · Bize 5 yıldız verir misin? ⭐",
+    "buton": "Puan ver",
+    "gun": 14
+  },
+  "instagram": {
+    "tur": "reel",
+    "yol": "play/video/tanitim-yayinda.mp4",
+    "alt": "Harfingo tanıtım videosu: 81 il, 600 bölüm, her gün yeni bulmaca. Şimdi Google Play'de.",
+    "metin": "🎉 HARFİNGO ARTIK GOOGLE PLAY'DE!\n\n81 il · 600 bölüm · her gün yeni bulmaca 🧩\nTürkiye'yi kelimelerle gezmeye hazır mısın?\n\n📲 Google Play'de \"Harfingo\" diye ara ya da profildeki bağlantıya dokun.\n🎁 Oyunda Ayarlar → Kod gir: YAYIN yaz, 100 altın senin!\n\nTest sürecinde yanımızda olan herkese kocaman teşekkürler 💛\n\n#harfingo #kelimeoyunu #bulmaca #mobiloyun #yerlioyun #81il #googleplay"
+  },
+  "tesekkur": "🎉 Harfingo bugün Google Play'de herkese açıldı!\n\nTest sürecinde gösterdiğin destek için çok teşekkür ederim; sen olmasaydın bu gün gelmezdi 🙏\n\nİki küçük ricam var:\n⭐ Google Play'de Harfingo'ya 5 yıldız ve kısa bir yorum yazar mısın?\n🤝 Oyunda Ayarlar → Arkadaşını davet et: kodunu paylaş, ikiniz de altın kazanın.\n\n🎁 Hediye kodun: YAYIN (Ayarlar → Kod gir, +100 altın)\n\nhttps://play.google.com/store/apps/details?id=com.harfingo.harfingo"
+}

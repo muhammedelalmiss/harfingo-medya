@@ -159,6 +159,7 @@ def k_yardim(_):
         '/huni – davet hunisi: test sayfası → gruba katıl → test kullanıcısı ol → indir\n'
         '/kod 50 1 7 – oyunda kullanılacak ödül kodu üret · /kodlar – kodlar ve arkadaş davetleri\n'
         '/hatalar – Play çökme/donma oranı ve en sık hatalar\n'
+        '/yayin – YAYIN GÜNÜ paketi (oyun Play\'de herkese açılınca; onay ister)\n'
         '/iller – bu haftanın iller ligi (anlık)\n'
         '/zorluk – Instagram soruları kaç kişi biliyor + oyunda en zor bölümler\n'
         '/oyuncurapor – geri dönüş, kayıp riski, bırakılan yerler (şimdi)\n'
@@ -275,6 +276,93 @@ def k_alpha(_):
     ad = rel.get('name') or ', '.join(rel.get('versionCodes', []))
     onay_iste(f'🚀 Dahili testteki {ad} sürümü kapalı teste (Alpha) gönderilsin.\nTüm test kullanıcılarına (Google incelemesinden sonra) gider.',
               lambda: yaz(alphaya_tasi(rel)))
+
+
+# ---------------- Yayın günü paketi (/yayin) ----------------
+# Plan: sunucu/yayin/plan.json. Onaylanınca: oyun içi duyuru, YAYIN hediye kodu, tüm oyunculara bildirim,
+# Instagram Reels (harfingo-igyayin paylaşır), ertesi akşam "puan ver" bildirimi (harfingo-pushla) ve testçilere teşekkür metni.
+LANS_PLAN = Path('/opt/harfingo/repo/sunucu/yayin/plan.json')
+LANS_DURUM = Path('/var/lib/harfingo-icerik/lansman.json')
+
+
+def uretim_durumu():
+    """Play'de üretim kanalındaki yayında (completed/inProgress) sürüm; yoksa None."""
+    s = play_oturum()
+    base = f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PAKET}/edits'
+    e = s.post(base, json={}, timeout=30); e.raise_for_status(); eid = e.json()['id']
+    try:
+        t = s.get(f'{base}/{eid}/tracks/production', timeout=30)
+        if t.status_code != 200:
+            return None
+        rel = [r for r in t.json().get('releases', []) if r.get('status') in ('completed', 'inProgress')]
+        return rel[0] if rel else None
+    finally:
+        s.delete(f'{base}/{eid}', timeout=30)
+
+
+def k_yayin(arg):
+    try:
+        plan = json.loads(LANS_PLAN.read_text(encoding='utf-8'))
+    except (OSError, ValueError) as e:
+        return yaz(f'⚠️ Yayın planı okunamadı: {e}')
+    try:
+        d = json.loads(LANS_DURUM.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        d = {}
+    if d.get('basladi'):
+        return yaz(f'✅ Yayın günü paketi zaten {d["basladi"]} tarihinde başlatıldı. Durum: ' +
+                   ', '.join(f'{k}: {v}' for k, v in d.items() if k != 'basladi'))
+    try:
+        rel = uretim_durumu()
+    except Exception as e:
+        return yaz(f'⚠️ Play\'e ulaşılamadı: {type(e).__name__}: {str(e)[:200]}')
+    if not rel and (arg or '').strip().lower() != 'zorla':
+        return yaz('⏳ Play\'de üretim sürümü henüz yayında değil. Yayın günü paketi, oyun herkese açıldığında başlatılmalı.\n'
+                   '(Üretim sürümü yayına girdiğinde tekrar /yayin yaz.)')
+    k = plan['kod']; b = plan['bildirim']
+    ozet = (f'🚀 YAYIN GÜNÜ PAKETİ' + (f' · üretimde: {rel.get("name", "")}' if rel else ' · (zorla: üretim sürümü görünmüyor!)') + '\n\n'
+            f'1) Oyun içi duyuru ({plan["duyuru"]["gun"]} gün): {plan["duyuru"]["baslik"]} → "{plan["duyuru"]["buton"]}" Play sayfasını açar\n'
+            f'2) Hediye kodu {k["kod"]}: +{k["altin"]} altın, {k["gun"]} gün geçerli\n'
+            f'3) Tüm oyunculara bildirim (şimdi): {b["baslik"]}\n'
+            f'4) Instagram Reels (birkaç dakika içinde): "Şimdi Google Play\'de" videosu\n'
+            f'5) Yarın 19:00: "{plan["bildirim2"]["baslik"]}" bildirimi\n'
+            f'6) Sana testçilere iletebileceğin teşekkür mesajı ve kademeli dağıtım listesi\n\n'
+            'Bu işlemler herkese açık ve geri alınamaz (bildirim ve Instagram paylaşımı).')
+    onay_iste(ozet, lambda: yaz(yayin_baslat(plan)))
+
+
+def yayin_baslat(plan):
+    from datetime import datetime as _dt, timedelta as _td
+    sonuc = []
+    d = {'basladi': _dt.now().isoformat(timespec='seconds')}
+    LANS_DURUM.parent.mkdir(parents=True, exist_ok=True)
+    LANS_DURUM.write_text(json.dumps(d, ensure_ascii=False), encoding='utf-8')
+    # 1) Hediye kodu
+    try:
+        k = plan['kod']; o = _odul_mod(); c = o._db(Path('/var/lib/harfingo'))
+        bitis = (_dt.now() + _td(days=k['gun'])).strftime('%Y-%m-%d')
+        c.execute('INSERT OR IGNORE INTO kod VALUES(?,?,?,0,?,?,?)', (k['kod'], k['altin'], k['adet'], bitis, 'yayin', time.time()))
+        c.commit(); c.close(); _odul_sahip()
+        sonuc.append(f'✅ Kod {k["kod"]} hazır (+{k["altin"]} altın, {bitis} tarihine kadar)')
+    except Exception as e:
+        sonuc.append(f'⚠️ Kod oluşturulamadı: {e}')
+    # 2) Oyun içi duyuru
+    du = plan['duyuru']
+    bitis = (_dt.now() + _td(days=du['gun'])).strftime('%Y-%m-%d')
+    r = ek_yaz({'duyuru': {'id': du['id'], 'baslik': du['baslik'], 'metin': du['metin'], 'buton': du['buton'],
+                           'link': plan['play_link'], 'bitis': bitis}})
+    sonuc.append('Duyuru: ' + r)
+    # 3) Bildirim
+    sonuc.append('Bildirim: ' + bildirim_gonder(plan['bildirim']['baslik'], plan['bildirim']['metin']))
+    sonuc.append('📸 Instagram Reels birkaç dakika içinde sunucudan paylaşılacak.')
+    sonuc.append('⭐ Yarın 19:00\'da "puan ver" bildirimi gidecek.')
+    yaz(plan['tesekkur'])
+    yaz('📋 Kademeli dağıtım listesi (Play Console → Üretim):\n'
+        '• 1. gün: %20 ile başla. /hatalar ile çökme oranına bak.\n'
+        '• 2-3. gün: sorun yoksa %50, sonra %100.\n'
+        '• Çökme %1\'i geçerse dağıtımı durdur (Play Console → Kullanıma sunmayı durdur) ve Claude\'a yaz.\n'
+        '• Mağaza yorumlarına 24 saat içinde cevap ver (bot yorum taslaklarını zaten gönderiyor).')
+    return '🚀 Yayın günü paketi başladı:\n' + '\n'.join(sonuc) + '\n\nYukarıdaki teşekkür mesajını testçilere iletebilirsin.'
 
 
 # ---------------- Instagram haftalık plan onayı ----------------
@@ -852,7 +940,7 @@ def k_google(_):
 KOMUTLAR = {'instagram': k_instagram, 'start': k_yardim, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'ozet': k_ozet,
             'bildir': k_bildir, 'duyuru': k_duyuru, 'duyurukaldir': k_duyurukaldir, 'etkinlik': k_etkinlik,
             'etkinlikbitir': k_etkinlikbitir, 'reklam': k_reklam, 'dogrulama': k_dogrulama, 'alpha': k_alpha,
-            'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon, 'hazirlik': k_hazirlik, 'guvenlik': k_guvenlik, 'oyuncular': k_oyuncular, 'yedek': k_yedek, 'huni': k_huni, 'kod': k_kod, 'kodlar': k_kodlar, 'hatalar': k_hatalar,
+            'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon, 'hazirlik': k_hazirlik, 'guvenlik': k_guvenlik, 'oyuncular': k_oyuncular, 'yedek': k_yedek, 'huni': k_huni, 'kod': k_kod, 'kodlar': k_kodlar, 'hatalar': k_hatalar, 'yayin': k_yayin,
             'pano': k_pano, 'bildirimler': k_bildirimler, 'davet': k_davet,
             'zorluk': k_zorluk, 'kelime': k_kelime, 'golge': k_golge, 'oyuncurapor': k_oyuncurapor, 'iller': k_iller, 'vt': k_vt, 'google': k_google}
 

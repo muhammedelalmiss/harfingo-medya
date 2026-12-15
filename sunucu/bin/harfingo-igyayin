@@ -133,7 +133,7 @@ def ilk_bilen_ekle(dosya, yol):
 
 
 def paylas(p):
-    if p['tur'] != 'story' and ig_kosul.kural_var(datetime.now(TR)):
+    if p['tur'] != 'story' and not p.get('kosulsuz') and ig_kosul.kural_var(datetime.now(TR)):
         p = {**p, 'metin': ig_kosul.kosul_ekle(p['metin'])}   # soru gönderilerine katılım şartları
     url, dosya = medya_hazirla(p['yol'])
     if p['tur'] == 'story':
@@ -224,6 +224,30 @@ def test_konteyner(d, gun):
                 pass
 
 
+def lansman(d):
+    """/yayin ile başlatılan yayın günü paketinin Instagram Reels'i (bir kez; onay /yayin'deki onaydır)."""
+    l = oku(Path('/var/lib/harfingo-icerik/lansman.json'), {})
+    if not l.get('basladi') or d.get('lansman', {}).get('durum') in ('yayinda', 'iptal', 'deneniyor'):
+        return
+    k = d.get('lansman', {})
+    if k.get('durum') == 'hata' and (time.time() - k.get('ts', 0) < 300 or k.get('deneme', 0) >= 3):
+        return
+    ig = oku(REPO / 'sunucu' / 'yayin' / 'plan.json', {}).get('instagram')
+    if not ig:
+        return
+    p = {'saat': 'yayın', 'tur': ig['tur'], 'yol': ig['yol'], 'alt': ig.get('alt', ''), 'metin': ig['metin'], 'kosulsuz': True}
+    d['lansman'] = {'durum': 'deneniyor', 'deneme': k.get('deneme', 0) + 1, 'zaman': datetime.now(TR).isoformat(timespec='seconds')}; kaydet(d)
+    try:
+        mid, link = paylas(p)
+        d['lansman'] = {'durum': 'yayinda', 'id': mid, 'link': link}; kaydet(d)
+        tg('🚀 Yayın günü Reels\'i Instagram\'da paylaşıldı.' + (f'\n{link}' if link else ''))
+    except Exception as e:
+        hata = str(e)[:300]
+        d['lansman'] = {'durum': 'iptal' if 'media_publish' in hata else 'hata', 'deneme': d['lansman']['deneme'], 'hata': hata, 'ts': time.time()}
+        kaydet(d)
+        tg(f'⚠️ Yayın günü Reels\'i paylaşılamadı: {hata}')
+
+
 def main():
     if not oku(OTO, {}).get('ig_yayin', True):
         return
@@ -236,6 +260,7 @@ def main():
         return
     simdi = datetime.now(TR); gun = simdi.date().isoformat()
     test_konteyner(oku(DURUM, {}), gun)
+    lansman(oku(DURUM, {}))
     if gun < BASLANGIC:
         return
     # Buffer'a geri devredilen günler (ör. Meta paylaşım iznini engellediğinde): sunucu bu günleri paylaşmaz
