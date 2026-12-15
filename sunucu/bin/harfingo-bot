@@ -840,10 +840,12 @@ def k_google(_):
     _, gunluk = calistir('journalctl', '-u', 'harfingo-api', '--since', '-7d', '--no-pager', '-o', 'cat', zaman=20)
     hata = [l for l in gunluk.splitlines() if 'kayit: kimlik' in l]
     istek = [l for l in gunluk.splitlines() if '/v1/kayit' in l]
-    satir.append(f'Son 7 gün: {len(istek)} yedek isteği, {len(hata)} kimlik doğrulama hatası')
+    oyun = [l for l in gunluk.splitlines() if l.startswith('hata: google_kayit')]
+    satir.append(f'Son 7 gün: {len(istek)} yedek isteği, {len(hata)} kimlik doğrulama hatası, {len(oyun)} oyun içi Google hatası')
     satir += [f'  ⚠️ {l[-160:]}' for l in hata[-3:]]
-    if not istek:
-        satir.append('Hiç istek yok → sorun telefonda: Google girişi tamamlanamıyor (Firebase SHA-1 / Google sağlayıcısı).')
+    satir += [f'  📱 {l[len("hata: google_kayit "):][:200]}' for l in oyun[-5:]]
+    if not istek and not oyun:
+        satir.append('Telefondan hiç kayıt ya da hata gelmedi → uygulama Google adımında bekliyor (sürüm 118+ en geç ~4 dk sonra hata bildirir).')
     yaz('\n'.join(satir))
 
 
