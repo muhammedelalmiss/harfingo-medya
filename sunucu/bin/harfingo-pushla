@@ -256,7 +256,7 @@ def memleket_aksam(d, simdi):
             b, t = (f'🥇 {x["il"]} bugün 1. sırada!', f'{liste[1]["il"]} {x["puan"] - liste[1]["puan"]} puan geride. Gece yarısına kadar memleketini koru 💪')
         else:
             on = liste[i - 1]; fark = on['puan'] - x['puan'] + 1
-            b, t = (f'🔥 {x["il"]} bugün {i + 1}. sırada', f'{on["il"]}\'yi geçmek için {fark} puan lazım. Bir bölüm oyna, memleketini öne taşı!')
+            b, t = (f'🔥 {x["il"]} bugün {i + 1}. sırada', f'Önündeki il {on["il"]}, arada {fark} puan var. Bir bölüm oyna, memleketini öne taşı!')
         if gonder(b, t, f'il_{x["plaka"]}')[0]:
             gonderilen += 1
     tg(f'🏙️ Memleket akşam bildirimi {gonderilen} ile gönderildi (1. {liste[0]["il"]}).')
