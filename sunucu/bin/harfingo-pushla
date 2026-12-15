@@ -60,8 +60,8 @@ def acik(ad):
     return oku(ACIK, {}).get(ad, True)
 
 
-def gonder(baslik, metin):
-    r = subprocess.run(['/usr/local/sbin/harfingo-bildir', baslik, metin], capture_output=True, text=True, timeout=120,
+def gonder(baslik, metin, konu='herkes'):
+    r = subprocess.run(['/usr/local/sbin/harfingo-bildir', baslik, metin] + ([konu] if konu != 'herkes' else []), capture_output=True, text=True, timeout=120,
                        env={**os.environ, 'HARFINGO_SESSIZ': '1'})
     return r.returncode == 0, (r.stdout + r.stderr)[-200:]
 
@@ -213,8 +213,62 @@ def lansman_ertesi(d, simdi):
     tg('⭐ Yayın günü ertesi "puan ver" bildirimi ' + ('gönderildi.' if ok else 'GÖNDERİLEMEDİ.'))
 
 
+def _memleket():
+    sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
+    import memleket
+    return memleket
+
+
+def _memleket_sahip():
+    import shutil
+    for f in ('/var/lib/harfingo/memleket.db', '/var/lib/harfingo/memleket.db-journal'):
+        try:
+            shutil.chown(f, 'harfingo', 'harfingo')
+        except (OSError, LookupError):
+            pass
+
+
+def memleket_gece(d, simdi):
+    """00:05'ten sonra: dünün (pazartesi ise geçen haftanın da) ilk 3 iline katkı verenlere ödül + Telegram özeti."""
+    if not acik('memleket') or simdi.hour >= 3 or simdi.minute < 5 and simdi.hour == 0:
+        return
+    m = _memleket(); D = Path('/var/lib/harfingo')
+    dun = (simdi - timedelta(days=1)).date().isoformat()
+    for tablo, anahtar, ad in [('gun', dun, 'Dünün')] + ([('hafta', (simdi - timedelta(days=7)).date().isoformat(), 'Geçen haftanın')]
+                                                        if simdi.weekday() == 0 else []):
+        oz = m.donem_sonu(D, tablo, anahtar); _memleket_sahip()
+        if oz:
+            tg(f'🏙️ {ad} memleket yarışı: ' + ' · '.join(f'{x["sira"]}. {x["il"]} {x["puan"]} puan ({x["odullu"]} kişiye +{x["altin"]})' for x in oz))
+
+
+def memleket_aksam(d, simdi):
+    """21:15-21:45: oyuncusu olan her ile kendi durumunu bildir (günde bir kez; yalnızca o ilin abonelerine)."""
+    gun = simdi.date().isoformat()
+    if not acik('memleket') or not (simdi.hour == 21 and 15 <= simdi.minute < 45) or d.get('memleket_aksam') == gun:
+        return
+    d['memleket_aksam'] = gun; kaydet(d)
+    m = _memleket(); liste = m.siralama(Path('/var/lib/harfingo'), 'gun', gun)
+    if len(liste) < 2:
+        return
+    gonderilen = 0
+    for i, x in enumerate(liste[:30]):
+        if i == 0:
+            b, t = (f'🥇 {x["il"]} bugün 1. sırada!', f'{liste[1]["il"]} {x["puan"] - liste[1]["puan"]} puan geride. Gece yarısına kadar memleketini koru 💪')
+        else:
+            on = liste[i - 1]; fark = on['puan'] - x['puan'] + 1
+            b, t = (f'🔥 {x["il"]} bugün {i + 1}. sırada', f'{on["il"]}\'yi geçmek için {fark} puan lazım. Bir bölüm oyna, memleketini öne taşı!')
+        if gonder(b, t, f'il_{x["plaka"]}')[0]:
+            gonderilen += 1
+    tg(f'🏙️ Memleket akşam bildirimi {gonderilen} ile gönderildi (1. {liste[0]["il"]}).')
+
+
 def main():
     d = oku(DURUM, {}); simdi = datetime.now(TR)
+    for is_ in (memleket_gece, memleket_aksam):
+        try:
+            is_(d, simdi)
+        except Exception as e:
+            print(is_.__name__, e, flush=True)
     try:
         lansman_ertesi(d, simdi)
     except Exception as e:

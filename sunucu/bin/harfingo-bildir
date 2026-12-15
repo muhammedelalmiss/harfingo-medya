@@ -1,13 +1,16 @@
 #!/opt/harfingo/venv/bin/python
 """Tüm oyunculara bildirim gönderir (Firebase Cloud Messaging, "herkes" konusu).
-Kullanım:  harfingo-bildir "Başlık" "Metin"
+Kullanım:  harfingo-bildir "Başlık" "Metin" [konu]   (konu varsayılan "herkes"; ör. il_34 = o ilin oyuncuları)
 Yalnızca 1.2.0 ve sonrası sürümler bildirimi alır; bildirimleri kapatan oyunculara gitmez."""
 import os, sys
 sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
 from play import telegram
 
-if len(sys.argv) != 3 or not sys.argv[1].strip() or not sys.argv[2].strip():
-    print('Kullanım: harfingo-bildir "Başlık" "Metin"'); sys.exit(2)
+if len(sys.argv) not in (3, 4) or not sys.argv[1].strip() or not sys.argv[2].strip():
+    print('Kullanım: harfingo-bildir "Başlık" "Metin" [konu]'); sys.exit(2)
+KONU = sys.argv[3] if len(sys.argv) == 4 else 'herkes'
+if not KONU.replace('_', '').isalnum():
+    print('Geçersiz konu'); sys.exit(2)
 baslik, metin = sys.argv[1].strip()[:65], sys.argv[2].strip()[:240]
 from google.oauth2 import service_account
 from google.auth.transport.requests import AuthorizedSession
@@ -15,13 +18,15 @@ cred = service_account.Credentials.from_service_account_file(
     '/etc/harfingo/gcp.json', scopes=['https://www.googleapis.com/auth/firebase.messaging'])
 r = AuthorizedSession(cred).post(
     'https://fcm.googleapis.com/v1/projects/harfingo-8c06e/messages:send',
-    json={'message': {'topic': 'herkes',
+    json={'message': {'topic': KONU,
                       'notification': {'title': baslik, 'body': metin},
                       'android': {'priority': 'high', 'notification': {'channel_id': 'harfingo_main', 'icon': 'ic_stat_harfingo'}}}},
     timeout=30)
 if r.status_code != 200:
     print(f'Gönderilemedi: HTTP {r.status_code} {r.text[:300]}'); sys.exit(1)
 print('Gönderildi:', r.json().get('name', ''))
+if KONU != 'herkes':   # il bildirimleri genel bildirim sayacına ve Telegram'a yazılmaz
+    sys.exit(0)
 try:  # otomatik bildirimler (harfingo-pushla) aralık ve günlük sınır için buna bakar
     import json, time
     from pathlib import Path

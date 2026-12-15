@@ -363,7 +363,28 @@ async def oyuncu_nabiz(request: Request):
     def yaz():
         c = _odb(); c.execute('INSERT OR REPLACE INTO durum VALUES(?,?,?,?,?,?,?,?)', satir); c.commit(); c.close()
     await run_in_threadpool(yaz)
+    # Memleket yarışı: yalnızca kimliği doğrulanmış nabızlar sayılır
+    yetki = request.headers.get('authorization', '')
+    if yetki:
+        dogru = await run_in_threadpool(_firebase_uid, yetki)
+        if dogru == uid:
+            await run_in_threadpool(_memleket.kaydet, _DURUM_DIR, uid, satir[2], satir[5])
     return JSONResponse({'ok': True})
+
+
+# ---------------- Memleketin için oyna (kurallar api/memleket.py) ----------------
+import memleket as _memleket
+_MEM_ONBELLEK = {}
+
+
+@app.get('/v1/memleket')
+async def memleket_durum(il: int = 0):
+    if not (0 <= il <= 81):
+        return JSONResponse({'ok': False}, status_code=400)
+    k = _MEM_ONBELLEK.get(il)
+    if not k or time.time() - k[0] > 30:
+        k = (time.time(), await run_in_threadpool(_memleket.durum, _DURUM_DIR, il)); _MEM_ONBELLEK[il] = k
+    return JSONResponse({'ok': True, **k[1]}, headers={'Cache-Control': 'no-store'})
 
 
 # ---------------- Bulut kaydı: Google ile bağlanan oyuncunun ilerlemesi ----------------
@@ -458,6 +479,11 @@ async def davet_odul_al(request: Request):
     if not uid:
         return JSONResponse({'ok': False}, status_code=401)
     r = await run_in_threadpool(_odul.odul_al, _DURUM_DIR, uid)
+    # Memleket ödülleri yalnızca bunu tanıyan sürüme verilir (eski sürüm altını eklemez, ödül boşa gider)
+    mem = await run_in_threadpool(_memleket.odul_al, _DURUM_DIR, uid) if request.query_params.get('memleket') == '1' else []
+    r['memleket'] = mem
+    if mem:
+        await run_in_threadpool(play.telegram, f'🏙️ Memleket ödülü alındı: +{sum(m["altin"] for m in mem)} altın ({", ".join(m["il"] for m in mem)})')
     if r['altin']:
         await run_in_threadpool(play.telegram, f'🤝 Davet ödülü verildi: +{r["altin"]} altın · getirdikleri: {", ".join(a or "?" for a in r["adlar"])}')
     return JSONResponse({'ok': True, **r})
