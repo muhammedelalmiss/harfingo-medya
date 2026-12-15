@@ -173,7 +173,7 @@ def rapor():
         kk = oc.execute('SELECT COUNT(*), COUNT(DISTINCT uid) FROM kod_kullanim WHERE zaman >= ?', (hafta,)).fetchone()
         oc.close()
         if (dv[0] or 0) or (kk[0] or 0):
-            satirlar.append(f'🤝 Davet (7 gün): {dv[0] or 0} yeni oyuncu geldi, {dv[1] or 0} tanesi 5. seviyeye ulaştı · '
+            satirlar.append(f'🤝 Davet (7 gün): {dv[0] or 0} yeni oyuncu geldi, {dv[1] or 0} tanesi 5 bölüm bitirdi · '
                             f'🎟️ ödül kodu {kk[0] or 0} kez kullanıldı')
     except Exception:
         pass

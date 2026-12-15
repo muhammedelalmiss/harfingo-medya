@@ -804,7 +804,7 @@ def k_kodlar(_):
         o = _odul_mod().ozet(Path('/var/lib/harfingo'))
     except Exception as e:
         yaz(f'Henüz kod/davet yok ({e}).'); return
-    s = [f'🤝 Arkadaş daveti: {o["davet"]} kişi geldi, {o["davet_oynayan"]} kişi 5. seviyeye ulaştı.', '', '🎟️ Son kodlar:']
+    s = [f'🤝 Arkadaş daveti: {o["davet"]} kişi geldi, {o["davet_oynayan"]} kişi 5 bölüm bitirdi.', '', '🎟️ Son kodlar:']
     s += [f'• {k["kod"]}: +{k["altin"]} · {k["kullanilan"]}/{k["adet"] or "∞"} kullanıldı · bitiş {k["bitis"] or "yok"}' for k in o['kodlar']] or ['(yok) — /kod ile üret']
     yaz('\n'.join(s))
 

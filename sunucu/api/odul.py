@@ -122,7 +122,7 @@ def kod_kullan(dizin: Path, uid: str, kod: str, seviye: int) -> dict:
             if c.execute('SELECT 1 FROM davet WHERE davetli = ?', (uid,)).fetchone():
                 return {'ok': False, 'mesaj': 'Bir davet kodunu zaten kullandın.'}
             if seviye > DAVETLI_EN_FAZLA_SEVIYE:
-                return {'ok': False, 'mesaj': f'Davet kodları oyuna yeni başlayanlar için (ilk {DAVETLI_EN_FAZLA_SEVIYE} seviye).'}
+                return {'ok': False, 'mesaj': f'Davet kodları oyuna yeni başlayanlar için (ilk {DAVETLI_EN_FAZLA_SEVIYE} bölüm).'}
             if c.execute('SELECT 1 FROM davet WHERE davetli = ? AND davetci = ?', (davetci, uid)).fetchone():
                 return {'ok': False, 'mesaj': 'Seni davet eden kişinin kodunu kullanamazsın.'}
             c.execute('INSERT INTO davet VALUES(?,?,?,NULL,NULL)', (uid, davetci, time.time())); c.commit()
