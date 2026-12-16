@@ -1,0 +1,21 @@
+{
+ "no": 1,
+ "plaka": 5,
+ "harf_sayisi": 6,
+ "ses": "ses/bolum-1 (GitHub ses dalı)",
+ "sahneler": [
+  "gece",
+  "uyan",
+  "not",
+  "sehir_alt",
+  "sehir_ust",
+  "elma",
+  "soru",
+  "cagri"
+ ],
+ "not_metni": "İlk harf, şehzadelerin yetiştiği şehirde saklı.",
+ "sezon": "? ? ? ? ? ?",
+ "cevap": "AMASYA",
+ "ipucu": "Bir il · 6 harf",
+ "baslik": "Kayıp Harfler"
+}
