@@ -644,6 +644,64 @@ Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
 Unattended-Upgrade::Automatic-Reboot-Time "01:00";
 APT
 
+# --- Sertleştirme (16.12.2026, kullanıcı onayıyla) ------------------------------------------
+# SSH: deneme hakkı/süre kısıtı ve kullanılmayan yönlendirmeler kapalı. Ubuntu'da sshd_config.d içinde ilk değer
+# geçerlidir; 10- öneki cloud-init'in 50- dosyasından önce gelir. Geçersizse dosya geri alınır; mevcut oturumlar etkilenmez.
+SSH_DEGISTI=0
+yaz /etc/ssh/sshd_config.d/10-harfingo.conf 644 <<'SSHD' && SSH_DEGISTI=1 || true
+# harfingo-update yönetir (sunucu/update.sh)
+MaxAuthTries 3
+LoginGraceTime 30
+X11Forwarding no
+AllowAgentForwarding no
+AllowTcpForwarding no
+PermitEmptyPasswords no
+ClientAliveInterval 300
+ClientAliveCountMax 2
+SSHD
+# Yetkili SSH anahtarları: sunucu/ssh/yetkili_anahtarlar.pub içindeki AÇIK anahtarlar root'a eklenir (var olanlar silinmez).
+if [ -f sunucu/ssh/yetkili_anahtarlar.pub ]; then
+  install -d -m 700 /root/.ssh; touch /root/.ssh/authorized_keys; chmod 600 /root/.ssh/authorized_keys
+  while IFS= read -r k; do
+    case "$k" in ssh-ed25519\ *|ssh-rsa\ *|ecdsa-sha2-*\ *|sk-ssh-ed25519@openssh.com\ *) ;; *) continue ;; esac
+    grep -qxF "$k" /root/.ssh/authorized_keys || { echo "$k" >> /root/.ssh/authorized_keys; log "SSH anahtarı eklendi: ${k:0:20}…"; }
+  done < sunucu/ssh/yetkili_anahtarlar.pub
+fi
+# Parolalı giriş yalnızca kullanıcı anahtarla girişi doğruladıktan sonra kapatılır (sunucu/ssh/parola-kapat dosyası)
+# ve root'ta en az bir anahtar varsa. Yoksa dosya kaldırılır: kimse dışarıda kalmasın.
+if [ -f sunucu/ssh/parola-kapat ] && [ -s /root/.ssh/authorized_keys ] && grep -qE '^(ssh-|ecdsa-|sk-)' /root/.ssh/authorized_keys; then
+  yaz /etc/ssh/sshd_config.d/05-harfingo-anahtar.conf 644 <<'SSHD' && SSH_DEGISTI=1 || true
+# harfingo-update yönetir: yalnızca SSH anahtarıyla giriş
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin prohibit-password
+SSHD
+elif [ -f /etc/ssh/sshd_config.d/05-harfingo-anahtar.conf ]; then
+  rm -f /etc/ssh/sshd_config.d/05-harfingo-anahtar.conf; SSH_DEGISTI=1
+fi
+if [ "$SSH_DEGISTI" = 1 ]; then
+  if sshd -t 2>/dev/null; then
+    systemctl reload ssh 2>/dev/null || systemctl reload sshd 2>/dev/null || true
+    log "SSH ayarları güncellendi"
+  else
+    rm -f /etc/ssh/sshd_config.d/10-harfingo.conf /etc/ssh/sshd_config.d/05-harfingo-anahtar.conf
+    systemctl reload ssh 2>/dev/null || true
+    log "UYARI: SSH ayarı doğrulanamadı, geri alındı"
+  fi
+fi
+# Ağ: ICMP yönlendirme gönderme kapalı (sunucu yönlendirici değil), sahte kaynaklı paketler kaydedilir.
+yaz /etc/sysctl.d/60-harfingo.conf 644 <<'SYSCTL' && { sysctl -q --system >/dev/null 2>&1 || true; log "ağ sertleştirmesi uygulandı"; } || true
+net.ipv4.conf.all.send_redirects = 0
+net.ipv4.conf.default.send_redirects = 0
+net.ipv4.conf.all.log_martians = 1
+net.ipv4.conf.default.accept_redirects = 0
+net.ipv6.conf.default.accept_redirects = 0
+SYSCTL
+# Oyun verileri yalnızca sahibine (harfingo) ve root'a açık
+if [ -d /var/lib/harfingo ] && [ -n "$(find /var/lib/harfingo -maxdepth 1 -perm -o+r 2>/dev/null | head -1)" ]; then
+  chmod -R o-rwx /var/lib/harfingo && log "oyun verisi izinleri kısıtlandı"
+fi
+
 # --- Güvenlik denetimi (yalnızca okur): istek dosyası değişince ya da haftada bir --------------
 DENETIM_IZ=$(cat sunucu/denetim/istek.txt 2>/dev/null || true)
 if [ -f sunucu/bin/harfingo-denetim ] && { [ "$DENETIM_IZ" != "$(cat /var/lib/harfingo-denetim-iz 2>/dev/null || true)" ] || \
