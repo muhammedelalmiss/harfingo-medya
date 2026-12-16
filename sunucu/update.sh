@@ -698,8 +698,15 @@ net.ipv4.conf.default.accept_redirects = 0
 net.ipv6.conf.default.accept_redirects = 0
 SYSCTL
 # Oyun verileri yalnızca sahibine (harfingo) ve root'a açık
-if [ -d /var/lib/harfingo ] && [ -n "$(find /var/lib/harfingo -maxdepth 1 -perm -o+r 2>/dev/null | head -1)" ]; then
-  chmod -R o-rwx /var/lib/harfingo && log "oyun verisi izinleri kısıtlandı"
+# (root'un yazdığı durum dosyalarını API (harfingo grubu) okuyabilsin: grup harfingo + okuma)
+if [ -d /var/lib/harfingo ]; then
+  if [ -n "$(find /var/lib/harfingo -maxdepth 1 -perm -o+r 2>/dev/null | head -1)" ]; then
+    chmod -R o-rwx /var/lib/harfingo && log "oyun verisi izinleri kısıtlandı"
+  fi
+  if [ -n "$(find /var/lib/harfingo -maxdepth 1 -user root ! -group harfingo 2>/dev/null | head -1)" ] || \
+     [ -n "$(find /var/lib/harfingo -maxdepth 1 -user root ! -perm -g+r 2>/dev/null | head -1)" ]; then
+    find /var/lib/harfingo -maxdepth 1 -user root -exec chgrp harfingo {} + -exec chmod g+r {} + 2>/dev/null || true
+  fi
 fi
 
 # --- Güvenlik denetimi (yalnızca okur): istek dosyası değişince ya da haftada bir --------------
