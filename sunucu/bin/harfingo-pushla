@@ -314,9 +314,81 @@ def memleket_aksam(d, simdi):
     tg(f'🏙️ Memleket akşam bildirimi {gonderilen} ile gönderildi (1. {liste[0]["il"]}).')
 
 
+# ---------------- Yeni sürüm duyurusu ----------------
+# Play'de yeni sürüm oyunculara açılınca (üretim varsa üretim, yoksa kapalı test/alpha kanalı) 30 dk'da bir bakılır.
+# Sürüm ilk görüldükten SURUM_BEKLE sonra (Google incelemesi ve dağıtım için), 10:00-20:30 arası bir kez:
+#  * oyun içi "Yeni sürüm hazır" penceresi açılır (ayarlar_ek.json → guncelleme.onerilen_kod),
+#  * henüz güncellemeyenlere "Google Play'den güncelle" bildirimi gider (harfingo-bildir eski_<kod>).
+# Kapatma: /otomasyon kapat surum_duyur
+SURUM_BEKLE = 4 * 3600
+EK = Path('/var/lib/harfingo-icerik/ayarlar_ek.json')
+PAKET = 'com.harfingo.harfingo'
+
+
+def _play_son_surum():
+    from google.oauth2 import service_account
+    from google.auth.transport.requests import AuthorizedSession
+    cred = service_account.Credentials.from_service_account_file('/etc/harfingo/gcp.json', scopes=['https://www.googleapis.com/auth/androidpublisher'])
+    s = AuthorizedSession(cred)
+    base = f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PAKET}/edits'
+    e = s.post(base, json={}, timeout=30); e.raise_for_status(); eid = e.json()['id']
+    try:
+        for kanal, durumlar in (('production', ('completed', 'inProgress')), ('alpha', ('completed',))):
+            t = s.get(f'{base}/{eid}/tracks/{kanal}', timeout=30)
+            if t.status_code != 200:
+                continue
+            kodlar = [int(k) for r in t.json().get('releases', []) if r.get('status') in durumlar for k in r.get('versionCodes', [])]
+            if kodlar:
+                return kanal, max(kodlar)
+        return None, 0
+    finally:
+        s.delete(f'{base}/{eid}', timeout=30)
+
+
+def _ek_guncelleme(kod, mesaj):
+    try:
+        ek = json.loads(EK.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        ek = {}
+    ek.setdefault('guncelleme', {}).update({'onerilen_kod': int(kod), 'mesaj': mesaj})
+    EK.parent.mkdir(parents=True, exist_ok=True)
+    tmp = EK.with_suffix('.tmp'); tmp.write_text(json.dumps(ek, ensure_ascii=False, indent=1), encoding='utf-8'); tmp.replace(EK)
+    subprocess.run(['systemctl', 'start', 'harfingo-update.service'], capture_output=True, timeout=300)
+
+
+def surum_duyur(d, simdi):
+    if not acik('surum_duyur'):
+        return
+    sd = d.setdefault('surum', {})
+    if time.time() - sd.get('kontrol', 0) >= 1800:
+        sd['kontrol'] = time.time()
+        kanal, kod = _play_son_surum()
+        if kod and kod != sd.get('kod'):
+            if sd.get('duyurulan') is None:
+                # İlk çalışma: şu anki sürüm zaten dağıtılmış sayılır ama eski sürümdekiler yine de uyarılır.
+                sd['duyurulan'] = 0
+            sd.update(kod=kod, kanal=kanal, ilk=time.time())
+        kaydet(d)
+    kod = sd.get('kod', 0)
+    if not kod or kod <= sd.get('duyurulan', 0) or time.time() - sd.get('ilk', time.time()) < SURUM_BEKLE:
+        return
+    if not (10 <= simdi.hour < 20 or (simdi.hour == 20 and simdi.minute < 30)):
+        return
+    sd['duyurulan'] = kod; kaydet(d)   # hata olsa da tekrar göndermesin
+    mesaj = 'Harfingo’nun yeni sürümü Google Play’de! Yeni özellikler ve düzeltmeler için hemen güncelle.'
+    _ek_guncelleme(kod, mesaj)
+    b, t = random.choice([
+        ('🔄 Harfingo güncellendi!', 'Yeni sürüm Google Play’de. Yeniliklerin keyfini çıkarmak için oyununu Google Play’den güncelle 👉'),
+        ('🆕 Yeni sürüm geldi!', 'Oyununu Google Play’den güncelle; yeni özellikler ve düzeltmeler seni bekliyor 🎉'),
+    ])
+    ok, cikti = gonder(b, t, f'eski_{kod}')
+    tg(f'🔄 Yeni sürüm duyuruldu ({sd.get("kanal")} · kod {kod}): oyun içi güncelleme penceresi açıldı'
+       + (', eski sürümdeki oyunculara bildirim gitti.' if ok else f', bildirim gönderilemedi: {cikti}'))
+
+
 def main():
     d = oku(DURUM, {}); simdi = datetime.now(TR)
-    for is_ in (memleket_gece, yaris_hatirlat, yaris_bitir, memleket_aksam):
+    for is_ in (memleket_gece, yaris_hatirlat, yaris_bitir, memleket_aksam, surum_duyur):
         try:
             is_(d, simdi)
         except Exception as e:

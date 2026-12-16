@@ -11,6 +11,8 @@ import sqlite3
 import time
 from pathlib import Path
 
+from isim_filtre import temiz_ad
+
 BASLA_SA, BASLA_DK = 21, 0
 SURE_DK = 15          # katılım penceresi
 TESLIM_DK = 20        # bu dakikaya kadar bitirme kabul edilir (15'te başlayan da bitirebilsin)
@@ -93,7 +95,7 @@ def durum(dizin: Path, t=None):
         c.close()
     asama = 'bekliyor' if t < b else ('acik' if t < k else ('sonuclaniyor' if t < s else 'bitti'))
     return {'asama': asama, 'baslangic_kalan_sn': max(0, int(b - t)), 'kapanis_kalan_sn': max(0, int(k - t)),
-            'katilan': katilan, 'biten': biten, 'ilk3': [{'ad': a or 'Oyuncu', 'il': il, 'sure': round(su, 1)} for a, il, su in ilk],
+            'katilan': katilan, 'biten': biten, 'ilk3': [{'ad': temiz_ad(a or 'Oyuncu'), 'il': il, 'sure': round(su, 1)} for a, il, su in ilk],
             'odul': ODUL, 'bitiren_odul': BITIREN_ODUL, 'saat': f'{BASLA_SA:02d}:{BASLA_DK:02d}'}
 
 
@@ -106,7 +108,7 @@ def baslat(dizin: Path, doc, uid, ad, il, t=None):
     gun = gun_anahtari(t)
     c = _db(dizin)
     try:
-        c.execute('INSERT OR IGNORE INTO katilim VALUES(?,?,?,?,?,NULL,0,NULL)', (gun, uid, (ad or '')[:16], il or 0, t)); c.commit()
+        c.execute('INSERT OR IGNORE INTO katilim VALUES(?,?,?,?,?,NULL,0,NULL)', (gun, uid, temiz_ad((ad or '')[:16]), il or 0, t)); c.commit()
         basla = c.execute('SELECT basla FROM katilim WHERE gun = ? AND uid = ?', (gun, uid)).fetchone()[0]
     finally:
         c.close()

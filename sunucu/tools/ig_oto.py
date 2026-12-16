@@ -565,7 +565,13 @@ def yaris_turu(tg_foto, tg):
     if biten < YARIS_EN_AZ:
         return tg(f'🏁 Akşam Yarışı story\'si: {biten} kişi bitirdi (en az {YARIS_EN_AZ} gerekli), bu akşam paylaşılmadı.')
     iller = json.loads((REPO / 'sunucu' / 'tools' / 'iller.json').read_text(encoding='utf-8'))
-    ilk = [(_ad_kisa(a), iller.get(str(il), ''), su) for a, il, su in r]
+    try:
+        import sys
+        sys.path.insert(0, str(REPO / 'sunucu' / 'api'))
+        from isim_filtre import temiz_ad
+    except Exception:
+        temiz_ad = lambda x: x
+    ilk = [(_ad_kisa(temiz_ad(a or '')), iller.get(str(il), ''), su) for a, il, su in r]
     ad = f'yaris-{gun}-{random.randrange(10**6):06d}.jpg'
     yaris_gorseli(ilk, katilan, biten, gun, MEDYA / ad)
     if not yaris_onayli() or not instagram.hazir():

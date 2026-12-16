@@ -1,6 +1,7 @@
 #!/opt/harfingo/venv/bin/python
 """Tüm oyunculara bildirim gönderir (Firebase Cloud Messaging, "herkes" konusu).
-Kullanım:  harfingo-bildir "Başlık" "Metin" [konu]   (konu varsayılan "herkes"; ör. il_34 = o ilin oyuncuları)
+Kullanım:  harfingo-bildir "Başlık" "Metin" [konu]   (konu varsayılan "herkes"; ör. il_34 = o ilin oyuncuları;
+           eski_<kod> = <kod> numaralı sürüme henüz geçmemiş herkes; uygulama "s<kod>" konusuna abone olur)
 Yalnızca 1.2.0 ve sonrası sürümler bildirimi alır; bildirimleri kapatan oyunculara gitmez."""
 import os, sys
 sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
@@ -16,12 +17,20 @@ from google.oauth2 import service_account
 from google.auth.transport.requests import AuthorizedSession
 cred = service_account.Credentials.from_service_account_file(
     '/etc/harfingo/gcp.json', scopes=['https://www.googleapis.com/auth/firebase.messaging'])
-r = AuthorizedSession(cred).post(
-    'https://fcm.googleapis.com/v1/projects/harfingo-8c06e/messages:send',
-    json={'message': {'topic': KONU,
-                      'notification': {'title': baslik, 'body': metin},
-                      'android': {'priority': 'high', 'notification': {'channel_id': 'harfingo_main', 'icon': 'ic_stat_harfingo'}}}},
-    timeout=30)
+URL = 'https://fcm.googleapis.com/v1/projects/harfingo-8c06e/messages:send'
+oturum = AuthorizedSession(cred)
+govde = {'notification': {'title': baslik, 'body': metin},
+         'android': {'priority': 'high', 'notification': {'channel_id': 'harfingo_main', 'icon': 'ic_stat_harfingo'}}}
+hedef = {'topic': KONU}
+if KONU.startswith('eski_') and KONU[5:].isdigit():
+    # Yeni sürümdekiler (s<kod> konusu) hariç herkes. Koşul önce yalnızca doğrulanır; FCM kabul etmezse herkese gider.
+    hedef = {'condition': f"'herkes' in topics && !('s{KONU[5:]}' in topics)"}
+    d = oturum.post(URL, json={'validate_only': True, 'message': {**hedef, **govde}}, timeout=30)
+    if d.status_code != 200:
+        print(f'Koşul kabul edilmedi ({d.status_code}), herkese gönderiliyor: {d.text[:200]}')
+        hedef = {'topic': 'herkes'}
+    KONU = 'herkes'   # sayaç ve Telegram için genel bildirim sayılır
+r = oturum.post(URL, json={'message': {**hedef, **govde}}, timeout=30)
 if r.status_code != 200:
     print(f'Gönderilemedi: HTTP {r.status_code} {r.text[:300]}'); sys.exit(1)
 print('Gönderildi:', r.json().get('name', ''))
