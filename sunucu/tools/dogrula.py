@@ -25,6 +25,18 @@ def level(r, where):
             raise ValueError(f'{where}: "{word}" kelimesi "{letters}" harflerinden yazılamıyor')
         if x < 0 or y < 0 or (y + len(word) > h if v else x + len(word) > w):
             raise ValueError(f'{where}: "{word}" ızgaraya sığmıyor')
+        if len(word) < 4:   # oyun 4 harften kısa kelimeyi kabul etmez → bölüm bitirilemez
+            raise ValueError(f'{where}: "{word}" 4 harften kısa; oyunda yazılamaz')
+    hucre = {}
+    for p in grid:
+        word, x, y, v = p[0], int(p[1]), int(p[2]), p[3] is True
+        for i, ch in enumerate(word):
+            k = (x, y + i) if v else (x + i, y)
+            if hucre.setdefault(k, ch) != ch:
+                raise ValueError(f'{where}: "{word}" kesişimde başka harfle çakışıyor')
+    kel = [p[0] for p in grid]
+    if len(kel) != len(set(kel)):
+        raise ValueError(f'{where}: ızgarada aynı kelime iki kez var')
     [str(b) for b in r[4]]
 
 def check(doc):
