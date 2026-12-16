@@ -3,19 +3,13 @@
   "kind": "answer",
   "items": [
    {
-    "word": "AİZANOİ",
-    "plate": 43,
-    "label": "Günün Sorusu 12",
-    "fact": "Çavdarhisar'daki antik kent; Zeus tapınağı ve 'ilk borsa'."
-   },
-   {
     "word": "UZUN MEHMET",
     "plate": 67,
     "label": "Story sorusu",
     "fact": "1829'da Ereğli'de taşkömürünü bulan efsanevi kâşif."
    }
   ],
-  "next": "Bugün 15:00 ve 21:00'de zor soru"
+  "next": "Bugün 15:00'te zor soru · 21:00'de Akşam Yarışı"
  },
  "reel1": {
   "kind": "bb_eksik",

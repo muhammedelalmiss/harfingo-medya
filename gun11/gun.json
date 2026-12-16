@@ -3,19 +3,13 @@
   "kind": "answer",
   "items": [
    {
-    "word": "DİOJEN",
-    "plate": 57,
-    "label": "Günün Sorusu 10",
-    "fact": "Sinoplu filozof; İskender'e 'Gölge etme' dediği anlatılır."
-   },
-   {
     "word": "ÇILDIR",
     "plate": 75,
     "label": "Story sorusu",
     "fact": "Ardahan'daki göl kışın donar; üstünde atlı kızaklar gezer."
    }
   ],
-  "next": "Bugün 15:00 ve 21:00'de zor soru"
+  "next": "Bugün 15:00'te zor soru · 21:00'de Akşam Yarışı"
  },
  "reel1": {
   "kind": "bb_sehir",
