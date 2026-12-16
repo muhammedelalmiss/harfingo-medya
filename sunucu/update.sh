@@ -709,6 +709,14 @@ if [ -d /var/lib/harfingo ]; then
   fi
 fi
 
+# --- Hikâye Reels seslendirmesi: sunucu/ses/istek.json değişince arka planda (harfingo-seslendir) -------
+SES_IZ=$(sha256sum sunucu/ses/istek.json 2>/dev/null | cut -c1-16 || true)
+if [ -n "$SES_IZ" ] && [ "$SES_IZ" != "$(cat /var/lib/harfingo-ses-iz 2>/dev/null || true)" ] && [ -x /usr/local/sbin/harfingo-seslendir ]; then
+  echo "$SES_IZ" > /var/lib/harfingo-ses-iz
+  systemd-run --quiet --unit="harfingo-ses-$(date +%s)" --property=RuntimeMaxSec=1800 /usr/local/sbin/harfingo-seslendir \
+    && log "seslendirme başlatıldı" || log "UYARI: seslendirme başlatılamadı"
+fi
+
 # --- Güvenlik denetimi (yalnızca okur): istek dosyası değişince ya da haftada bir --------------
 DENETIM_IZ=$(cat sunucu/denetim/istek.txt 2>/dev/null || true)
 if [ -f sunucu/bin/harfingo-denetim ] && { [ "$DENETIM_IZ" != "$(cat /var/lib/harfingo-denetim-iz 2>/dev/null || true)" ] || \

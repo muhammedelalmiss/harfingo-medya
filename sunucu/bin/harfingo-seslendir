@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Hikâye Reels'leri için Türkçe seslendirme (Piper TTS, ücretsiz, sunucuda çalışır).
+# Girdi: depo/sunucu/ses/istek.json  {"id": "bolum-1", "satirlar": ["...", "..."], "hiz": 1.0}
+# Çıktı: GitHub'daki `ses` dalına <id>/NN.wav (+ <id>/bilgi.json: süreler). Seslendirme metni zaten herkese açık
+# paylaşılacak içerik olduğundan dalda gizli bir şey yoktur. Yazma yetkisi harfingo-veri-gonder ile aynı anahtardır.
+# update.sh istek.json değişince bunu arka planda (systemd-run) başlatır. Kullanıcı onayı: 16.12.2026 ("olur başla bakalım").
+set -euo pipefail
+export HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+REPO=/opt/harfingo/repo
+ISTEK=$REPO/sunucu/ses/istek.json
+VENV=/opt/harfingo/piper-venv
+SES=/opt/harfingo/piper-ses
+DIZIN=/var/lib/harfingo-ses
+ANAHTAR=/etc/harfingo/github-yaz
+DEPO=git@github.com:muhammedelalmiss/harfingo-medya.git
+log() { echo "$(date -Is) $*"; }
+[ -f "$ISTEK" ] || exit 0
+install -d -m 755 "$DIZIN" "$SES"
+
+# 1) Piper ve Türkçe ses modeli (bir kez)
+if [ ! -x "$VENV/bin/piper" ]; then
+  log "piper kuruluyor"
+  python3 -m venv "$VENV" 2>/dev/null || { apt-get install -y -qq python3-venv >/dev/null && rm -rf "$VENV" && python3 -m venv "$VENV"; }
+  "$VENV/bin/pip" install -q --upgrade pip
+  "$VENV/bin/pip" install -q piper-tts
+fi
+MODEL=$SES/tr_TR-dfki-medium.onnx
+if [ ! -s "$MODEL" ]; then
+  log "ses modeli indiriliyor"
+  U=https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/dfki/medium
+  curl -fsSL --retry 3 -o "$MODEL.tmp" "$U/tr_TR-dfki-medium.onnx" && mv "$MODEL.tmp" "$MODEL"
+  curl -fsSL --retry 3 -o "$MODEL.json" "$U/tr_TR-dfki-medium.onnx.json"
+fi
+
+# 2) Seslendir
+ID=$(python3 -c 'import json,sys,re; print(re.sub(r"[^a-z0-9-]","",json.load(open(sys.argv[1]))["id"].lower())[:40])' "$ISTEK")
+[ -n "$ID" ] || { log "id yok"; exit 1; }
+CIKTI=$(mktemp -d); trap 'rm -rf "$CIKTI"' EXIT
+mkdir -p "$CIKTI/$ID"
+python3 - "$ISTEK" "$CIKTI/$ID" "$VENV/bin/piper" "$MODEL" <<'PY'
+import json, subprocess, sys, wave
+istek, cikti, piper, model = sys.argv[1:5]
+d = json.load(open(istek, encoding='utf-8'))
+hiz = float(d.get('hiz', 1.0))
+bilgi = []
+for i, satir in enumerate(d['satirlar']):
+    yol = f'{cikti}/{i:02d}.wav'
+    ls = str(round(1 / hiz, 3))
+    for arg in (['--output_file', yol, '--length_scale', ls, '--sentence_silence', '0.15'],      # piper-tts 1.2
+                ['--output-file', yol, '--length-scale', ls, '--sentence-silence', '0.15']):     # piper-tts 1.3+
+        r = subprocess.run([piper, '--model', model] + arg, input=satir.encode('utf-8'), capture_output=True, timeout=300)
+        if r.returncode == 0:
+            break
+    else:
+        raise SystemExit('piper hata: ' + r.stderr.decode(errors='replace')[-500:])
+    with wave.open(yol) as w:
+        bilgi.append({'dosya': f'{i:02d}.wav', 'sure': round(w.getnframes() / w.getframerate(), 3), 'metin': satir})
+json.dump({'id': d['id'], 'ses': 'piper tr_TR-dfki-medium', 'satirlar': bilgi}, open(f'{cikti}/bilgi.json', 'w', encoding='utf-8'),
+          ensure_ascii=False, indent=1)
+PY
+log "seslendirildi: $ID ($(ls "$CIKTI/$ID" | wc -l) dosya)"
+
+# 3) GitHub `ses` dalına gönder
+echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$DIZIN/known_hosts"
+export GIT_SSH_COMMAND="ssh -i $ANAHTAR -o IdentitiesOnly=yes -o UserKnownHostsFile=$DIZIN/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes"
+cd "$DIZIN"
+if [ ! -d depo/.git ]; then rm -rf depo; git init -q depo; git -C depo remote add origin "$DEPO"; fi
+cd depo
+git config user.name "harfingo-sunucu"; git config user.email "sunucu@harfingo.invalid"
+if git fetch -q --depth 1 origin ses 2>/dev/null; then git checkout -q -f -B ses FETCH_HEAD; else git checkout -q --orphan ses 2>/dev/null || true; git rm -rqf . 2>/dev/null || true; fi
+printf '# ses\nHikâye Reels seslendirmeleri (Piper TTS, harfingo-seslendir).\n' > README.md
+rm -rf "$ID"; cp -r "$CIKTI/$ID" "$ID"
+git add -A && git commit -qm "Seslendirme: $ID" && git push -q origin ses
+log "ses dalına gönderildi: $ID"
+command -v harfingo-telegram >/dev/null && harfingo-telegram "🎙 Seslendirme hazır: $ID" || true
