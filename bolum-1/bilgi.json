@@ -1,0 +1,46 @@
+{
+ "id": "bolum-1",
+ "ses": "piper tr_TR-dfki-medium",
+ "satirlar": [
+  {
+   "dosya": "00.wav",
+   "sure": 3.878,
+   "metin": "Bir gece, Türkçenin bütün harfleri bir anda kayboldu."
+  },
+  {
+   "dosya": "01.wav",
+   "sure": 4.133,
+   "metin": "Küçük pusula Harfo uyandığında, yanında tek bir not buldu."
+  },
+  {
+   "dosya": "02.wav",
+   "sure": 5.05,
+   "metin": "Notta şöyle yazıyordu: İlk harf, şehzadelerin yetiştiği şehirde saklı."
+  },
+  {
+   "dosya": "03.wav",
+   "sure": 6.884,
+   "metin": "Harfo hemen yola çıktı. Önce bir ırmağın kıyısında, yan yana dizilmiş ahşap konaklar gördü."
+  },
+  {
+   "dosya": "04.wav",
+   "sure": 6.373,
+   "metin": "Başını kaldırdı. Kayalara oyulmuş, binlerce yıllık kral mezarları ona bakıyordu."
+  },
+  {
+   "dosya": "05.wav",
+   "sure": 6.35,
+   "metin": "Pazarda herkes aynı meyveden bahsediyordu. Küçük, kırmızı, mis kokulu elmalar."
+  },
+  {
+   "dosya": "06.wav",
+   "sure": 2.531,
+   "metin": "Peki Harfo şimdi hangi şehirde?"
+  },
+  {
+   "dosya": "07.wav",
+   "sure": 9.681,
+   "metin": "Cevabını yorumlara yaz. Doğru bilenleri bir sonraki bölümde, Harfo'nun yardımcıları olarak anacağız. Takip et, yolculuğu kaçırma!"
+  }
+ ]
+}
