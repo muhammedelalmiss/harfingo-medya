@@ -388,6 +388,58 @@ async def oyuncu_nabiz(request: Request):
     return JSONResponse({'ok': True})
 
 
+# ---------------- Düello Arenası (kurallar api/arena.py) ----------------
+import arena as _arena
+
+
+async def _arena_uid(request):
+    return await run_in_threadpool(_firebase_uid, request.headers.get('authorization', ''))
+
+
+@app.get('/v1/arena')
+async def arena_durum(request: Request):
+    uid = await _arena_uid(request)
+    if not uid:
+        return JSONResponse({'ok': False, 'mesaj': 'Oturum doğrulanamadı.'}, status_code=401)
+    return JSONResponse({'ok': True, **(await run_in_threadpool(_arena.durum, _DURUM_DIR, uid))}, headers={'Cache-Control': 'no-store'})
+
+
+@app.post('/v1/arena/basla')
+async def arena_basla(request: Request):
+    uid = await _arena_uid(request)
+    if not uid:
+        return JSONResponse({'ok': False, 'mesaj': 'Oturum doğrulanamadı.'}, status_code=401)
+    try:
+        g = await request.json()
+    except Exception:
+        g = {}
+    ad = ''.join(ch for ch in str(g.get('ad') or '') if ch.isprintable()).strip()[:16]
+    return JSONResponse(await run_in_threadpool(_arena.basla, _DURUM_DIR, uid, ad, _sayi(g.get('il'), 81) or 0),
+                        headers={'Cache-Control': 'no-store'})
+
+
+@app.post('/v1/arena/bitir')
+async def arena_bitir(request: Request):
+    uid = await _arena_uid(request)
+    if not uid:
+        return JSONResponse({'ok': False, 'mesaj': 'Oturum doğrulanamadı.'}, status_code=401)
+    try:
+        g = await request.json()
+    except Exception:
+        g = {}
+    kel = g.get('kelimeler') if isinstance(g.get('kelimeler'), list) else []
+    bul = g.get('bulmaca') if isinstance(g.get('bulmaca'), str) else None
+    r = await run_in_threadpool(_arena.bitir, _DURUM_DIR, uid, str(g.get('mac') or ''), _sayi(g.get('puan'), 5000) or 0, kel, bul,
+                                _sayi(g.get('bot_puan'), 5000) or 0)
+    if r.get('ok') and r.get('sonuc') == 'kazandi' and not r.get('tekrar') and r.get('il'):
+        try:   # galibiyet memleketine puan yazar
+            await run_in_threadpool(_memleket.ek_ekle, _DURUM_DIR, uid, int(r['il']), 25, 'arena:' + str(g.get('mac'))[:32])
+        except Exception:
+            pass
+    r.pop('il', None)
+    return JSONResponse(r)
+
+
 # ---------------- Akşam Yarışı (kurallar api/yaris.py) ----------------
 import yaris as _yaris
 _YARIS_ONBELLEK = [0.0, None]

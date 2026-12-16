@@ -66,14 +66,17 @@ def _yaygin():
 
 
 def bulmaca(doc, gun):
-    """Günün bulmacası: 6-7 harfli çark, 5-7 kelime, ızgara ≤ 9x9; mümkünse yalnızca herkesin bildiği kelimeler.
-    Tarihe göre sabit seçilir, çark harfleri her gün farklı karıştırılır."""
-    hepsi = [L for p in sorted(doc['levelTiers'], key=int) for t in doc['levelTiers'][p] for L in t
-             if 6 <= len(L[0]) <= 7 and 5 <= len(L[3]) <= 7 and L[1] <= 9 and L[2] <= 9]
-    y = _yaygin()
-    aday = [L for L in hepsi if all(g[0] in y for g in L[3])] or hepsi
-    if not aday:
+    """Günün bulmacası: 7-8 harfli çark, 6-8 kelime, en az 2 kelime 6+ harf, ızgara ≤ 11x11 (normal bölümlerden zor).
+    Tarihe göre sabit seçilir, çark harfleri her gün farklı karıştırılır. (16.12.2026: kullanıcı isteğiyle zorlaştırıldı)"""
+    hepsi = [L for p in sorted(doc['levelTiers'], key=int) for t in doc['levelTiers'][p][1:] for L in t
+             if 7 <= len(L[0]) <= 8 and 6 <= len(L[3]) <= 8 and L[1] <= 11 and L[2] <= 11
+             and sum(1 for g in L[3] if len(g[0]) >= 6) >= 2 and all(len(g[0]) >= 4 for g in L[3])]
+    if not hepsi:   # yedek: eski ölçüt
+        hepsi = [L for p in doc['levelTiers'] for t in doc['levelTiers'][p] for L in t
+                 if 6 <= len(L[0]) <= 7 and 5 <= len(L[3]) <= 7 and all(len(g[0]) >= 4 for g in L[3])]
+    if not hepsi:
         return None
+    aday = sorted(hepsi, key=lambda L: L[-1] if isinstance(L[-1], str) else str(L[-1]))
     h = int(hashlib.sha256(('harfingo-yaris-' + gun).encode()).hexdigest(), 16)
     L = aday[h % len(aday)]
     harf = list(L[0])

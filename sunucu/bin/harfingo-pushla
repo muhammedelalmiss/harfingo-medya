@@ -31,7 +31,7 @@ OGLE = [
     ('🔥 Serini bozma!', 'Bugünkü bölümünü oynadın mı? Bir bölüm çöz, günlük serin devam etsin.'),
 ]
 AKSAM = [
-    ('🌙 Günü bir kelimeyle kapat', 'Günün Sorusu seni bekliyor. Bilenler sıralamada öne geçiyor!'),
+    ('🌙 Günü bir kelimeyle kapat', 'Günün Şehri bulmacası seni bekliyor. Bitirenler sıralamada öne geçiyor!'),
     ('📖 Seyahat Defterine bir pul daha', 'Bu akşam yeni bir şehri tamamla, pulunu defterine yapıştır.'),
     ('⚔️ Bir arkadaşına meydan oku', 'Düelloda kim daha hızlı? Hemen bir rövanş başlat!'),
     ('🏙️ 81 ilden kaçını topladın?', 'İl kartı koleksiyonunu tamamlamaya bir şehir daha yaklaş.'),
@@ -293,6 +293,26 @@ def yaris_bitir(d, simdi):
         tg('🏁 Akşam Yarışı: bu akşam bitiren olmadı.')
 
 
+def arena_hafta(d, simdi):
+    """Pazartesi 00:05-03:00: biten haftanın Arena ilk 3'üne 150/90/60 altın (oyun açılınca alınır)."""
+    if simdi.weekday() != 0 or not (simdi.hour < 3 and (simdi.hour, simdi.minute) >= (0, 5)):
+        return
+    dizin = Path('/var/lib/harfingo')
+    if not (dizin / 'arena.db').exists():
+        return
+    sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
+    import arena
+    gecen = (simdi - timedelta(days=1)).strftime('%G-W%V')
+    liste = arena.hafta_sonu(dizin, gecen)
+    if not liste:
+        return
+    m = _memleket()
+    for uid, il, kupa, sira in liste:
+        m.odul_yaz(dizin, uid, 'arena:' + gecen, 'arena', sira, il, arena.HAFTA_ODUL[sira - 1])
+    _memleket_sahip()
+    tg(f'⚔️ Arena haftası bitti ({gecen}): ilk 3 ödülleri yazıldı ({", ".join(f"{s}. {k} kupa" for _, _, k, s in liste)}).')
+
+
 def memleket_aksam(d, simdi):
     """21:25-21:50 (Akşam Yarışı'ndan sonra): oyuncusu olan her ile kendi durumunu bildir (günde bir kez; yalnızca o ilin abonelerine)."""
     gun = simdi.date().isoformat()
@@ -388,7 +408,7 @@ def surum_duyur(d, simdi):
 
 def main():
     d = oku(DURUM, {}); simdi = datetime.now(TR)
-    for is_ in (memleket_gece, yaris_hatirlat, yaris_bitir, memleket_aksam, surum_duyur):
+    for is_ in (memleket_gece, arena_hafta, yaris_hatirlat, yaris_bitir, memleket_aksam, surum_duyur):
         try:
             is_(d, simdi)
         except Exception as e:
