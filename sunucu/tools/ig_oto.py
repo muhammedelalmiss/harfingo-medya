@@ -459,3 +459,119 @@ def sampiyon_turu(gonderiler, tg_foto, tg):
             print('ig sampiyon story', mid, flush=True)
         except Exception as e:
             tg(f'⚠️ Şampiyonlar story\'si paylaşılamadı: {str(e)[:200]}')
+
+# ---------------- Akşam Yarışı story'si (her akşam 21:20 sonrası) ----------------
+# Şablon kullanıcı onayına bağlıdır: instagram/yaris-story.json {"onay": true}. Onay yokken yalnızca Telegram'a önizleme gider.
+# En az YARIS_EN_AZ kişi bitirmediyse paylaşılmaz. Kapatma: /otomasyon kapat ig_yaris
+YARIS_EN_AZ = 3
+
+
+def _ad_kisa(ad):
+    ad = (ad or 'Oyuncu').strip().split()[0] if (ad or '').strip() else 'Oyuncu'
+    ad = ad[:14]
+    if not (ad.isupper() or ad.islower()):
+        return ad
+    bas = {'i': 'İ', 'ı': 'I'}.get(ad[0], ad[0].upper())
+    return bas + ad[1:].replace('I', 'ı').replace('İ', 'i').lower()
+
+
+def yaris_gorseli(ilk, katilan, biten, gun, yol):
+    """ilk: [(ad, il_adi, sure_sn)] en çok 3."""
+    from PIL import Image, ImageDraw, ImageFont
+    W, H = 1080, 1920
+    f = lambda s, b=True: ImageFont.truetype(str(VARLIK / ('Poppins-Bold.ttf' if b else 'Poppins-Medium.ttf')), s)
+    im = Image.new('RGB', (W, H)); d = ImageDraw.Draw(im)
+    for y in range(H):
+        t = y / H; d.line([(0, y), (W, y)], fill=(int(18 + 10 * t), int(28 + 18 * t), int(68 + 40 * t)))
+    def orta(y, s, size, fill, bold=True):
+        w = d.textlength(s, font=f(size, bold)); d.text(((W - w) / 2, y), s, font=f(size, bold), fill=fill)
+    GOLD, INK, KIRMIZI = (242, 182, 50), (22, 38, 74), (214, 54, 48)
+    ay = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
+    g = datetime.strptime(gun, '%Y-%m-%d')
+    rozet = f'🏁 AKŞAM YARIŞI · {g.day} {ay[g.month - 1].upper()}'.replace('🏁 ', '')
+    w = d.textlength(rozet, font=f(40)) + 80
+    d.rounded_rectangle([(W - w) / 2, 150, (W + w) / 2, 230], 40, fill=KIRMIZI)
+    orta(163, rozet, 40, (255, 255, 255))
+    orta(290, 'Bu akşamın', 70, (255, 255, 255), False)
+    orta(370, 'en hızlıları', 104, (255, 215, 106))
+    orta(520, f'{katilan} kişi aynı bulmacada yarıştı', 44, (190, 204, 230), False)
+    renk = [(242, 182, 50), (200, 208, 222), (205, 127, 50)]
+    y = 660
+    for i, (ad, il, sure) in enumerate(ilk[:3]):
+        h = 230 if i == 0 else 185
+        d.rounded_rectangle([90, y, W - 90, y + h], 44, fill=(40, 62, 120))
+        r = 64 if i == 0 else 52; cx, cy = 200, y + h / 2
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=renk[i])
+        d.text((cx, cy + 2), str(i + 1), font=f(70 if i == 0 else 58), fill=INK, anchor='mm')
+        sz = 66 if i == 0 else 56
+        while d.textlength(ad, font=f(sz)) > 420 and sz > 34:
+            sz -= 2
+        d.text((300, cy - 10), ad, font=f(sz), fill=(255, 255, 255), anchor='ls')
+        d.text((300, cy + 22), il or ' ', font=f(40, False), fill=(174, 189, 219), anchor='lt')
+        dk, sn = int(sure // 60), int(round(sure % 60))
+        zs = f'{dk}:{sn:02d}'
+        d.text((W - 130, cy), zs, font=f(64 if i == 0 else 54), fill=GOLD, anchor='rm')
+        y += h + 36
+    orta(1440, 'Sen de yarış!', 64, (255, 255, 255))
+    orta(1530, 'Her akşam 21:00\'de Harfingo\'da', 44, GOLD, False)
+    try:
+        logo = Image.open(VARLIK / 'logo.png').convert('RGBA').resize((90, 90))
+        im.paste(logo, (W // 2 - 170, 1720), logo)
+    except OSError:
+        pass
+    d.text((W // 2 - 60, 1738), '@harfingo', font=f(44), fill=(255, 255, 255))
+    MEDYA.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(MEDYA, 0o755)
+    except OSError:
+        pass
+    im.save(yol, quality=92)
+    try:
+        os.chmod(yol, 0o644)
+    except OSError:
+        pass
+    return yol
+
+
+def yaris_onayli():
+    try:
+        return json.loads((REPO / 'instagram' / 'yaris-story.json').read_text(encoding='utf-8')).get('onay') is True
+    except (OSError, ValueError):
+        return False
+
+
+def yaris_turu(tg_foto, tg):
+    """21:20 sonrası (yarış sonuçlanınca) günde bir kez: story görseli → onaylıysa paylaş, değilse önizleme."""
+    simdi = datetime.now(TR)
+    if (simdi.hour, simdi.minute) < (21, 22) or not acik('ig_yaris'):
+        return
+    gun = simdi.date().isoformat(); d = _durum(); y = d.get('yaris', {})
+    if y.get('gun') == gun:
+        return
+    import sqlite3
+    yol = Path('/var/lib/harfingo/yaris.db')
+    if not yol.exists():
+        return
+    c = sqlite3.connect(f'file:{yol}?mode=ro', uri=True, timeout=5)
+    try:
+        if not c.execute('SELECT 1 FROM bitti WHERE gun = ?', (gun,)).fetchone():
+            return   # sonuç henüz kesinleşmedi (harfingo-pushla 21:20'den sonra yazar)
+        katilan = c.execute('SELECT COUNT(*) FROM katilim WHERE gun = ?', (gun,)).fetchone()[0]
+        r = c.execute('SELECT ad, il, sure FROM katilim WHERE gun = ? AND sure IS NOT NULL ORDER BY sure LIMIT 3', (gun,)).fetchall()
+        biten = c.execute('SELECT COUNT(*) FROM katilim WHERE gun = ? AND sure IS NOT NULL', (gun,)).fetchone()[0]
+    finally:
+        c.close()
+    d['yaris'] = {'gun': gun}; _kaydet(d)
+    if biten < YARIS_EN_AZ:
+        return tg(f'🏁 Akşam Yarışı story\'si: {biten} kişi bitirdi (en az {YARIS_EN_AZ} gerekli), bu akşam paylaşılmadı.')
+    iller = json.loads((REPO / 'sunucu' / 'tools' / 'iller.json').read_text(encoding='utf-8'))
+    ilk = [(_ad_kisa(a), iller.get(str(il), ''), su) for a, il, su in r]
+    ad = f'yaris-{gun}-{random.randrange(10**6):06d}.jpg'
+    yaris_gorseli(ilk, katilan, biten, gun, MEDYA / ad)
+    if not yaris_onayli() or not instagram.hazir():
+        return tg_foto(MEDYA / ad, '🏁 Akşam Yarışı story önizlemesi (paylaşılmadı: şablon henüz onaylı değil ya da Instagram hazır değil).')
+    try:
+        instagram.story_paylas(f'https://{ALAN}/ig/{ad}')
+        tg_foto(MEDYA / ad, f'🏁 Akşam Yarışı story\'si paylaşıldı ({katilan} kişi yarıştı).\nİstemezsen: Sistem → Otomasyonlar → ig_yaris')
+    except Exception as e:
+        tg(f'⚠️ Akşam Yarışı story\'si paylaşılamadı: {str(e)[:200]}')

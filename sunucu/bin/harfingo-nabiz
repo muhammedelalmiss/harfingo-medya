@@ -652,6 +652,10 @@ def main():
                             if t.get('ig_yorum_bildir', True):
                                 tg(f'💬 Instagram: {k} yoruma cevap verildi\n' + '\n'.join(ozet[:10]), t)
                         ig_oto.sampiyon_turu(gl, tg_foto, lambda m: tg(m, t))
+                        try:
+                            ig_oto.yaris_turu(tg_foto, lambda m: tg(m, t))
+                        except Exception as e:
+                            print('ig yaris:', e, flush=True)
                 except Exception as e:
                     print('ig oto:', e, flush=True)
             if cache.get('ig') and simdi().hour >= 9 and oku_anahtar(c, 'ig_soru_gun') != simdi().date().isoformat():
