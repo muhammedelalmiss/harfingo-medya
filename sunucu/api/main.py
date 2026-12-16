@@ -398,6 +398,14 @@ async def yaris_baslat(request: Request):
     if not uid:
         return JSONResponse({'ok': False, 'mesaj': 'Oturum doğrulanamadı.'}, status_code=401)
     ad, il = await run_in_threadpool(_oyuncu_bilgi, uid)
+    try:
+        g = await request.json()
+    except Exception:
+        g = {}
+    if not ad and isinstance(g.get('ad'), str):
+        ad = ''.join(ch for ch in g['ad'] if ch.isprintable()).strip()[:16]
+    if not il:
+        il = _sayi(g.get('il'), 81) or 0
     r = await run_in_threadpool(_yaris.baslat, _DURUM_DIR, load('levels.json')['doc'], uid, ad, il)
     if not r or not r.get('bulmaca'):
         return JSONResponse({'ok': False, 'mesaj': 'Yarış şu an açık değil. Her akşam 21:00-21:15 arası!'})
