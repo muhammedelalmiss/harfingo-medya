@@ -581,3 +581,118 @@ def yaris_turu(tg_foto, tg):
         tg_foto(MEDYA / ad, f'🏁 Akşam Yarışı story\'si paylaşıldı ({katilan} kişi yarıştı).\nİstemezsen: Sistem → Otomasyonlar → ig_yaris')
     except Exception as e:
         tg(f'⚠️ Akşam Yarışı story\'si paylaşılamadı: {str(e)[:200]}')
+
+
+
+# ---------------- Akşam Yarışı duyuru story'si (her gün 19:00) ----------------
+# Şablon kullanıcı onayına bağlı: instagram/yaris-duyuru.json {"onay": true, "baslangic": "YYYY-MM-DD"}.
+# Varsa bir önceki akşamın birincisi de yazılır. Kapatma: /otomasyon kapat ig_yaris_duyuru
+def yaris_duyuru_gorseli(gun, dun, yol):
+    """dun: (ad, il, sure_sn) ya da None."""
+    from PIL import Image, ImageDraw, ImageFont
+    W, H = 1080, 1920
+    f = lambda s, b=True: ImageFont.truetype(str(VARLIK / ('Poppins-Bold.ttf' if b else 'Poppins-Medium.ttf')), s)
+    im = Image.new('RGB', (W, H)); d = ImageDraw.Draw(im)
+    for y in range(H):
+        t = y / H; d.line([(0, y), (W, y)], fill=(int(18 + 10 * t), int(28 + 18 * t), int(68 + 40 * t)))
+    def orta(y, s, size, fill, bold=True):
+        w = d.textlength(s, font=f(size, bold)); d.text(((W - w) / 2, y), s, font=f(size, bold), fill=fill)
+    GOLD, INK, KIRMIZI, MUTED, TURUNCU = (242, 182, 50), (22, 38, 74), (214, 54, 48), (174, 189, 219), (255, 120, 70)
+    ay = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
+    g = datetime.strptime(gun, '%Y-%m-%d')
+    rozet = f'BU AKŞAM 21:00 · {g.day} {ay[g.month - 1].upper()}'
+    w = d.textlength(rozet, font=f(42)) + 80
+    d.rounded_rectangle([(W - w) / 2, 170, (W + w) / 2, 250], 40, fill=KIRMIZI)
+    orta(184, rozet, 42, (255, 255, 255))
+    orta(300, 'Akşam', 120, (255, 255, 255))
+    orta(430, 'Yarışı', 150, (255, 215, 106))
+    orta(630, 'Türkiye aynı bulmacada · 15 dakika', 44, MUTED, False)
+    orta(690, 'En hızlı bitiren kazanır!', 52, (255, 255, 255))
+    y = 800
+    d.rounded_rectangle([90, y, W - 90, y + 470], 50, fill=(40, 62, 120))
+    renk = [(242, 182, 50), (200, 208, 222), (205, 127, 50)]
+    for i, (no, odul) in enumerate([('1', '100 altın'), ('2', '60 altın'), ('3', '40 altın')]):
+        yy = y + 40 + i * 100
+        d.ellipse([150, yy, 230, yy + 80], fill=renk[i])
+        d.text((190, yy + 40), no, font=f(50), fill=INK, anchor='mm')
+        d.text((270, yy + 40), odul, font=f(56), fill=(255, 255, 255), anchor='lm')
+    d.rounded_rectangle([130, y + 345, W - 130, y + 440], 47, fill=TURUNCU)
+    orta(y + 362, 'Bitiren HERKESE +15 altın', 50, (255, 255, 255))
+    orta(1310, 'İlk 100, memleketine puan kazandırır 🏙'.replace(' 🏙', ''), 44, MUTED, False)
+    if dun:
+        ad, il, su = dun
+        dk, sn = int(su // 60), int(round(su % 60))
+        d.rounded_rectangle([90, 1400, W - 90, 1560], 44, fill=(30, 48, 96))
+        orta(1420, 'Dünün birincisi', 40, MUTED, False)
+        orta(1475, f'{ad}{" · " + il if il else ""} · {dk}:{sn:02d}', 54, (255, 215, 106))
+        orta(1590, 'Bu akşam sıra sende!', 56, (255, 255, 255))
+    else:
+        orta(1470, 'Bu akşam birinci sen ol!', 64, (255, 255, 255))
+    orta(1680, 'Ana sayfadaki kırmızı karttan katıl', 40, MUTED, False)
+    try:
+        logo = Image.open(VARLIK / 'logo.png').convert('RGBA').resize((90, 90))
+        im.paste(logo, (W // 2 - 170, 1760), logo)
+    except OSError:
+        pass
+    d.text((W // 2 - 60, 1778), '@harfingo', font=f(44), fill=(255, 255, 255))
+    MEDYA.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(MEDYA, 0o755)
+    except OSError:
+        pass
+    im.save(yol, quality=92)
+    try:
+        os.chmod(yol, 0o644)
+    except OSError:
+        pass
+    return yol
+
+
+def _yaris_dun_birinci(gun):
+    import sqlite3
+    yol = Path('/var/lib/harfingo/yaris.db')
+    if not yol.exists():
+        return None
+    dun = (datetime.strptime(gun, '%Y-%m-%d') - timedelta(days=1)).strftime('%Y-%m-%d')
+    c = sqlite3.connect(f'file:{yol}?mode=ro', uri=True, timeout=5)
+    try:
+        r = c.execute('SELECT ad, il, sure FROM katilim WHERE gun = ? AND sure IS NOT NULL ORDER BY sure LIMIT 1', (dun,)).fetchone()
+    finally:
+        c.close()
+    if not r:
+        return None
+    try:
+        import sys
+        sys.path.insert(0, str(REPO / 'sunucu' / 'api'))
+        from isim_filtre import temiz_ad
+    except Exception:
+        temiz_ad = lambda x: x
+    iller = json.loads((REPO / 'sunucu' / 'tools' / 'iller.json').read_text(encoding='utf-8'))
+    return (_ad_kisa(temiz_ad(r[0] or '')), iller.get(str(r[1]), ''), r[2])
+
+
+def yaris_duyuru_turu(tg_foto, tg):
+    """Her gün 19:00-19:40 arası bir kez: onaylıysa duyuru story'si paylaşılır."""
+    simdi = datetime.now(TR)
+    if not (simdi.hour == 19 and simdi.minute < 40) or not acik('ig_yaris_duyuru'):
+        return
+    try:
+        ayar = json.loads((REPO / 'instagram' / 'yaris-duyuru.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return
+    gun = simdi.date().isoformat()
+    if ayar.get('onay') is not True or gun < str(ayar.get('baslangic', '9999')):
+        return
+    d = _durum(); y = d.get('yaris_duyuru', {})
+    if y.get('gun') == gun:
+        return
+    d['yaris_duyuru'] = {'gun': gun}; _kaydet(d)   # hata olsa da ikinci kez denemesin (çift paylaşım riski)
+    ad = f'yaris-duyuru-{gun}-{random.randrange(10**6):06d}.jpg'
+    yaris_duyuru_gorseli(gun, _yaris_dun_birinci(gun), MEDYA / ad)
+    if not instagram.hazir():
+        return tg('⚠️ Akşam Yarışı duyuru story\'si: Instagram hazır değil, paylaşılmadı.')
+    try:
+        instagram.story_paylas(f'https://{ALAN}/ig/{ad}')
+        tg('📣 Akşam Yarışı duyuru story\'si paylaşıldı (19:00).')
+    except Exception as e:
+        tg(f'⚠️ Akşam Yarışı duyuru story\'si paylaşılamadı: {str(e)[:200]}')

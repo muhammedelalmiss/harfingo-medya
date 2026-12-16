@@ -654,6 +654,7 @@ def main():
                         ig_oto.sampiyon_turu(gl, tg_foto, lambda m: tg(m, t))
                         try:
                             ig_oto.yaris_turu(tg_foto, lambda m: tg(m, t))
+                            ig_oto.yaris_duyuru_turu(tg_foto, lambda m: tg(m, t))
                         except Exception as e:
                             print('ig yaris:', e, flush=True)
                 except Exception as e:

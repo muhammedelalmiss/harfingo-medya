@@ -587,6 +587,7 @@ OTO_AD = {'haftasonu': 'Hafta sonu 2x altın (cuma 18:00 → pazar)',
           'ig_ilk_bilen': 'Sabah 09:00 "Dünün cevapları" story\'sine dünün ilk bilenlerini ekle',
           'memleket': 'Memleket yarışı: gece ilk 3 ile ödül ve 21:25 il bildirimi',
           'surum_duyur': 'Yeni sürüm çıkınca güncelleme bildirimi + oyun içi güncelle penceresi',
+          'ig_yaris_duyuru': 'Instagram Akşam Yarışı duyuru story\'si (her gün 19:00)',
           'ig_yaris': 'Instagram Akşam Yarışı story\'si (21:30 civarı, onaylı şablon)',
           'yaris': 'Akşam Yarışı 20:45 hatırlatma bildirimi (sonuç ve ödüller her zaman verilir)',
           'davet_takip': 'Davet takibi: 1 günde test adımına gelmeyen kişi için hazır hatırlatma mesajı (her gün 11:00)'}
