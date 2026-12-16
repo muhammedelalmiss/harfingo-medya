@@ -14,6 +14,11 @@ DIZIN=/var/lib/harfingo-ses
 ANAHTAR=/etc/harfingo/github-yaz
 DEPO=git@github.com:muhammedelalmiss/harfingo-medya.git
 log() { echo "$(date -Is) $*"; }
+# Kayıt: /var/lib/harfingo/ses.log (anahtarlı /v1/ses-log ile okunur; gizli bilgi içermez)
+exec >>/var/lib/harfingo/ses.log 2>&1
+chgrp harfingo /var/lib/harfingo/ses.log 2>/dev/null; chmod 640 /var/lib/harfingo/ses.log 2>/dev/null || true
+trap 'log "HATA: satır $LINENO (çıkış $?)"' ERR
+log "başladı"
 [ -f "$ISTEK" ] || exit 0
 install -d -m 755 "$DIZIN" "$SES"
 

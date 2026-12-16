@@ -111,6 +111,23 @@ def _ig_veritabani():
         return {'hata': f'{type(e).__name__}: {str(e)[:200]}'}
 
 
+@app.get('/v1/ses-log')
+def ses_log(k: str = ''):
+    """Seslendirme aracının son kayıtları (Claude'un hata ayıklaması için; anahtarlı, gizli bilgi içermez)."""
+    import hmac
+    try:
+        beklenen = json.loads(Path('/opt/harfingo/repo/instagram/istatistik-anahtar.json').read_text(encoding='utf-8'))['sha256']
+    except (OSError, ValueError, KeyError):
+        return JSONResponse({'hata': 'veri yok'}, status_code=503)
+    if not k or not hmac.compare_digest(hashlib.sha256(k.encode()).hexdigest(), beklenen):
+        return JSONResponse({'hata': 'yetkisiz'}, status_code=403)
+    try:
+        satir = Path('/var/lib/harfingo/ses.log').read_text(encoding='utf-8', errors='replace').splitlines()[-60:]
+    except OSError as e:
+        satir = [f'kayıt yok: {e}']
+    return JSONResponse({'satirlar': satir}, headers={'Cache-Control': 'no-store'})
+
+
 @app.get('/v1/denetim')
 def guvenlik_denetimi(k: str = ''):
     """Claude'un güvenlik incelemesi için harfingo-denetim çıktısı (anahtarlı; gizli bilgi ve IP içermez)."""
