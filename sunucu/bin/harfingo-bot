@@ -6,7 +6,7 @@ başkalarından gelen her mesaj yok sayılır. Kalıcı etkisi olan her komut ö
 ve "✅ Onayla" düğmesine basılmadan hiçbir şey yapmaz. Komutlar sabit bir listeden ibarettir;
 kabuk komutu çalıştırılmaz.
 """
-import json, re, subprocess, sys, time, traceback
+import json, os, re, subprocess, sys, time, traceback
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -951,6 +951,7 @@ def k_google(_):
 ANA = [['📊 Pano', '🏁 Yarışlar'], ['📣 Duyuru & Bildirim', '👥 Oyuncular'],
        ['📱 Sürüm & Play', '🎁 Kod & Davet'], ['📸 Instagram', '⚙️ Sistem']]
 girdi_bekle = {}   # {'komut': ..., 'zaman': ...}
+son_mesaj = {}     # sahibin son mesajının kimliği (gizli anahtar mesajını silmek için)
 
 
 def _d(metin, veri):
@@ -999,6 +1000,7 @@ BOLUM = {
         [_d('📟 Sunucu durumu', 'k:durum'), _d('🛡 Güvenlik', 'k:guvenlik')],
         [_d('🛡 Güvenlik (7 gün)', 'k:guvenlik:7'), _d('⚙️ Otomasyonlar', 'm:oto')],
         [_d('🔐 Satın alma doğrulaması', 'k:dogrulama')],
+        [_d('🔑 Gemini anahtarını kaydet', 'g:gemini')],
         [_d('❓ Tüm komutlar (yazılı)', 'k:yardim')]]),
 }
 
@@ -1008,6 +1010,8 @@ GIRDI_SORU = {
     'kelime': 'Sorgulanacak kelimeyi yaz (ör. KARS).',
     'cevap': 'Yorum numarasını ve cevabını yaz.\nÖrnek: 3 Teşekkürler, düzelttik!',
     'davet': 'Davet edeceğin kişinin adını yaz (ör. Ahmet).',
+    'gemini': ('Google AI Studio\'dan aldığın Gemini API anahtarını yapıştır (AIza… ile başlar).\n'
+               'Anahtar yalnızca sunucuya kaydedilir; mesajın hemen silinir.'),
     'kod': 'Kodu şu biçimde yaz: ALTIN ADET GÜN [ÖNEK]\nÖrnek: 75 5 3 HEDIYE → 5 kişilik, 3 gün geçerli 75 altın',
 }
 
@@ -1058,6 +1062,37 @@ def duz_metin(metin):
     k_menu()
 
 
+def k_gemini(arg):
+    """Gemini API anahtarını /etc/harfingo/gemini.env'ye kaydeder (yalnızca root okur), mesajı siler, anahtarı dener.
+    Anahtar hiçbir yere yazdırılmaz ya da kaydedilmez (log dahil)."""
+    anahtar = (arg or '').strip()
+    mid = son_mesaj.pop('id', None)
+    if mid:
+        tg('deleteMessage', chat_id=SAHIP, message_id=mid)
+    if not re.fullmatch(r'AIza[0-9A-Za-z_\-]{30,60}', anahtar):
+        return yaz('⚠️ Bu bir Gemini API anahtarına benzemiyor (AIza… ile başlamalı). Mesajın silindi; tekrar dene: ⚙️ Sistem → 🔑 Gemini anahtarını kaydet')
+    import urllib.request, urllib.error
+    try:
+        istek = urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',
+                                       headers={'x-goog-api-key': anahtar})
+        modeller = json.loads(urllib.request.urlopen(istek, timeout=20).read()).get('models', [])
+        tts = sorted(m['name'].split('/')[-1] for m in modeller if 'tts' in m.get('name', ''))
+    except urllib.error.HTTPError as e:
+        return yaz(f'⚠️ Google anahtarı kabul etmedi (HTTP {e.code}). Mesajın silindi; anahtarı kontrol edip tekrar dene.')
+    except Exception as e:
+        return yaz(f'⚠️ Anahtar denenemedi ({type(e).__name__}). Mesajın silindi; biraz sonra tekrar dene.')
+    yol = Path('/etc/harfingo/gemini.env')
+    tmp = yol.with_suffix('.tmp')
+    eski = os.umask(0o077)
+    try:
+        tmp.write_text(f'GEMINI_API_KEY={anahtar}\n', encoding='utf-8')
+    finally:
+        os.umask(eski)
+    os.chmod(tmp, 0o600); tmp.replace(yol)
+    yaz('✅ Gemini anahtarı kaydedildi (mesajın silindi).\n'
+        + (f'Kullanılabilir ses modelleri: {", ".join(tts[:6])}' if tts else '⚠️ Bu anahtarda ses (TTS) modeli görünmüyor; yine de denenecek.'))
+
+
 def k_yaris(_):
     try:
         import yaris
@@ -1102,7 +1137,7 @@ KOMUTLAR = {'instagram': k_instagram, 'start': k_menu, 'yardim': k_yardim, 'help
             'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon, 'hazirlik': k_hazirlik, 'guvenlik': k_guvenlik, 'oyuncular': k_oyuncular, 'yedek': k_yedek, 'huni': k_huni, 'kod': k_kod, 'kodlar': k_kodlar, 'hatalar': k_hatalar, 'yayin': k_yayin,
             'pano': k_pano, 'bildirimler': k_bildirimler, 'davet': k_davet,
             'zorluk': k_zorluk, 'kelime': k_kelime, 'golge': k_golge, 'oyuncurapor': k_oyuncurapor, 'iller': k_iller, 'vt': k_vt, 'google': k_google,
-            'menu': k_menu, 'panel': k_menu, 'yaris': k_yaris, 'memleket': k_memleket}
+            'menu': k_menu, 'panel': k_menu, 'gemini': k_gemini, 'yaris': k_yaris, 'memleket': k_memleket}
 
 
 def isle(u):
@@ -1133,6 +1168,7 @@ def isle(u):
     metin = (m.get('text') or '').strip()
     if not metin:
         return
+    son_mesaj['id'] = m.get('message_id')
     if not metin.startswith('/'):
         return duz_metin(metin)
     girdi_bekle.clear()

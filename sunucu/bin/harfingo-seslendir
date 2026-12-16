@@ -22,15 +22,16 @@ log "başladı"
 [ -f "$ISTEK" ] || exit 0
 install -d -m 755 "$DIZIN" "$SES"
 
-# 1) Piper ve Türkçe ses modeli (bir kez)
-if [ ! -x "$VENV/bin/piper" ]; then
+MOTOR=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("motor","piper"))' "$ISTEK")
+# 1) Piper ve Türkçe ses modeli (bir kez; yalnızca motor=piper ise)
+if [ "$MOTOR" = piper ] && [ ! -x "$VENV/bin/piper" ]; then
   log "piper kuruluyor"
   python3 -m venv "$VENV" 2>/dev/null || { apt-get install -y -qq python3-venv >/dev/null && rm -rf "$VENV" && python3 -m venv "$VENV"; }
   "$VENV/bin/pip" install -q --upgrade pip
   "$VENV/bin/pip" install -q piper-tts
 fi
 MODEL=$SES/tr_TR-dfki-medium.onnx
-if [ ! -s "$MODEL" ]; then
+if [ "$MOTOR" = piper ] && [ ! -s "$MODEL" ]; then
   log "ses modeli indiriliyor"
   U=https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/dfki/medium
   curl -fsSL --retry 3 -o "$MODEL.tmp" "$U/tr_TR-dfki-medium.onnx" && mv "$MODEL.tmp" "$MODEL"
@@ -42,6 +43,62 @@ ID=$(python3 -c 'import json,sys,re; print(re.sub(r"[^a-z0-9-]","",json.load(ope
 [ -n "$ID" ] || { log "id yok"; exit 1; }
 CIKTI=$(mktemp -d); trap 'rm -rf "$CIKTI"' EXIT
 mkdir -p "$CIKTI/$ID"
+if [ "$MOTOR" = gemini ]; then
+  [ -f /etc/harfingo/gemini.env ] || { log "Gemini anahtarı yok (Telegram: ⚙️ Sistem → 🔑 Gemini anahtarını kaydet)"; exit 1; }
+  set -a; . /etc/harfingo/gemini.env; set +a
+  python3 - "$ISTEK" "$CIKTI/$ID" <<'PY'
+# Gemini TTS: her satır ayrı istek (altyazı zamanlaması için); konuşmacıya göre ses ve üslup.
+# Biçim: satirlar: [{"kim": "anlatici", "metin": "..."}, ...]; sesler: {"anlatici": {"ses": "Charon", "uslup": "..."}}
+import base64, json, os, sys, time, urllib.error, urllib.request, wave
+istek, cikti = sys.argv[1:3]
+d = json.load(open(istek, encoding='utf-8'))
+anahtar = os.environ['GEMINI_API_KEY']
+modeller = d.get('modeller') or ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts']
+sesler = d.get('sesler', {})
+bilgi = []
+def iste(model, metin, ses):
+    govde = {'contents': [{'parts': [{'text': metin}]}],
+             'generationConfig': {'responseModalities': ['AUDIO'],
+                                  'speechConfig': {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': ses}}}}}
+    r = urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
+                               data=json.dumps(govde).encode(), headers={'x-goog-api-key': anahtar, 'Content-Type': 'application/json'})
+    cevap = json.loads(urllib.request.urlopen(r, timeout=180).read())
+    parca = cevap['candidates'][0]['content']['parts'][0]['inlineData']
+    return base64.b64decode(parca['data']), parca.get('mimeType', '')
+for i, sat in enumerate(d['satirlar']):
+    sat = sat if isinstance(sat, dict) else {'kim': 'anlatici', 'metin': sat}
+    k = sesler.get(sat.get('kim', 'anlatici'), {})
+    uslup = sat.get('uslup') or k.get('uslup') or 'Sıcak, merak uyandıran bir masal anlatıcısı gibi, doğal Türkçe ile söyle'
+    metin = f"{uslup}: {sat['metin']}"
+    pcm = None; son_hata = ''
+    for model in modeller:
+        for deneme in range(6):
+            try:
+                pcm, mime = iste(model, metin, k.get('ses', 'Charon')); break
+            except urllib.error.HTTPError as e:
+                son_hata = f'{model} HTTP {e.code}: ' + e.read().decode(errors='replace')[:300]
+                if e.code == 429 or e.code >= 500:
+                    time.sleep(20 + deneme * 15); continue
+                break
+            except Exception as e:
+                son_hata = f'{model} {type(e).__name__}: {e}'; time.sleep(10)
+        if pcm:
+            break
+    if not pcm:
+        raise SystemExit('Gemini TTS başarısız: ' + son_hata)
+    oran = 24000
+    if 'rate=' in mime:
+        try: oran = int(mime.split('rate=')[1].split(';')[0])
+        except ValueError: pass
+    yol = f'{cikti}/{i:02d}.wav'
+    with wave.open(yol, 'w') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(oran); w.writeframes(pcm)
+    bilgi.append({'dosya': f'{i:02d}.wav', 'sure': round(len(pcm) / 2 / oran, 3), 'metin': sat['metin'], 'kim': sat.get('kim', 'anlatici')})
+    time.sleep(4)   # ücretsiz katman dakika sınırı için
+json.dump({'id': d['id'], 'ses': 'gemini ' + modeller[0], 'satirlar': bilgi}, open(f'{cikti}/bilgi.json', 'w', encoding='utf-8'),
+          ensure_ascii=False, indent=1)
+PY
+else
 python3 - "$ISTEK" "$CIKTI/$ID" "$VENV/bin/piper" "$MODEL" <<'PY'
 import json, subprocess, sys, wave
 istek, cikti, piper, model = sys.argv[1:5]
@@ -63,6 +120,7 @@ for i, satir in enumerate(d['satirlar']):
 json.dump({'id': d['id'], 'ses': 'piper tr_TR-dfki-medium', 'satirlar': bilgi}, open(f'{cikti}/bilgi.json', 'w', encoding='utf-8'),
           ensure_ascii=False, indent=1)
 PY
+fi
 log "seslendirildi: $ID ($(ls "$CIKTI/$ID" | wc -l) dosya)"
 
 # 3) GitHub `ses` dalına gönder
