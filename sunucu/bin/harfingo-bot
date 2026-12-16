@@ -1065,12 +1065,15 @@ def duz_metin(metin):
 def k_gemini(arg):
     """Gemini API anahtarını /etc/harfingo/gemini.env'ye kaydeder (yalnızca root okur), mesajı siler, anahtarı dener.
     Anahtar hiçbir yere yazdırılmaz ya da kaydedilmez (log dahil)."""
-    anahtar = (arg or '').strip()
+    # Kopyalarken araya giren boşluk/satır sonu/tırnak/ "GEMINI_API_KEY=" gibi ekleri temizle
+    anahtar = re.sub(r'\s+', '', (arg or '')).strip('"\'`')
+    anahtar = re.sub(r'^(GEMINI_API_KEY|API_KEY|key)[:=]', '', anahtar, flags=re.I)
     mid = son_mesaj.pop('id', None)
     if mid:
         tg('deleteMessage', chat_id=SAHIP, message_id=mid)
-    if not re.fullmatch(r'AIza[0-9A-Za-z_\-]{30,60}', anahtar):
-        return yaz('⚠️ Bu bir Gemini API anahtarına benzemiyor (AIza… ile başlamalı). Mesajın silindi; tekrar dene: ⚙️ Sistem → 🔑 Gemini anahtarını kaydet')
+    if not re.fullmatch(r'[0-9A-Za-z_\-.]{20,200}', anahtar):
+        return yaz('⚠️ Yapıştırılan metin bir API anahtarına benzemiyor (yalnızca harf, rakam, - _ . olmalı). '
+                   'Mesajın silindi; tekrar dene: ⚙️ Sistem → 🔑 Gemini anahtarını kaydet')
     import urllib.request, urllib.error
     try:
         istek = urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',
