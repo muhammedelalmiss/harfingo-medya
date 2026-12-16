@@ -644,6 +644,14 @@ Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
 Unattended-Upgrade::Automatic-Reboot-Time "01:00";
 APT
 
+# --- Güvenlik denetimi (yalnızca okur): istek dosyası değişince ya da haftada bir --------------
+DENETIM_IZ=$(cat sunucu/denetim/istek.txt 2>/dev/null || true)
+if [ -f sunucu/bin/harfingo-denetim ] && { [ "$DENETIM_IZ" != "$(cat /var/lib/harfingo-denetim-iz 2>/dev/null || true)" ] || \
+   [ -z "$(find /var/lib/harfingo/denetim.json -mtime -7 2>/dev/null)" ]; }; then
+  echo "$DENETIM_IZ" > /var/lib/harfingo-denetim-iz
+  timeout 300 /usr/local/sbin/harfingo-denetim >/dev/null 2>&1 && log "güvenlik denetimi yapıldı" || log "UYARI: güvenlik denetimi tamamlanamadı"
+fi
+
 [ "$SELF_CHANGED" = 1 ] && log "güncelleme betiği yenilendi"
 if [ -n "${ICERIK_HATA:-}${CADDY_HATA:-}${API_HATA:-}" ]; then exit 1; fi
 exit 0

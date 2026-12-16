@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Harfingo güvenlik denetimi — YALNIZCA OKUR, hiçbir ayarı değiştirmez.
+
+harfingo-update, sunucu/denetim/istek.txt değişince (ve haftada bir) root olarak çalıştırır.
+Sonuç: /var/lib/harfingo/denetim.json (anahtarlı /v1/denetim ile okunur) + Telegram'a kısa özet.
+Rapora gizli bilgi, parola, anahtar içeriği ya da IP adresi YAZILMAZ; yalnızca ayar değerleri, sayılar ve izinler.
+"""
+import grp, json, os, pwd, re, stat, subprocess, time, urllib.parse, urllib.request
+from pathlib import Path
+
+CIKTI = Path('/var/lib/harfingo/denetim.json')
+
+
+def calis(*k, zaman=60):
+    try:
+        r = subprocess.run(k, capture_output=True, text=True, timeout=zaman)
+        return r.returncode, (r.stdout or '') + (r.stderr or '')
+    except Exception as e:
+        return -1, f'{type(e).__name__}: {e}'
+
+
+def ssh():
+    _, o = calis('sshd', '-T')
+    ist = ['port', 'permitrootlogin', 'passwordauthentication', 'kbdinteractiveauthentication', 'pubkeyauthentication',
+           'permitemptypasswords', 'maxauthtries', 'x11forwarding', 'allowtcpforwarding', 'allowagentforwarding', 'allowusers',
+           'allowgroups', 'logingracetime', 'clientaliveinterval', 'usepam', 'authenticationmethods', 'ciphers', 'kexalgorithms', 'macs']
+    d = {}
+    for s in o.splitlines():
+        k, _, v = s.partition(' ')
+        if k in ist:
+            d[k] = v if k not in ('ciphers', 'kexalgorithms', 'macs') else v.split(',')
+    anahtar = {}
+    for u in pwd.getpwall():
+        f = Path(u.pw_dir) / '.ssh' / 'authorized_keys'
+        try:
+            satir = [x for x in f.read_text().splitlines() if x.strip() and not x.startswith('#')]
+        except OSError:
+            continue
+        anahtar[u.pw_name] = {'adet': len(satir), 'turler': sorted({next((t for t in x.split() if t.startswith(('ssh-', 'ecdsa-', 'sk-'))), '?') for x in satir}),
+                              'kisitli': sum(1 for x in satir if not x.startswith(('ssh-', 'ecdsa-', 'sk-'))),
+                              'izin': oct(f.stat().st_mode & 0o777)}
+    return {'etkin': d, 'yetkili_anahtarlar': anahtar}
+
+
+def kullanicilar():
+    kabuklu = [u.pw_name for u in pwd.getpwall() if not u.pw_shell.endswith(('nologin', 'false', 'sync')) and u.pw_shell]
+    sudo = []
+    for g in ('sudo', 'admin', 'wheel'):
+        try:
+            sudo += grp.getgrnam(g).gr_mem
+        except KeyError:
+            pass
+    _, sdo = calis('sh', '-c', 'cat /etc/sudoers /etc/sudoers.d/* 2>/dev/null | grep -vE "^\\s*(#|$|Defaults)"')
+    parola = {}
+    try:
+        for s in open('/etc/shadow'):
+            ad, h = s.split(':')[:2]
+            if ad in kabuklu:
+                parola[ad] = 'kilitli' if h.startswith(('!', '*')) else ('bos' if h == '' else 'var')
+    except OSError:
+        pass
+    return {'kabuklu': kabuklu, 'sudo_grubu': sorted(set(sudo)), 'sudoers_kurallari': sdo.strip().splitlines()[:20], 'parola_durumu': parola}
+
+
+def ag():
+    _, ufw = calis('ufw', 'status', 'verbose')
+    _, ss = calis('ss', '-H', '-tulpn')
+    dinleyen = []
+    for s in ss.splitlines():
+        p = s.split()
+        if len(p) < 5:
+            continue
+        adres = p[4]
+        surec = re.findall(r'\("([^"]+)"', s)
+        yerel = adres.startswith(('127.', '[::1]', '::1')) or adres.startswith('%lo')
+        dinleyen.append({'proto': p[0], 'adres': adres, 'disariya_acik': not yerel, 'surec': surec[:2]})
+    _, f2b = calis('fail2ban-client', 'status')
+    hapis = re.findall(r'Jail list:\s*(.*)', f2b)
+    _, nft = calis('nft', 'list', 'ruleset', zaman=20)
+    return {'ufw': ufw.strip().splitlines()[:40], 'dinleyen': dinleyen, 'fail2ban_hapisler': hapis[0].split(', ') if hapis else [],
+            'ip_yonlendirme': Path('/proc/sys/net/ipv4/ip_forward').read_text().strip(),
+            'nft_kural_sayisi': nft.count('\n')}
+
+
+def guncellemeler():
+    _, os_ = calis('sh', '-c', '. /etc/os-release; echo "$PRETTY_NAME"')
+    _, cekirdek = calis('uname', '-r')
+    _, liste = calis('sh', '-c', 'apt list --upgradable 2>/dev/null | tail -n +2', zaman=120)
+    paket = [x.split('/')[0] for x in liste.splitlines() if x.strip()]
+    guv = [x.split('/')[0] for x in liste.splitlines() if '-security' in x]
+    _, ua = calis('sh', '-c', 'apt-config dump | grep -E "APT::Periodic::(Unattended-Upgrade|Update-Package-Lists)|Unattended-Upgrade::Automatic-Reboot "')
+    _, son = calis('sh', '-c', 'ls -1t /var/log/unattended-upgrades/*.log 2>/dev/null | head -1 | xargs -r tail -n 3')
+    return {'isletim': os_.strip(), 'cekirdek': cekirdek.strip(), 'bekleyen': len(paket), 'bekleyen_guvenlik': guv[:40],
+            'yeniden_baslatma_gerekli': Path('/var/run/reboot-required').exists(), 'otomatik': ua.strip().splitlines(),
+            'son_otomatik_kayit': son.strip().splitlines()[-3:]}
+
+
+def izin(yol):
+    try:
+        st = os.stat(yol)
+        return {'mod': oct(st.st_mode & 0o7777), 'sahip': f'{pwd.getpwuid(st.st_uid).pw_name}:{grp.getgrgid(st.st_gid).gr_name}'}
+    except OSError:
+        return None
+
+
+def dosyalar():
+    gizli = {}
+    for f in sorted(Path('/etc/harfingo').glob('*')):
+        gizli[f.name] = izin(f)
+    d = {'/etc/harfingo': izin('/etc/harfingo'), 'gizli_dosyalar': gizli}
+    for y in ['/var/lib/harfingo', '/var/lib/harfingo-icerik', '/var/lib/harfingo-bot', '/var/lib/harfingo-ig', '/opt/harfingo',
+              '/opt/harfingo/repo', '/opt/harfingo/venv', '/etc/caddy', '/etc/caddy/Caddyfile', '/root', '/root/.ssh']:
+        d[y] = izin(y)
+    db = {}
+    for f in Path('/var/lib/harfingo').glob('*.db'):
+        db[f.name] = izin(f)
+    d['veritabanlari'] = db
+    _, ww = calis('sh', '-c', 'find /opt/harfingo /etc/harfingo /usr/local/sbin /etc/systemd/system -xdev -perm -o+w ! -type l 2>/dev/null | head -20')
+    d['herkese_yazilabilir'] = ww.split()
+    _, suid = calis('sh', '-c', 'find / -xdev -perm -4000 -type f 2>/dev/null | wc -l')
+    d['suid_sayisi'] = suid.strip()
+    _, uzak = calis('git', '-C', '/opt/harfingo/repo', 'remote', 'get-url', 'origin')
+    u = uzak.strip()
+    d['repo_uzak'] = re.sub(r'//[^@/]+@', '//***@', u)
+    d['repo_uzakta_kimlik_var'] = bool(re.search(r'//[^/]+@', u))
+    _, env = calis('sh', '-c', 'grep -lE "TOKEN|SECRET|PASSWORD|KEY" /etc/systemd/system/*.service /etc/default/* 2>/dev/null | head')
+    d['servis_dosyasinda_gizli_olabilir'] = env.split()
+    return d
+
+
+def servisler():
+    _, o = calis('sh', '-c', 'systemctl list-units --type=service --state=running --no-legend --plain | awk \'{print $1}\'')
+    calisan = o.split()
+    hf = {}
+    for s in [x for x in calisan if x.startswith(('harfingo', 'caddy', 'postgresql', 'fail2ban'))] + ['harfingo-pushla.service', 'harfingo-igyayin.service', 'harfingo-update.service']:
+        _, v = calis('systemctl', 'show', s, '-p', 'User', '-p', 'NoNewPrivileges', '-p', 'ProtectSystem', '-p', 'ProtectHome', '-p', 'PrivateTmp')
+        hf[s] = dict(x.split('=', 1) for x in v.strip().splitlines() if '=' in x)
+    _, pg = calis('sh', '-c', 'runuser -u postgres -- psql -tAc "SHOW listen_addresses" 2>/dev/null; grep -vE "^\\s*(#|$)" /etc/postgresql/*/main/pg_hba.conf 2>/dev/null')
+    _, caddy = calis('caddy', 'version')
+    _, docker = calis('sh', '-c', 'command -v docker || true')
+    _, cron = calis('sh', '-c', 'ls /etc/cron.d /var/spool/cron/crontabs 2>/dev/null; crontab -l 2>/dev/null | grep -v "^#"')
+    return {'calisan': calisan, 'harfingo': hf, 'postgres': pg.strip().splitlines()[:15], 'caddy': caddy.strip()[:60],
+            'docker': bool(docker.strip()), 'cron': cron.strip().splitlines()[:20]}
+
+
+def sistem():
+    sysctl = {}
+    for k in ['net.ipv4.tcp_syncookies', 'net.ipv4.conf.all.rp_filter', 'net.ipv4.conf.all.accept_redirects', 'net.ipv4.conf.all.send_redirects',
+              'net.ipv4.conf.all.accept_source_route', 'net.ipv6.conf.all.accept_redirects', 'kernel.kptr_restrict', 'kernel.dmesg_restrict',
+              'kernel.unprivileged_bpf_disabled', 'fs.protected_symlinks', 'fs.protected_hardlinks', 'kernel.randomize_va_space']:
+        try:
+            sysctl[k] = Path('/proc/sys/' + k.replace('.', '/')).read_text().strip()
+        except OSError:
+            sysctl[k] = None
+    _, zaman = calis('timedatectl', 'show', '-p', 'NTPSynchronized', '-p', 'Timezone')
+    _, giris = calis('sh', '-c', 'journalctl -u ssh -u sshd --since "-7 days" --no-pager -o cat 2>/dev/null | grep -c "Accepted" ; '
+                     'journalctl -u ssh -u sshd --since "-7 days" --no-pager -o cat 2>/dev/null | grep -cE "Failed|Invalid user"')
+    g = giris.split()
+    _, auditd = calis('systemctl', 'is-active', 'auditd')
+    _, takas = calis('sh', '-c', 'swapon --show --noheadings | wc -l')
+    return {'sysctl': sysctl, 'zaman': zaman.strip().splitlines(), 'ssh_7g': {'basarili': g[0] if g else '?', 'basarisiz': g[1] if len(g) > 1 else '?'},
+            'auditd': auditd.strip(), 'takas': takas.strip()}
+
+
+def web():
+    _, o = calis('curl', '-sS', '-o', '/dev/null', '-D', '-', '--max-time', '10', 'https://' + os.environ.get('HARFINGO_DOMAIN', '49-12-226-254.sslip.io') + '/health')
+    _, tls = calis('sh', '-c', 'echo | openssl s_client -connect 127.0.0.1:443 -servername 49-12-226-254.sslip.io -tls1_1 2>&1 | grep -cE "Cipher is \\(NONE\\)|alert|error"')
+    return {'basliklar': [x for x in o.splitlines() if ':' in x][:20], 'tls11_reddediliyor': tls.strip() not in ('0', '')}
+
+
+def ozet(r):
+    s = r['ssh']['etkin']; uyari = []
+    if s.get('passwordauthentication') == 'yes':
+        uyari.append('SSH parola ile girişe açık')
+    if s.get('permitrootlogin') not in ('no', 'prohibit-password', 'without-password'):
+        uyari.append(f'root SSH girişi: {s.get("permitrootlogin")}')
+    if s.get('kbdinteractiveauthentication') == 'yes':
+        uyari.append('SSH klavye-etkileşimli giriş açık')
+    acik = sorted({d['adres'] for d in r['ag']['dinleyen'] if d['disariya_acik']})
+    if 'Status: active' not in ' '.join(r['ag']['ufw']):
+        uyari.append('güvenlik duvarı (ufw) etkin değil')
+    if r['guncellemeler']['bekleyen_guvenlik']:
+        uyari.append(f'{len(r["guncellemeler"]["bekleyen_guvenlik"])} güvenlik güncellemesi bekliyor')
+    if r['guncellemeler']['yeniden_baslatma_gerekli']:
+        uyari.append('yeniden başlatma bekleniyor')
+    if r['dosyalar']['herkese_yazilabilir']:
+        uyari.append('herkese yazılabilir dosya var')
+    if r['dosyalar']['repo_uzakta_kimlik_var']:
+        uyari.append('depo adresinde kimlik bilgisi var')
+    return uyari, acik
+
+
+def main():
+    r = {'zaman': time.strftime('%Y-%m-%d %H:%M:%S %Z')}
+    for ad, f in [('ssh', ssh), ('kullanicilar', kullanicilar), ('ag', ag), ('guncellemeler', guncellemeler), ('dosyalar', dosyalar),
+                  ('servisler', servisler), ('sistem', sistem), ('web', web)]:
+        try:
+            r[ad] = f()
+        except Exception as e:
+            r[ad] = {'hata': f'{type(e).__name__}: {str(e)[:300]}'}
+    try:
+        uyari, acik = ozet(r)
+    except Exception as e:
+        uyari, acik = [f'özet hatası: {e}'], []
+    r['ozet'] = {'uyarilar': uyari, 'disariya_acik_portlar': acik}
+    CIKTI.parent.mkdir(parents=True, exist_ok=True)
+    tmp = CIKTI.with_suffix('.tmp'); tmp.write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding='utf-8')
+    os.chmod(tmp, 0o640)
+    try:
+        os.chown(tmp, 0, grp.getgrnam('harfingo').gr_gid)
+    except (KeyError, OSError):
+        pass
+    tmp.replace(CIKTI)
+    try:
+        env = dict(s.strip().partition('=')[::2] for s in open('/etc/harfingo/telegram.env', encoding='utf-8') if '=' in s)
+        metin = ('🛡 Güvenlik denetimi tamamlandı (yalnızca okundu, hiçbir şey değişmedi).\n'
+                 f'Dışarı açık portlar: {", ".join(acik) or "-"}\n'
+                 + ('Dikkat:\n• ' + '\n• '.join(uyari) if uyari else 'Kritik uyarı yok.'))
+        urllib.request.urlopen(f'https://api.telegram.org/bot{env["TELEGRAM_TOKEN"]}/sendMessage',
+                               urllib.parse.urlencode({'chat_id': env['TELEGRAM_CHAT'], 'text': metin}).encode(), timeout=20)
+    except Exception as e:
+        print('telegram:', e)
+    print(json.dumps(r['ozet'], ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()
