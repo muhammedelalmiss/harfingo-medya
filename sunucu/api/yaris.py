@@ -1,0 +1,153 @@
+"""Akşam Yarışı: her akşam 21:00'de herkes aynı bulmacayı çözer; en hızlı bitiren kazanır.
+
+ - Bulmaca gün için sabittir (içerikteki uygun bölümlerden tarihe göre seçilir) ve yalnızca 21:00-21:15 arası verilir.
+ - Süre SUNUCU saatiyle ölçülür (bulmaca alındığı an → bitirme bildirimi); her ipucu +15 sn.
+ - Bitirme bildiriminde bulunan kelimeler ızgarayla karşılaştırılır; hepsi yoksa sıralamaya girilmez.
+ - 21:20'den sonra (harfingo-pushla) sonuç kesinleşir: ilk 3'e 100/60/40, bitiren herkese 15 altın;
+   ilk 100 memleketine bonus puan (1. 100, 2. 99 … en az 10) yazar.
+"""
+import hashlib
+import sqlite3
+import time
+from pathlib import Path
+
+BASLA_SA, BASLA_DK = 21, 0
+SURE_DK = 15          # katılım penceresi
+TESLIM_DK = 20        # bu dakikaya kadar bitirme kabul edilir (15'te başlayan da bitirebilsin)
+IPUCU_SN = 15
+ODUL = (100, 60, 40)
+BITIREN_ODUL = 15
+
+
+def tr(t=None):
+    return time.gmtime((t or time.time()) + 3 * 3600)
+
+
+def gun_anahtari(t=None):
+    return time.strftime('%Y-%m-%d', tr(t))
+
+
+def _gun_basi(t=None):
+    t = t or time.time()
+    g = tr(t)
+    return t - (g.tm_hour * 3600 + g.tm_min * 60 + g.tm_sec)
+
+
+def pencere(t=None):
+    """(başlangıç, kapanış, teslim sonu) unix zamanları — bugünün yarışı."""
+    b = _gun_basi(t) + BASLA_SA * 3600 + BASLA_DK * 60
+    return b, b + SURE_DK * 60, b + TESLIM_DK * 60
+
+
+def _db(dizin: Path):
+    c = sqlite3.connect(dizin / 'yaris.db', timeout=10)
+    c.executescript('''
+        CREATE TABLE IF NOT EXISTS katilim(gun TEXT, uid TEXT, ad TEXT, il INT, basla REAL, bitis REAL, ipucu INT, sure REAL,
+                                           PRIMARY KEY(gun, uid));
+        CREATE TABLE IF NOT EXISTS bitti(gun TEXT PRIMARY KEY, zaman REAL);
+    ''')
+    return c
+
+
+_YAYGIN = None
+
+
+def _yaygin():
+    global _YAYGIN
+    if _YAYGIN is None:
+        import re
+        try:
+            _YAYGIN = set(re.findall(r'[A-ZÇĞİÖŞÜ]+', (Path(__file__).resolve().parent / 'yaygin.txt').read_text(encoding='utf-8').upper()))
+        except OSError:
+            _YAYGIN = set()
+    return _YAYGIN
+
+
+def bulmaca(doc, gun):
+    """Günün bulmacası: 6-7 harfli çark, 5-7 kelime, ızgara ≤ 9x9; mümkünse yalnızca herkesin bildiği kelimeler.
+    Tarihe göre sabit seçilir, çark harfleri her gün farklı karıştırılır."""
+    hepsi = [L for p in sorted(doc['levelTiers'], key=int) for t in doc['levelTiers'][p] for L in t
+             if 6 <= len(L[0]) <= 7 and 5 <= len(L[3]) <= 7 and L[1] <= 9 and L[2] <= 9]
+    y = _yaygin()
+    aday = [L for L in hepsi if all(g[0] in y for g in L[3])] or hepsi
+    if not aday:
+        return None
+    h = int(hashlib.sha256(('harfingo-yaris-' + gun).encode()).hexdigest(), 16)
+    L = aday[h % len(aday)]
+    harf = list(L[0])
+    import random
+    random.Random(h).shuffle(harf)
+    return [''.join(harf), L[1], L[2], L[3], L[4], '']
+
+
+def durum(dizin: Path, t=None):
+    t = t or time.time()
+    b, k, s = pencere(t)
+    gun = gun_anahtari(t)
+    c = _db(dizin)
+    try:
+        katilan = c.execute('SELECT COUNT(*) FROM katilim WHERE gun = ?', (gun,)).fetchone()[0]
+        ilk = c.execute('SELECT ad, il, sure FROM katilim WHERE gun = ? AND sure IS NOT NULL ORDER BY sure LIMIT 3', (gun,)).fetchall()
+        biten = c.execute('SELECT COUNT(*) FROM katilim WHERE gun = ? AND sure IS NOT NULL', (gun,)).fetchone()[0]
+    finally:
+        c.close()
+    asama = 'bekliyor' if t < b else ('acik' if t < k else ('sonuclaniyor' if t < s else 'bitti'))
+    return {'asama': asama, 'baslangic_kalan_sn': max(0, int(b - t)), 'kapanis_kalan_sn': max(0, int(k - t)),
+            'katilan': katilan, 'biten': biten, 'ilk3': [{'ad': a or 'Oyuncu', 'il': il, 'sure': round(su, 1)} for a, il, su in ilk],
+            'odul': ODUL, 'bitiren_odul': BITIREN_ODUL, 'saat': f'{BASLA_SA:02d}:{BASLA_DK:02d}'}
+
+
+def baslat(dizin: Path, doc, uid, ad, il, t=None):
+    """Bulmacayı verir ve (ilk kez) başlangıç saatini yazar. Pencere dışında None."""
+    t = t or time.time()
+    b, k, _ = pencere(t)
+    if not (b <= t < k):
+        return None
+    gun = gun_anahtari(t)
+    c = _db(dizin)
+    try:
+        c.execute('INSERT OR IGNORE INTO katilim VALUES(?,?,?,?,?,NULL,0,NULL)', (gun, uid, (ad or '')[:16], il or 0, t)); c.commit()
+        basla = c.execute('SELECT basla FROM katilim WHERE gun = ? AND uid = ?', (gun, uid)).fetchone()[0]
+    finally:
+        c.close()
+    return {'bulmaca': bulmaca(doc, gun), 'gecen_sn': round(t - basla, 1), 'kapanis_kalan_sn': int(k - t)}
+
+
+def bitir(dizin: Path, doc, uid, kelimeler, ipucu, t=None):
+    t = t or time.time()
+    _, _, s = pencere(t)
+    gun = gun_anahtari(t)
+    if t > s:
+        return {'ok': False, 'mesaj': 'Yarış sona erdi.'}
+    L = bulmaca(doc, gun)
+    gerek = {g[0] for g in L[3]} if L else set()
+    if not gerek or not gerek.issubset({str(k).upper() for k in (kelimeler or [])}):
+        return {'ok': False, 'mesaj': 'Bulmacanın tüm kelimeleri bulunmadan yarış tamamlanmaz.'}
+    c = _db(dizin)
+    try:
+        r = c.execute('SELECT basla, sure FROM katilim WHERE gun = ? AND uid = ?', (gun, uid)).fetchone()
+        if not r:
+            return {'ok': False, 'mesaj': 'Bu akşamki yarışa katılım kaydın bulunamadı.'}
+        if r[1] is None:
+            ip = max(0, min(int(ipucu or 0), 50))
+            sure = (t - r[0]) + ip * IPUCU_SN
+            c.execute('UPDATE katilim SET bitis = ?, ipucu = ?, sure = ? WHERE gun = ? AND uid = ?', (t, ip, sure, gun, uid)); c.commit()
+        sure = c.execute('SELECT sure FROM katilim WHERE gun = ? AND uid = ?', (gun, uid)).fetchone()[0]
+        sira = c.execute('SELECT COUNT(*) FROM katilim WHERE gun = ? AND sure IS NOT NULL AND sure < ?', (gun, sure)).fetchone()[0] + 1
+        biten = c.execute('SELECT COUNT(*) FROM katilim WHERE gun = ? AND sure IS NOT NULL', (gun,)).fetchone()[0]
+        return {'ok': True, 'sure': round(sure, 1), 'sira': sira, 'biten': biten}
+    finally:
+        c.close()
+
+
+def sonuclandir(dizin: Path, gun):
+    """Günün yarışını kesinleştirir (bir kez): sıralama listesi [(uid, ad, il, sure, sira)] döner; zaten yapıldıysa None."""
+    c = _db(dizin)
+    try:
+        if c.execute('SELECT 1 FROM bitti WHERE gun = ?', (gun,)).fetchone():
+            return None
+        r = c.execute('SELECT uid, ad, il, sure FROM katilim WHERE gun = ? AND sure IS NOT NULL ORDER BY sure', (gun,)).fetchall()
+        c.execute('INSERT INTO bitti VALUES(?,?)', (gun, time.time())); c.commit()
+        return [(u, a, il, su, i + 1) for i, (u, a, il, su) in enumerate(r)]
+    finally:
+        c.close()

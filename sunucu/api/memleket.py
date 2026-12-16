@@ -41,6 +41,7 @@ def _db(dizin: Path):
         CREATE TABLE IF NOT EXISTS odul(uid TEXT, anahtar TEXT, tur TEXT, sira INT, il INT, altin INT, alindi REAL,
                                         PRIMARY KEY(uid, anahtar, tur));
         CREATE TABLE IF NOT EXISTS bitti(anahtar TEXT PRIMARY KEY, zaman REAL);
+        CREATE TABLE IF NOT EXISTS ek(gun TEXT, hafta TEXT, uid TEXT, il INT, puan INT, kaynak TEXT, PRIMARY KEY(gun, uid, kaynak));
     ''')
     return c
 
@@ -66,7 +67,15 @@ def siralama(dizin: Path, tablo: str, anahtar: str):
                           WHERE anahtar = ? AND il > 0 GROUP BY il''', (ust, anahtar)).fetchall()
     finally:
         c.close()
-    liste = [{'plaka': il, 'il': ILLER.get(str(il), '?'), 'puan': int(p or 0), 'oyuncu': int(n or 0)} for il, p, n in r if (p or 0) > 0]
+    iller = {il: {'plaka': il, 'il': ILLER.get(str(il), '?'), 'puan': int(p or 0), 'oyuncu': int(n or 0)} for il, p, n in r}
+    c = _db(dizin)
+    try:   # Akşam Yarışı gibi kaynaklardan gelen bonus puanlar
+        for il, p in c.execute(f'SELECT il, SUM(puan) FROM ek WHERE {"gun" if tablo == "gun" else "hafta"} = ? AND il > 0 GROUP BY il', (anahtar,)):
+            x = iller.setdefault(il, {'plaka': il, 'il': ILLER.get(str(il), '?'), 'puan': 0, 'oyuncu': 0})
+            x['puan'] += int(p or 0)
+    finally:
+        c.close()
+    liste = [x for x in iller.values() if x['puan'] > 0]
     return sorted(liste, key=lambda x: (-x['puan'], -x['oyuncu'], x['plaka']))
 
 
@@ -128,5 +137,25 @@ def odul_al(dizin: Path, uid: str):
         if rows:
             c.execute('UPDATE odul SET alindi = ? WHERE uid = ? AND alindi IS NULL', (time.time(), uid)); c.commit()
         return [{'anahtar': a, 'tur': t, 'sira': s, 'il': ILLER.get(str(il), ''), 'altin': al} for a, t, s, il, al in rows]
+    finally:
+        c.close()
+
+
+def ek_ekle(dizin: Path, uid: str, il: int, puan: int, kaynak: str, t=None):
+    """Bonus puanı oyuncunun memleketine yazar (ör. Akşam Yarışı ilk 100). Aynı gün/kaynak için bir kez."""
+    if not il or str(il) not in ILLER or puan <= 0:
+        return
+    c = _db(dizin)
+    try:
+        c.execute('INSERT OR IGNORE INTO ek VALUES(?,?,?,?,?,?)', (gun_anahtari(t), hafta_anahtari(t), uid, il, int(puan), kaynak)); c.commit()
+    finally:
+        c.close()
+
+
+def odul_yaz(dizin: Path, uid: str, anahtar: str, tur: str, sira: int, il: int, altin: int):
+    """Oyuncuya bekleyen altın ödülü yazar (oyun açılınca /v1/odul/al?memleket=1 ile alınır)."""
+    c = _db(dizin)
+    try:
+        c.execute('INSERT OR IGNORE INTO odul VALUES(?,?,?,?,?,?,NULL)', (uid, anahtar, tur, sira, il or 0, int(altin))); c.commit()
     finally:
         c.close()

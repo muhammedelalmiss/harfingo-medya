@@ -241,10 +241,62 @@ def memleket_gece(d, simdi):
             tg(f'🏙️ {ad} memleket yarışı: ' + ' · '.join(f'{x["sira"]}. {x["il"]} {x["puan"]} puan ({x["odullu"]} kişiye +{x["altin"]})' for x in oz))
 
 
-def memleket_aksam(d, simdi):
-    """21:15-21:45: oyuncusu olan her ile kendi durumunu bildir (günde bir kez; yalnızca o ilin abonelerine)."""
+def _yaris():
+    sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
+    import yaris
+    return yaris
+
+
+def yaris_hatirlat(d, simdi):
+    """20:45-20:55: 'yaris' konusuna abone olanlara 15 dk kala hatırlatma (günde bir kez)."""
     gun = simdi.date().isoformat()
-    if not acik('memleket') or not (simdi.hour == 21 and 15 <= simdi.minute < 45) or d.get('memleket_aksam') == gun:
+    if not acik('yaris') or not (simdi.hour == 20 and 45 <= simdi.minute < 55) or d.get('yaris_hatirlat') == gun:
+        return
+    d['yaris_hatirlat'] = gun; kaydet(d)
+    b, t = random.choice([
+        ('⏰ Akşam Yarışı 15 dk sonra!', "21:00'de herkes aynı bulmacayı çözecek. En hızlı sen ol, memleketine puan kazandır 🏁"),
+        ('🏁 21:00 Akşam Yarışı', 'Türkiye aynı anda aynı bulmacada. İlk 3\'e altın, ilk 100\'e memleket puanı!'),
+        ('🔥 Bu akşamki yarışa hazır mısın?', "15 dakika sonra başlıyor. Kim daha hızlı, birazdan belli olacak!"),
+    ])
+    gonder(b, t, 'yaris')
+
+
+def yaris_bitir(d, simdi):
+    """21:20 sonrası: sonucu kesinleştir; ödülleri yaz, ilk 100'ün memleketine puan ekle, Telegram özeti."""
+    gun = simdi.date().isoformat()
+    durum_dizin = Path('/var/lib/harfingo')
+    if not (simdi.hour == 21 and simdi.minute >= 20 or simdi.hour >= 22) or d.get('yaris_bitti') == gun:
+        return
+    if not (durum_dizin / 'yaris.db').exists():   # dosyayı API (harfingo kullanıcısı) oluşturur
+        return
+    y = _yaris(); m = _memleket()
+    liste = y.sonuclandir(durum_dizin, gun)
+    d['yaris_bitti'] = gun; kaydet(d)
+    if liste is None:
+        return
+    for uid, ad, il, sure, sira in liste:
+        altin = y.ODUL[sira - 1] if sira <= len(y.ODUL) else y.BITIREN_ODUL
+        m.odul_yaz(durum_dizin, uid, gun, 'yaris', sira, il, altin)
+        if sira <= 100:
+            m.ek_ekle(durum_dizin, uid, il, max(10, 101 - sira), 'yaris')
+    _memleket_sahip()
+    import shutil
+    for f in ('/var/lib/harfingo/yaris.db', '/var/lib/harfingo/yaris.db-journal'):
+        try:
+            shutil.chown(f, 'harfingo', 'harfingo')
+        except (OSError, LookupError):
+            pass
+    if liste:
+        ilk = ' · '.join(f"{i + 1}. {(a or 'Oyuncu')} ({m.ILLER.get(str(il), '?')}) {su:.0f} sn" for i, (_, a, il, su, _) in enumerate(liste[:3]))
+        tg(f'🏁 Akşam Yarışı bitti: {len(liste)} kişi bitirdi.\n{ilk}')
+    else:
+        tg('🏁 Akşam Yarışı: bu akşam bitiren olmadı.')
+
+
+def memleket_aksam(d, simdi):
+    """21:25-21:50 (Akşam Yarışı'ndan sonra): oyuncusu olan her ile kendi durumunu bildir (günde bir kez; yalnızca o ilin abonelerine)."""
+    gun = simdi.date().isoformat()
+    if not acik('memleket') or not (simdi.hour == 21 and 25 <= simdi.minute < 50) or d.get('memleket_aksam') == gun:
         return
     d['memleket_aksam'] = gun; kaydet(d)
     m = _memleket(); liste = m.siralama(Path('/var/lib/harfingo'), 'gun', gun)
@@ -264,7 +316,7 @@ def memleket_aksam(d, simdi):
 
 def main():
     d = oku(DURUM, {}); simdi = datetime.now(TR)
-    for is_ in (memleket_gece, memleket_aksam):
+    for is_ in (memleket_gece, yaris_hatirlat, yaris_bitir, memleket_aksam):
         try:
             is_(d, simdi)
         except Exception as e:

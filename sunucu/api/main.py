@@ -372,6 +372,51 @@ async def oyuncu_nabiz(request: Request):
     return JSONResponse({'ok': True})
 
 
+# ---------------- Akşam Yarışı (kurallar api/yaris.py) ----------------
+import yaris as _yaris
+_YARIS_ONBELLEK = [0.0, None]
+
+
+def _oyuncu_bilgi(uid):
+    try:
+        c = _odb(); r = c.execute('SELECT ad, il FROM durum WHERE uid = ?', (uid,)).fetchone(); c.close()
+        return (r[0], r[1]) if r else ('', 0)
+    except Exception:
+        return ('', 0)
+
+
+@app.get('/v1/yaris')
+async def yaris_durum():
+    if time.time() - _YARIS_ONBELLEK[0] > 10:
+        _YARIS_ONBELLEK[:] = [time.time(), await run_in_threadpool(_yaris.durum, _DURUM_DIR)]
+    return JSONResponse({'ok': True, **_YARIS_ONBELLEK[1]}, headers={'Cache-Control': 'no-store'})
+
+
+@app.post('/v1/yaris/baslat')
+async def yaris_baslat(request: Request):
+    uid = await run_in_threadpool(_firebase_uid, request.headers.get('authorization', ''))
+    if not uid:
+        return JSONResponse({'ok': False, 'mesaj': 'Oturum doğrulanamadı.'}, status_code=401)
+    ad, il = await run_in_threadpool(_oyuncu_bilgi, uid)
+    r = await run_in_threadpool(_yaris.baslat, _DURUM_DIR, load('levels.json')['doc'], uid, ad, il)
+    if not r or not r.get('bulmaca'):
+        return JSONResponse({'ok': False, 'mesaj': 'Yarış şu an açık değil. Her akşam 21:00-21:15 arası!'})
+    return JSONResponse({'ok': True, **r}, headers={'Cache-Control': 'no-store'})
+
+
+@app.post('/v1/yaris/bitir')
+async def yaris_bitir(request: Request):
+    uid = await run_in_threadpool(_firebase_uid, request.headers.get('authorization', ''))
+    if not uid:
+        return JSONResponse({'ok': False, 'mesaj': 'Oturum doğrulanamadı.'}, status_code=401)
+    try:
+        g = await request.json()
+    except Exception:
+        g = {}
+    r = await run_in_threadpool(_yaris.bitir, _DURUM_DIR, load('levels.json')['doc'], uid, g.get('kelimeler') or [], _sayi(g.get('ipucu'), 50) or 0)
+    return JSONResponse(r)
+
+
 # ---------------- Memleketin için oyna (kurallar api/memleket.py) ----------------
 import memleket as _memleket
 _MEM_ONBELLEK = {}
