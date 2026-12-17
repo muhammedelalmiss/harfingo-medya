@@ -48,7 +48,7 @@ if [ "$MOTOR" = gorsel ]; then
   # deneme kredisinden düşer), sonra Gemini API anahtarı. Anahtarlar hiçbir yere yazdırılmaz.
   [ -f /etc/harfingo/gcloud-tts.env ] && { set -a; . /etc/harfingo/gcloud-tts.env; set +a; }
   [ -f /etc/harfingo/gemini.env ] && { set -a; . /etc/harfingo/gemini.env; set +a; }
-  python3 - "$ISTEK" "$CIKTI/$ID" "$DIZIN/depo" <<'PY'
+  /opt/harfingo/venv/bin/python - "$ISTEK" "$CIKTI/$ID" "$DIZIN/depo" <<'PY'
 # istek: {"motor":"gorsel","model":"gemini-2.5-flash-image","arka":["vertex","gemini"],
 #         "ogeler":[{"ad":"kerem","istem":"...","oran":"9:16","ref":["kerem","eski-is/kerem.png"]}]}
 import base64, json, os, sys, time, urllib.error, urllib.request
