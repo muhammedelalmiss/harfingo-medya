@@ -182,10 +182,12 @@ for o in d['ogeler']:
         if veri:
             print(f'  {o["ad"]} → {a} ({len(veri)//1024} KB)', flush=True); break
     if not veri:
-        raise SystemExit('görsel üretilemedi: ' + hata)
+        print(f"  {o['ad']} ATLANDI: " + hata.replace('\n', ' ')[:300], flush=True); continue
     uretilen[o['ad']] = veri
     open(f'{cikti}/{o["ad"]}.png', 'wb').write(veri)
     bilgi.append({'ad': o['ad'], 'dosya': o['ad'] + '.png'})
+if not bilgi:
+    raise SystemExit('hiç görsel üretilemedi')
 json.dump({'id': d['id'], 'tur': 'gorsel', 'model': model, 'ogeler': bilgi},
           open(f'{cikti}/bilgi.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 PY
