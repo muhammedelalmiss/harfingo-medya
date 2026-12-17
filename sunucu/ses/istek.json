@@ -1,78 +1,69 @@
 {
- "id": "ses-ornekleri-chirp",
+ "id": "bolum-1c",
  "motor": "chirp",
  "sesler": {
-  "anlatici-1": {
-   "ses": "Algenib"
-  },
-  "anlatici-2": {
-   "ses": "Iapetus"
-  },
-  "anlatici-3": {
-   "ses": "Orus"
-  },
-  "anlatici-4": {
+  "anlatici": {
    "ses": "Enceladus"
   },
-  "harfo-1": {
-   "ses": "Fenrir"
-  },
-  "harfo-2": {
+  "harfo": {
    "ses": "Achird"
   },
-  "harfo-3": {
-   "ses": "Zephyr"
-  },
-  "harfo-4": {
-   "ses": "Leda"
-  },
-  "teyze-1": {
-   "ses": "Gacrux"
-  },
-  "teyze-2": {
+  "teyze": {
    "ses": "Vindemiatrix"
+  },
+  "karmasa": {
+   "ses": "Algenib",
+   "hiz": 1.05
   }
  },
  "satirlar": [
   {
-   "kim": "anlatici-1",
-   "metin": "Bir sabah, Amasya'nın tarihi sokaklarında kimsenin beklemediği bir şey oldu. Ve her şey, tek bir kayıp harfle başladı."
+   "kim": "anlatici",
+   "metin": "Bir gece, Bay Karmaşa adında sinsi bir karga, Türkçe'nin harflerini çaldı ve hepsini ülkenin dört bir yanına sakladı."
   },
   {
-   "kim": "anlatici-2",
-   "metin": "Bir sabah, Amasya'nın tarihi sokaklarında kimsenin beklemediği bir şey oldu. Ve her şey, tek bir kayıp harfle başladı."
+   "kim": "karmasa",
+   "metin": "Gak gak! Harfleri bulamazsanız, hiçbir kelime yerinde kalmayacak!"
   },
   {
-   "kim": "anlatici-3",
-   "metin": "Bir sabah, Amasya'nın tarihi sokaklarında kimsenin beklemediği bir şey oldu. Ve her şey, tek bir kayıp harfle başladı."
+   "kim": "anlatici",
+   "metin": "Alfabenin bekçisi Harfo, ilk ipucunun peşinden hemen yola koyuldu."
   },
   {
-   "kim": "anlatici-4",
-   "metin": "Bir sabah, Amasya'nın tarihi sokaklarında kimsenin beklemediği bir şey oldu. Ve her şey, tek bir kayıp harfle başladı."
+   "kim": "harfo",
+   "metin": "Hey! Tabelada kocaman Amasya yazıyor! Kayıp harf burada bir yerde olmalı!"
   },
   {
-   "kim": "harfo-1",
-   "metin": "Hey! Burası neresi böyle? Tabelada kocaman Amasya yazıyor! Hadi bakalım, macera başlasın!"
+   "kim": "anlatici",
+   "metin": "Yeşilırmak kıyısındaki eski konakların üstünde, kara bir gölge süzülüyordu."
   },
   {
-   "kim": "harfo-2",
-   "metin": "Hey! Burası neresi böyle? Tabelada kocaman Amasya yazıyor! Hadi bakalım, macera başlasın!"
+   "kim": "teyze",
+   "metin": "Gel evladım, gel. O karga sabahtan beri kral mezarlarının orada bir kelimeyi saklayıp duruyor."
   },
   {
-   "kim": "harfo-3",
-   "metin": "Hey! Burası neresi böyle? Tabelada kocaman Amasya yazıyor! Hadi bakalım, macera başlasın!"
+   "kim": "harfo",
+   "metin": "Nasıl bir kelime teyzeciğim?"
   },
   {
-   "kim": "harfo-4",
-   "metin": "Hey! Burası neresi böyle? Tabelada kocaman Amasya yazıyor! Hadi bakalım, macera başlasın!"
+   "kim": "teyze",
+   "metin": "Bu şehirde yetişip, bir gün tahta geçmeye hazırlananlara ne denirdi? İşte o kelime!"
   },
   {
-   "kim": "teyze-1",
-   "metin": "Gel evladım, gel otur. Önce bir çay iç, sonra sana bu şehrin en büyük sırrını anlatayım."
+   "kim": "anlatici",
+   "metin": "Karmaşa kelimeyi karıştırdı, içine de iki tuzak harf sakladı. Yedi harfli kelimeyi bulabilecek misin?"
   },
   {
-   "kim": "teyze-2",
-   "metin": "Gel evladım, gel otur. Önce bir çay iç, sonra sana bu şehrin en büyük sırrını anlatayım."
+   "kim": "karmasa",
+   "metin": "Gak! Beni asla yakalayamazsınız!"
+  },
+  {
+   "kim": "anlatici",
+   "metin": "Karmaşa kaçıyor! Harfo sağdaki çarşıya mı dalsın, yoksa soldaki kaleye mi tırmansın?"
+  },
+  {
+   "kim": "anlatici",
+   "metin": "Cevabını ve seçimini yorumlara yaz. İlk bilen üç kişinin adı, bir sonraki bölümde!"
   }
  ]
 }
