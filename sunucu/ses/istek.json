@@ -1,32 +1,67 @@
 {
- "id": "sifirinci-hat-test",
- "motor": "gorsel",
- "model": "gemini-2.5-flash-image",
- "arka": [
-  "vertex",
-  "gemini"
- ],
- "ogeler": [
+ "id": "sifirinci-hat-1",
+ "motor": "chirp",
+ "sesler": {
+  "anlatici": {
+   "ses": "Enceladus",
+   "hiz": 0.95
+  },
+  "kerem": {
+   "ses": "Orus"
+  },
+  "anons": {
+   "ses": "Algenib",
+   "hiz": 0.9
+  }
+ },
+ "satirlar": [
   {
-   "ad": "kerem",
-   "oran": "9:16",
-   "istem": "Full-body character design of Kerem, an original character: a 27-year-old Turkish man, short dark wavy hair, light stubble, warm olive skin, expressive brown eyes, mustard-yellow hoodie under an open dark navy jacket, dark jeans, white sneakers, white wireless earbuds, small black backpack. Standing, front three-quarter view, relaxed pose, plain soft gray studio background. Style: high-end stylized 2D/3D hybrid animation like a modern cinematic animated series (Arcane / Spider-Verse feel, but original), painterly textures, dramatic cinematic lighting, rich colors, film grain, sharp details. No text, no letters, no logos, no watermarks."
+   "kim": "anlatici",
+   "metin": "Bu metro, bir deyim yüzünden durdu."
   },
   {
-   "ad": "s01",
-   "oran": "9:16",
-   "ref": [
-    "kerem"
-   ],
-   "istem": "Use the man in the reference image as the same character (same face, hair, clothes). Vertical cinematic shot: late at night inside a modern Istanbul metro carriage speeding through a dark tunnel. He sits on a seat, earbuds in, looking down at his phone whose glow lights his face. Three other tired passengers far away in the carriage. Cold blue-white fluorescent light, streaks of tunnel lights through the windows, slight motion blur. Mood: ordinary but uneasy. Style: high-end stylized 2D/3D hybrid animation like a modern cinematic animated series (Arcane / Spider-Verse feel, but original), painterly textures, dramatic cinematic lighting, rich colors, film grain, sharp details. No text, no letters, no logos, no watermarks."
+   "kim": "anlatici",
+   "metin": "Kerem her gece aynı metroya binerdi. Ama bu gece, bir şeyler farklıydı."
   },
   {
-   "ad": "s02",
-   "oran": "9:16",
-   "ref": [
-    "kerem"
-   ],
-   "istem": "Same character as the reference image (same face, hair, clothes). Vertical cinematic shot: the metro carriage has suddenly stopped in a pitch-dark tunnel. Lights are out except a red emergency light; he stands alone, gripping a pole, looking up in fear and confusion; all other seats are empty. Dust in the red light beams, sparks outside the window. Style: high-end stylized 2D/3D hybrid animation like a modern cinematic animated series (Arcane / Spider-Verse feel, but original), painterly textures, dramatic cinematic lighting, rich colors, film grain, sharp details. No text, no letters, no logos, no watermarks."
+   "kim": "kerem",
+   "metin": "Hayırdır? Neden durduk?"
+  },
+  {
+   "kim": "anlatici",
+   "metin": "Işıklar söndü. Ve vagondaki herkes, bir anda yok oldu."
+  },
+  {
+   "kim": "anons",
+   "metin": "Sayın yolcu. Bu hattan, yalnızca bir deyimi tamamlayan çıkabilir."
+  },
+  {
+   "kim": "kerem",
+   "metin": "Nalıncı... gibi kendine yontmak? Eksik kelime ne?"
+  },
+  {
+   "kim": "anons",
+   "metin": "Dikkat et. Harflerin ikisi, sana ait değil."
+  },
+  {
+   "kim": "anlatici",
+   "metin": "Vagon sarsıldı. Harfler yere saçıldı. Ve sayaç, çalışmaya başladı."
+  },
+  {
+   "kim": "kerem",
+   "metin": "Tamam, sakin ol. Altı harf. Sadece altı harf!"
+  },
+  {
+   "kim": "anons",
+   "metin": "Kelimeyi bulursan kapılar açılacak. Biri dışarı çıkar. Öbürü... bir sonraki hatta."
+  },
+  {
+   "kim": "anlatici",
+   "metin": "Solda, karanlık bir servis tüneli. Sağda, su basmış terk edilmiş bir peron."
+  },
+  {
+   "kim": "anlatici",
+   "metin": "Kelimeyi ve kapıyı yorumlara yaz. Takip et, beğen. Kerem'in kaderini sen seç."
   }
  ]
 }
