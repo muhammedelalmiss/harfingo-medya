@@ -1,0 +1,15 @@
+{
+ "id": "sifirinci-hat-test",
+ "tur": "gorsel",
+ "model": "gemini-2.5-flash-image",
+ "ogeler": [
+  {
+   "ad": "kerem",
+   "dosya": "kerem.png"
+  },
+  {
+   "ad": "s01",
+   "dosya": "s01.png"
+  }
+ ]
+}
