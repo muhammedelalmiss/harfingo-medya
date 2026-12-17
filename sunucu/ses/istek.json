@@ -1,54 +1,36 @@
 {
- "id": "ses-ornekleri",
- "motor": "gemini",
- "modeller": [
-  "gemini-2.5-pro-preview-tts",
-  "gemini-2.5-flash-preview-tts"
- ],
+ "id": "ses-ornekleri-chirp",
+ "motor": "chirp",
  "sesler": {
   "anlatici-1": {
-   "ses": "Algenib",
-   "uslup": "Derin, gizemli, sürükleyici bir belgesel ve çizgi film anlatıcısı gibi, doğal Türkçe ile"
+   "ses": "Algenib"
   },
   "anlatici-2": {
-   "ses": "Sadaltager",
-   "uslup": "Bilge, sıcak ve sürükleyici bir masal anlatıcısı gibi, doğal Türkçe ile"
+   "ses": "Iapetus"
   },
   "anlatici-3": {
-   "ses": "Iapetus",
-   "uslup": "Net, heyecanlı, merak uyandıran bir macera filmi anlatıcısı gibi, doğal Türkçe ile"
+   "ses": "Orus"
   },
   "anlatici-4": {
-   "ses": "Rasalgethi",
-   "uslup": "Gizemli ve tok sesli bir dedektif hikâyesi anlatıcısı gibi, doğal Türkçe ile"
+   "ses": "Enceladus"
   },
   "harfo-1": {
-   "ses": "Fenrir",
-   "uslup": "Enerjik, şaşkın ve neşeli küçük bir çizgi film kahramanı gibi, doğal Türkçe ile"
+   "ses": "Fenrir"
   },
   "harfo-2": {
-   "ses": "Sadachbia",
-   "uslup": "Canlı, oyunbaz, tatlı bir çizgi film karakteri gibi, doğal Türkçe ile"
+   "ses": "Achird"
   },
   "harfo-3": {
-   "ses": "Leda",
-   "uslup": "Genç, meraklı ve heyecanlı bir çizgi film kahramanı gibi, doğal Türkçe ile"
+   "ses": "Zephyr"
   },
   "harfo-4": {
-   "ses": "Puck",
-   "uslup": "Neşeli, hızlı konuşan, şakacı bir çizgi film karakteri gibi, doğal Türkçe ile"
+   "ses": "Leda"
   },
   "teyze-1": {
-   "ses": "Gacrux",
-   "uslup": "Sıcakkanlı, olgun, tatlı bir Anadolu teyzesi gibi, doğal Türkçe ile"
+   "ses": "Gacrux"
   },
   "teyze-2": {
-   "ses": "Vindemiatrix",
-   "uslup": "Yumuşak sesli, şefkatli bir nine gibi, doğal Türkçe ile"
-  },
-  "teyze-3": {
-   "ses": "Achernar",
-   "uslup": "Sevecen, biraz gizemli, sır veren bir teyze gibi, doğal Türkçe ile"
+   "ses": "Vindemiatrix"
   }
  },
  "satirlar": [
@@ -91,11 +73,6 @@
   {
    "kim": "teyze-2",
    "metin": "Gel evladım, gel otur. Önce bir çay iç, sonra sana bu şehrin en büyük sırrını anlatayım."
-  },
-  {
-   "kim": "teyze-3",
-   "metin": "Gel evladım, gel otur. Önce bir çay iç, sonra sana bu şehrin en büyük sırrını anlatayım."
   }
- ],
- "deneme": 2
+ ]
 }
