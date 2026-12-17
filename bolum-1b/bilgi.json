@@ -1,0 +1,66 @@
+{
+ "id": "bolum-1b",
+ "ses": "gemini gemini-2.5-flash-preview-tts",
+ "satirlar": [
+  {
+   "dosya": "00.wav",
+   "sure": 4.411,
+   "metin": "Amasya'da bir sabah, sarayın en kıymetli mührü kayboldu!",
+   "kim": "anlatici"
+  },
+  {
+   "dosya": "01.wav",
+   "sure": 5.731,
+   "metin": "Haberi duyan Harfo, yolculuğuna hemen oradan başladı.",
+   "kim": "anlatici"
+  },
+  {
+   "dosya": "02.wav",
+   "sure": 4.731,
+   "metin": "Vay canına! Yeşilırmak'ın kıyısında ne güzel ahşap evler var!",
+   "kim": "harfo"
+  },
+  {
+   "dosya": "03.wav",
+   "sure": 8.931,
+   "metin": "Hoş geldin evladım! Ama sorma, mühür kayıp. Üstünde, bu şehirde yetişen prenslerin unvanı yazıyordu.",
+   "kim": "teyze"
+  },
+  {
+   "dosya": "04.wav",
+   "sure": 2.011,
+   "metin": "Bir ipucu var mı teyzeciğim?",
+   "kim": "harfo"
+  },
+  {
+   "dosya": "05.wav",
+   "sure": 8.931,
+   "metin": "Hırsız kaçarken harfleri dağıttı. Kayalara oyulmuş kral mezarlarına doğru koştu!",
+   "kim": "teyze"
+  },
+  {
+   "dosya": "06.wav",
+   "sure": 6.731,
+   "metin": "Harfo dağa tırmandı. Kayaların dibinde, dağılmış yedi harf buldu.",
+   "kim": "anlatici"
+  },
+  {
+   "dosya": "07.wav",
+   "sure": 5.411,
+   "metin": "Bu harflerden o unvanı kim kurar? Bence sen yaparsın!",
+   "kim": "harfo"
+  },
+  {
+   "dosya": "08.wav",
+   "sure": 5.611,
+   "metin": "Mührün üstünde yazan kelime neydi? Cevabını yorumlara yaz!",
+   "kim": "anlatici"
+  },
+  {
+   "dosya": "09.wav",
+   "sure": 7.771,
+   "metin": "İlk bilenler, bir sonraki bölümde Harfo'nun yardımcısı olacak. Sıradaki durak: çayıyla ünlü bir Karadeniz şehri!",
+   "kim": "anlatici"
+  }
+ ]
+}
