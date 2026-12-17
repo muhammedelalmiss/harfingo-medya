@@ -1,0 +1,27 @@
+{
+ "no": 1,
+ "gorsel": ["/home/claude/ses-dal/sifirinci-hat-gorsel", "/home/claude/ses-dal/sifirinci-hat-gorsel2", "/home/claude/ses-dal/sifirinci-hat-test"],
+ "ses": "/home/claude/ses-dal/sifirinci-hat-1",
+ "deyim": ["NALINCI", "GİBİ KENDİNE YONTMAK"],
+ "kelime": "KESERİ",
+ "karisik": "SEKATİRE",
+ "tuzak": "TA",
+ "tuzak_i": [3, 4],
+ "sol": "SERVİS TÜNELİ",
+ "sag": "SU BASMIŞ PERON",
+ "bol": ["k10a", "k10b"],
+ "plan": [
+  {"g": "k01", "efekt": ["sarsinti", "kivilcim", "flas"], "katman": ["kanca"], "zoom": [1.18, 1.0], "vurus": true, "sarsinti": 28},
+  {"g": "s01", "zoom": [1.0, 1.14], "odak": [0.5, 0.5, 0.55, 0.42], "gecis": 0.6, "karart": true},
+  {"g": "k03", "efekt": ["sarsinti", "titreme"], "zoom": [1.05, 1.14], "vurus": true, "gecis": 0.1},
+  {"g": "k04", "efekt": ["titreme", "alarm"], "zoom": [1.0, 1.16], "gecis": 0.5, "karart": true},
+  {"g": "k05", "efekt": ["alarm"], "katman": ["deyim"], "zoom": [1.0, 1.1], "odak": [0.5, 0.45, 0.5, 0.5], "vurus": true},
+  {"g": "k06", "efekt": ["alarm"], "katman": ["deyim_kucuk"], "zoom": [1.1, 1.22]},
+  {"g": "k04", "efekt": ["alarm", "karanlik"], "katman": ["deyim_kucuk", "harfler"], "zoom": [1.2, 1.28], "ek": 1.2},
+  {"g": "k07", "efekt": ["egik", "sarsinti", "alarm"], "katman": ["deyim_kucuk", "sayac"], "zoom": [1.0, 1.12], "sarsinti": 10, "vurus": true},
+  {"g": "k08", "efekt": ["alarm"], "katman": ["deyim_kucuk", "sayac"], "zoom": [1.0, 1.2]},
+  {"g": "k09", "efekt": ["alarm", "kapi"], "katman": ["sayac"], "zoom": [1.0, 1.18], "vurus": true},
+  {"g": "bolunmus", "katman": ["secim"], "vurus": true},
+  {"g": "k11", "katman": ["cagri"], "zoom": [1.0, 1.1], "gecis": 0.5}
+ ]
+}
