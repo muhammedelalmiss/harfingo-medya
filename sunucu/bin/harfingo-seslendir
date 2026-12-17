@@ -54,7 +54,7 @@ import google.auth.transport.requests
 # --- Harcama sınırı (kullanıcı onayı 17.12.2026: kart çekimi olmasın) ---
 # Tahmini maliyet deftere yazılır; toplam 3000 TL'yi geçecekse ya da 10 Mart 2027'den sonraysa üretim yapılmaz.
 import datetime as _dt, fcntl as _fc
-DEFTER = '/var/lib/harfingo/ai-harcama.json'; SINIR_TL = 3000.0; SON_GUN = _dt.date(2027, 3, 10)
+DEFTER = '/var/lib/harfingo/ai-harcama.json'; SINIR_TL = 500.0; SON_GUN = _dt.date(2027, 3, 10)
 def harca(tl, ne):
     if _dt.date.today() >= SON_GUN:
         raise SystemExit(f'yapay zekâ üretimi kapalı: {SON_GUN} sonrası (deneme kredisi bitişi öncesi güvenlik)')
@@ -143,7 +143,7 @@ import base64, json, os, sys, time, urllib.error, urllib.request
 # --- Harcama sınırı (kullanıcı onayı 17.12.2026: kart çekimi olmasın) ---
 # Tahmini maliyet deftere yazılır; toplam 3000 TL'yi geçecekse ya da 10 Mart 2027'den sonraysa üretim yapılmaz.
 import datetime as _dt, fcntl as _fc
-DEFTER = '/var/lib/harfingo/ai-harcama.json'; SINIR_TL = 3000.0; SON_GUN = _dt.date(2027, 3, 10)
+DEFTER = '/var/lib/harfingo/ai-harcama.json'; SINIR_TL = 500.0; SON_GUN = _dt.date(2027, 3, 10)
 def harca(tl, ne):
     if _dt.date.today() >= SON_GUN:
         raise SystemExit(f'yapay zekâ üretimi kapalı: {SON_GUN} sonrası (deneme kredisi bitişi öncesi güvenlik)')
