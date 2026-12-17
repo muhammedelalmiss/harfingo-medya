@@ -188,9 +188,11 @@ def oku(r):
         return uretilen[r]
     yol = os.path.join(eski, r if r.endswith('.png') else r + '.png')
     return open(yol, 'rb').read()
-def iste(a, govde):
+BOLGELER = d.get('bolgeler', ['global', 'us-central1', 'europe-west4'])
+def iste(a, govde, bolge='global'):
     if a == 'sa':
-        url = (f"https://aiplatform.googleapis.com/v1/projects/{sa_bilgi['proje']}/locations/global/"
+        host = 'aiplatform.googleapis.com' if bolge == 'global' else f'{bolge}-aiplatform.googleapis.com'
+        url = (f"https://{host}/v1/projects/{sa_bilgi['proje']}/locations/{bolge}/"
                f"publishers/google/models/{model}:generateContent")
         h = {'Authorization': 'Bearer ' + sa_token()}
     elif a == 'vertex':
@@ -213,16 +215,17 @@ for o in d['ogeler']:
              'generationConfig': {'responseModalities': ['TEXT', 'IMAGE'], 'imageConfig': {'aspectRatio': o.get('oran', '9:16')}}}
     veri, hata = None, ''
     if any(x in arka for x in ('sa', 'vertex')):
-        harca(2.0, 'görsel ' + o['ad'])
+        harca(0.0, 'kontrol ' + o['ad'])   # sınır/tarih kontrolü; tutar başarıdan sonra yazılır
     for a in [x for x in arka if x not in kapali]:
-        for deneme in range(3):
+        for deneme in range(6 if a == 'sa' else 3):
+            bolge = BOLGELER[deneme % len(BOLGELER)] if a == 'sa' else 'global'
             try:
-                veri = iste(a, govde); break
+                veri = iste(a, govde, bolge); break
             except urllib.error.HTTPError as e:
-                g = e.read().decode(errors='replace'); hata = f'{a} HTTP {e.code}: {g[:400]}'
-                print('  ' + hata.replace('\n', ' '), flush=True)
-                if e.code in (429,) or e.code >= 500:
-                    time.sleep(10 + 10 * deneme); continue
+                g = e.read().decode(errors='replace'); hata = f'{a}/{bolge} HTTP {e.code}: {g[:400]}'
+                print('  ' + hata.replace('\n', ' ')[:260], flush=True)
+                if e.code in (429, 403) or e.code >= 500:
+                    time.sleep(8 if e.code == 403 and deneme % len(BOLGELER) < len(BOLGELER) - 1 else 40); continue
                 kapali.add(a); break
             except Exception as e:
                 hata = f'{a} {type(e).__name__}: {str(e)[:300]}'; print('  ' + hata, flush=True); time.sleep(5)
@@ -230,6 +233,8 @@ for o in d['ogeler']:
             print(f'  {o["ad"]} → {a} ({len(veri)//1024} KB)', flush=True); break
     if not veri:
         print(f"  {o['ad']} ATLANDI: " + hata.replace('\n', ' ')[:300], flush=True); continue
+    if a in ('sa', 'vertex'):
+        harca(2.0, 'görsel ' + o['ad'])
     uretilen[o['ad']] = veri
     open(f'{cikti}/{o["ad"]}.png', 'wb').write(veri)
     bilgi.append({'ad': o['ad'], 'dosya': o['ad'] + '.png'})
