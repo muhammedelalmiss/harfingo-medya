@@ -81,6 +81,12 @@ def sorular():
                 out[int(v['no'])] = (v['answer'], ipucu)
             elif str(v.get('kind', '')).startswith('bb_'):
                 out[('bb', int(v['no']))] = (v['answer'], ipucu)
+    for f in glob.glob(str(REPO / 'hikaye' / 'sifir-*' / 'bolum.json')):   # Sıfırıncı Hat bölümleri
+        try:
+            v = json.load(open(f, encoding='utf-8'))
+            out[('sh', int(v['no']))] = (v['kelime'], f"{len(v['kelime'])} harf")
+        except Exception:
+            continue
     return out
 
 
@@ -106,7 +112,59 @@ def soru_anahtari(caption):
     if m:
         return int(m.group(1))
     m = re.search(r'BUL BAKALIM #(\d+)', caption or '')
-    return ('bb', int(m.group(1))) if m else None
+    if m:
+        return ('bb', int(m.group(1)))
+    m = re.search(r'SIFIRINCI HAT · BÖLÜM (\d+)', caption or '')
+    return ('sh', int(m.group(1))) if m else None
+
+
+HIKAYE_SONUC = Path('/var/lib/harfingo/hikaye-sonuc.json')
+
+
+def hikaye_turu(gonderiler):
+    """Sıfırıncı Hat bölümlerinin yorumlarını sayar: SOL/SAĞ oyu (kişi başına son oy) ve doğru cevabı ilk yazan 3 kişi.
+    Sonuç /var/lib/harfingo/hikaye-sonuc.json'a yazılır (anahtarlı /v1/hikaye-sonuc ile okunur; bir sonraki bölümü bu yazar)."""
+    soru = sorular(); simdi = datetime.now(timezone.utc)
+    try:
+        sonuc = json.loads(HIKAYE_SONUC.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        sonuc = {}
+    for g in gonderiler:
+        a = soru_anahtari(g.get('caption'))
+        if not (isinstance(a, tuple) and a[0] == 'sh') or a not in soru:
+            continue
+        try:
+            z = _zaman(g['timestamp'])
+        except Exception:
+            continue
+        if simdi - z > timedelta(days=4):
+            continue
+        hedef = instagram.sade(soru[a][0])
+        yz = sorted(instagram.yorumlar(g['id']), key=lambda y: y.get('timestamp', ''))
+        oy, dogru = {}, []
+        for y in yz:
+            u = (y.get('username') or '').strip(); metin = y.get('text') or ''
+            if not u or u.lower() == 'harfingo':
+                continue
+            kelimeler = re.findall(r'[a-z]+', metin.replace('İ', 'i').replace('I', 'ı').lower()
+                                   .translate(str.maketrans('ıışğüöç', 'iisguoc')))
+            sol, sag = 'sol' in kelimeler, 'sag' in kelimeler
+            if sol != sag:
+                oy[u.lower()] = 'sol' if sol else 'sag'
+        kural = ig_kosul.kural_var(z)   # katılım şartı (arkadaş etiketi) — yorum cevaplarıyla aynı kural
+        gecerli = ig_kosul.gecerli_zamanlar(yz, lambda t: bool(hedef) and hedef in instagram.sade(t), kural, 'harfingo')
+        dogru = [u for u, _ in sorted(gecerli.items(), key=lambda x: x[1])]
+        sonuc[str(a[1])] = {'medya': g['id'], 'paylasim': g['timestamp'], 'yorum': len(yz),
+                            'sol': sum(1 for v in oy.values() if v == 'sol'), 'sag': sum(1 for v in oy.values() if v == 'sag'),
+                            'dogru': len(dogru), 'ilk3': dogru[:3], 'guncel': simdi.isoformat(timespec='seconds'),
+                            'begeni': g.get('like_count'), 'izlenme': g.get('views')}
+    tmp = HIKAYE_SONUC.with_suffix('.tmp'); tmp.write_text(json.dumps(sonuc, ensure_ascii=False), encoding='utf-8')
+    tmp.replace(HIKAYE_SONUC)
+    try:
+        import shutil; shutil.chown(HIKAYE_SONUC, group='harfingo'); os.chmod(HIKAYE_SONUC, 0o640)
+    except Exception:
+        pass
+    return sonuc
 
 
 def _zaman(s):

@@ -651,6 +651,10 @@ def main():
                             olay(c, 'instagram', f'{k} yoruma otomatik cevap')
                             if t.get('ig_yorum_bildir', True):
                                 tg(f'💬 Instagram: {k} yoruma cevap verildi\n' + '\n'.join(ozet[:10]), t)
+                        try:
+                            ig_oto.hikaye_turu(gl)
+                        except Exception as e:
+                            print('ig hikaye:', e, flush=True)
                         ig_oto.sampiyon_turu(gl, tg_foto, lambda m: tg(m, t))
                         try:
                             ig_oto.yaris_turu(tg_foto, lambda m: tg(m, t))

@@ -128,6 +128,23 @@ def ses_log(k: str = ''):
     return JSONResponse({'satirlar': satir}, headers={'Cache-Control': 'no-store'})
 
 
+@app.get('/v1/hikaye-sonuc')
+def hikaye_sonuc(k: str = ''):
+    """Sıfırıncı Hat bölümlerinin yorum sayımı (SOL/SAĞ oyları, ilk doğru 3 Instagram kullanıcı adı). Anahtarlı."""
+    import hmac
+    try:
+        beklenen = json.loads(Path('/opt/harfingo/repo/instagram/istatistik-anahtar.json').read_text(encoding='utf-8'))['sha256']
+    except (OSError, ValueError, KeyError):
+        return JSONResponse({'hata': 'veri yok'}, status_code=503)
+    if not k or not hmac.compare_digest(hashlib.sha256(k.encode()).hexdigest(), beklenen):
+        return JSONResponse({'hata': 'yetkisiz'}, status_code=403)
+    try:
+        d = json.loads(Path('/var/lib/harfingo/hikaye-sonuc.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        d = {}
+    return JSONResponse(d, headers={'Cache-Control': 'no-store'})
+
+
 @app.get('/v1/denetim')
 def guvenlik_denetimi(k: str = ''):
     """Claude'un güvenlik incelemesi için harfingo-denetim çıktısı (anahtarlı; gizli bilgi ve IP içermez)."""

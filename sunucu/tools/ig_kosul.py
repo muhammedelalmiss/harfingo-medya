@@ -41,7 +41,7 @@ def etiketli(metin, kendi=''):
 
 
 def soru_mu(caption):
-    return bool(re.search(r'GÜNÜN SORUSU|BUL BAKALIM', caption or ''))
+    return bool(re.search(r'GÜNÜN SORUSU|BUL BAKALIM|SIFIRINCI HAT', caption or ''))
 
 
 def kosul_ekle(caption):
