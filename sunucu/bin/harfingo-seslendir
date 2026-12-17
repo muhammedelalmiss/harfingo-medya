@@ -43,7 +43,71 @@ ID=$(python3 -c 'import json,sys,re; print(re.sub(r"[^a-z0-9-]","",json.load(ope
 [ -n "$ID" ] || { log "id yok"; exit 1; }
 CIKTI=$(mktemp -d); trap 'rm -rf "$CIKTI"' EXIT
 mkdir -p "$CIKTI/$ID"
-if [ "$MOTOR" = gorsel ]; then
+if [ "$MOTOR" = video ]; then
+  # Görselden video (Google Veo, Vertex AI; sunucunun servis hesabıyla, deneme kredisinden düşer). Ses üretilmez.
+  /opt/harfingo/venv/bin/python - "$ISTEK" "$CIKTI/$ID" "$DIZIN/depo" <<'PY'
+# istek: {"motor":"video","modeller":["veo-3.1-fast-generate-001",...],"ogeler":[{"ad":"v01","gorsel":"is/k01.png","istem":"...","sure":6}]}
+import base64, json, sys, time, urllib.error, urllib.request
+from google.oauth2 import service_account
+import google.auth.transport.requests
+istek, cikti, eski = sys.argv[1:4]
+d = json.load(open(istek, encoding='utf-8'))
+SA = '/etc/harfingo/gcp.json'; proje = json.load(open(SA))['project_id']
+cr = service_account.Credentials.from_service_account_file(SA, scopes=['https://www.googleapis.com/auth/cloud-platform'])
+def tok():
+    if not cr.valid:
+        cr.refresh(google.auth.transport.requests.Request())
+    return cr.token
+BOLGE = d.get('bolge', 'us-central1')
+def url(model, uc):
+    return f'https://{BOLGE}-aiplatform.googleapis.com/v1/projects/{proje}/locations/{BOLGE}/publishers/google/models/{model}:{uc}'
+def post(u, govde):
+    r = urllib.request.Request(u, data=json.dumps(govde).encode(),
+                               headers={'Authorization': 'Bearer ' + tok(), 'Content-Type': 'application/json'})
+    return json.loads(urllib.request.urlopen(r, timeout=120).read())
+modeller = d.get('modeller') or ['veo-3.1-fast-generate-001', 'veo-3.0-fast-generate-001']
+bekleyen, bilgi = {}, []
+for o in d['ogeler']:
+    gorsel = open(f"{eski}/{o['gorsel']}", 'rb').read()
+    govde = {'instances': [{'prompt': o['istem'], 'image': {'bytesBase64Encoded': base64.b64encode(gorsel).decode(), 'mimeType': 'image/png'}}],
+             'parameters': {'aspectRatio': '9:16', 'durationSeconds': int(o.get('sure', 6)), 'sampleCount': 1,
+                            'generateAudio': False, 'resolution': d.get('cozunurluk', '720p'), 'personGeneration': 'allow_adult'}}
+    for m in list(modeller):
+        try:
+            op = post(url(m, 'predictLongRunning'), govde)['name']
+            bekleyen[o['ad']] = (m, op); print(f"  {o['ad']} gönderildi → {m}", flush=True); break
+        except urllib.error.HTTPError as e:
+            g = e.read().decode(errors='replace')[:400].replace('\n', ' ')
+            print(f"  {o['ad']} {m} HTTP {e.code}: {g}", flush=True)
+            if e.code in (404, 400) and 'not found' in g.lower() or e.code == 403:
+                modeller.remove(m)
+    time.sleep(3)
+bitis = time.time() + 1500
+while bekleyen and time.time() < bitis:
+    time.sleep(20)
+    for ad, (m, op) in list(bekleyen.items()):
+        try:
+            c = post(url(m, 'fetchPredictOperation'), {'operationName': op})
+        except urllib.error.HTTPError as e:
+            print(f"  {ad} sorgu HTTP {e.code}", flush=True); continue
+        if not c.get('done'):
+            continue
+        del bekleyen[ad]
+        if 'error' in c:
+            print(f"  {ad} HATA: {json.dumps(c['error'])[:300]}", flush=True); continue
+        v = (c.get('response', {}).get('videos') or [{}])[0]
+        if 'bytesBase64Encoded' not in v:
+            print(f"  {ad} video yok: {json.dumps(c.get('response', {}))[:300]}", flush=True); continue
+        veri = base64.b64decode(v['bytesBase64Encoded'])
+        open(f'{cikti}/{ad}.mp4', 'wb').write(veri)
+        bilgi.append({'ad': ad, 'dosya': ad + '.mp4', 'model': m}); print(f"  {ad} hazır ({len(veri)//1024} KB)", flush=True)
+for ad in bekleyen:
+    print(f"  {ad} zaman aşımı", flush=True)
+if not bilgi:
+    raise SystemExit('hiç video üretilemedi')
+json.dump({'id': d['id'], 'tur': 'video', 'ogeler': bilgi}, open(f'{cikti}/bilgi.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+PY
+elif [ "$MOTOR" = gorsel ]; then
   # Görsel üretimi (Gemini görüntü modeli). Anahtar: önce Vertex (Google Cloud TTS anahtarı, Vertex AI izni varsa,
   # deneme kredisinden düşer), sonra Gemini API anahtarı. Anahtarlar hiçbir yere yazdırılmaz.
   [ -f /etc/harfingo/gcloud-tts.env ] && { set -a; . /etc/harfingo/gcloud-tts.env; set +a; }
