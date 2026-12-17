@@ -43,7 +43,71 @@ ID=$(python3 -c 'import json,sys,re; print(re.sub(r"[^a-z0-9-]","",json.load(ope
 [ -n "$ID" ] || { log "id yok"; exit 1; }
 CIKTI=$(mktemp -d); trap 'rm -rf "$CIKTI"' EXIT
 mkdir -p "$CIKTI/$ID"
-if [ "$MOTOR" = chirp ]; then
+if [ "$MOTOR" = gorsel ]; then
+  # Görsel üretimi (Gemini görüntü modeli). Anahtar: önce Vertex (Google Cloud TTS anahtarı, Vertex AI izni varsa,
+  # deneme kredisinden düşer), sonra Gemini API anahtarı. Anahtarlar hiçbir yere yazdırılmaz.
+  [ -f /etc/harfingo/gcloud-tts.env ] && { set -a; . /etc/harfingo/gcloud-tts.env; set +a; }
+  [ -f /etc/harfingo/gemini.env ] && { set -a; . /etc/harfingo/gemini.env; set +a; }
+  python3 - "$ISTEK" "$CIKTI/$ID" "$DIZIN/depo" <<'PY'
+# istek: {"motor":"gorsel","model":"gemini-2.5-flash-image","arka":["vertex","gemini"],
+#         "ogeler":[{"ad":"kerem","istem":"...","oran":"9:16","ref":["kerem","eski-is/kerem.png"]}]}
+import base64, json, os, sys, time, urllib.error, urllib.request
+istek, cikti, eski = sys.argv[1:4]
+d = json.load(open(istek, encoding='utf-8'))
+model = d.get('model', 'gemini-2.5-flash-image')
+arka = [a for a in d.get('arka', ['vertex', 'gemini'])
+        if (a == 'vertex' and os.environ.get('GCLOUD_TTS_KEY')) or (a == 'gemini' and os.environ.get('GEMINI_API_KEY'))]
+if not arka:
+    raise SystemExit('anahtar yok')
+uretilen, bilgi, kapali = {}, [], set()
+def oku(r):
+    if r in uretilen:
+        return uretilen[r]
+    yol = os.path.join(eski, r if r.endswith('.png') else r + '.png')
+    return open(yol, 'rb').read()
+def iste(a, govde):
+    if a == 'vertex':
+        url = f'https://aiplatform.googleapis.com/v1/publishers/google/models/{model}:generateContent'
+        h = {'x-goog-api-key': os.environ['GCLOUD_TTS_KEY']}
+    else:
+        url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
+        h = {'x-goog-api-key': os.environ['GEMINI_API_KEY']}
+    h['Content-Type'] = 'application/json'
+    r = urllib.request.Request(url, data=json.dumps(govde).encode(), headers=h)
+    c = json.loads(urllib.request.urlopen(r, timeout=240).read())
+    for p in c['candidates'][0]['content']['parts']:
+        if 'inlineData' in p or 'inline_data' in p:
+            return base64.b64decode((p.get('inlineData') or p['inline_data'])['data'])
+    raise ValueError('görüntü yok: ' + json.dumps(c)[:300])
+for o in d['ogeler']:
+    parca = [{'inlineData': {'mimeType': 'image/png', 'data': base64.b64encode(oku(r)).decode()}} for r in o.get('ref', [])]
+    parca.append({'text': o['istem']})
+    govde = {'contents': [{'role': 'user', 'parts': parca}],
+             'generationConfig': {'responseModalities': ['TEXT', 'IMAGE'], 'imageConfig': {'aspectRatio': o.get('oran', '9:16')}}}
+    veri, hata = None, ''
+    for a in [x for x in arka if x not in kapali]:
+        for deneme in range(3):
+            try:
+                veri = iste(a, govde); break
+            except urllib.error.HTTPError as e:
+                g = e.read().decode(errors='replace'); hata = f'{a} HTTP {e.code}: {g[:400]}'
+                print('  ' + hata.replace('\n', ' '), flush=True)
+                if e.code in (429,) or e.code >= 500:
+                    time.sleep(10 + 10 * deneme); continue
+                kapali.add(a); break
+            except Exception as e:
+                hata = f'{a} {type(e).__name__}: {str(e)[:300]}'; print('  ' + hata, flush=True); time.sleep(5)
+        if veri:
+            print(f'  {o["ad"]} → {a} ({len(veri)//1024} KB)', flush=True); break
+    if not veri:
+        raise SystemExit('görsel üretilemedi: ' + hata)
+    uretilen[o['ad']] = veri
+    open(f'{cikti}/{o["ad"]}.png', 'wb').write(veri)
+    bilgi.append({'ad': o['ad'], 'dosya': o['ad'] + '.png'})
+json.dump({'id': d['id'], 'tur': 'gorsel', 'model': model, 'ogeler': bilgi},
+          open(f'{cikti}/bilgi.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+PY
+elif [ "$MOTOR" = chirp ]; then
   [ -f /etc/harfingo/gcloud-tts.env ] || { log "Google TTS anahtarı yok (Telegram: ⚙️ Sistem → 🎙 Google ses anahtarını kaydet)"; exit 1; }
   set -a; . /etc/harfingo/gcloud-tts.env; set +a
   python3 - "$ISTEK" "$CIKTI/$ID" <<'PY'
