@@ -1,0 +1,76 @@
+{
+ "id": "ses-ornekleri-chirp",
+ "ses": "google chirp3-hd",
+ "satirlar": [
+  {
+   "dosya": "00.wav",
+   "sure": 8.32,
+   "metin": "Bir sabah, Amasya'nın tarihi sokaklarında kimsenin beklemediği bir şey oldu. Ve her şey, tek bir kayıp harfle başladı.",
+   "kim": "anlatici-1",
+   "ses": "tr-TR-Chirp3-HD-Algenib"
+  },
+  {
+   "dosya": "01.wav",
+   "sure": 7.28,
+   "metin": "Bir sabah, Amasya'nın tarihi sokaklarında kimsenin beklemediği bir şey oldu. Ve her şey, tek bir kayıp harfle başladı.",
+   "kim": "anlatici-2",
+   "ses": "tr-TR-Chirp3-HD-Iapetus"
+  },
+  {
+   "dosya": "02.wav",
+   "sure": 8.56,
+   "metin": "Bir sabah, Amasya'nın tarihi sokaklarında kimsenin beklemediği bir şey oldu. Ve her şey, tek bir kayıp harfle başladı.",
+   "kim": "anlatici-3",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "03.wav",
+   "sure": 7.52,
+   "metin": "Bir sabah, Amasya'nın tarihi sokaklarında kimsenin beklemediği bir şey oldu. Ve her şey, tek bir kayıp harfle başladı.",
+   "kim": "anlatici-4",
+   "ses": "tr-TR-Chirp3-HD-Enceladus"
+  },
+  {
+   "dosya": "04.wav",
+   "sure": 7.36,
+   "metin": "Hey! Burası neresi böyle? Tabelada kocaman Amasya yazıyor! Hadi bakalım, macera başlasın!",
+   "kim": "harfo-1",
+   "ses": "tr-TR-Chirp3-HD-Fenrir"
+  },
+  {
+   "dosya": "05.wav",
+   "sure": 6.72,
+   "metin": "Hey! Burası neresi böyle? Tabelada kocaman Amasya yazıyor! Hadi bakalım, macera başlasın!",
+   "kim": "harfo-2",
+   "ses": "tr-TR-Chirp3-HD-Achird"
+  },
+  {
+   "dosya": "06.wav",
+   "sure": 9.08,
+   "metin": "Hey! Burası neresi böyle? Tabelada kocaman Amasya yazıyor! Hadi bakalım, macera başlasın!",
+   "kim": "harfo-3",
+   "ses": "tr-TR-Chirp3-HD-Zephyr"
+  },
+  {
+   "dosya": "07.wav",
+   "sure": 7.92,
+   "metin": "Hey! Burası neresi böyle? Tabelada kocaman Amasya yazıyor! Hadi bakalım, macera başlasın!",
+   "kim": "harfo-4",
+   "ses": "tr-TR-Chirp3-HD-Leda"
+  },
+  {
+   "dosya": "08.wav",
+   "sure": 6.52,
+   "metin": "Gel evladım, gel otur. Önce bir çay iç, sonra sana bu şehrin en büyük sırrını anlatayım.",
+   "kim": "teyze-1",
+   "ses": "tr-TR-Chirp3-HD-Gacrux"
+  },
+  {
+   "dosya": "09.wav",
+   "sure": 7.2,
+   "metin": "Gel evladım, gel otur. Önce bir çay iç, sonra sana bu şehrin en büyük sırrını anlatayım.",
+   "kim": "teyze-2",
+   "ses": "tr-TR-Chirp3-HD-Vindemiatrix"
+  }
+ ]
+}
