@@ -1,14 +1,64 @@
 {
- "id": "bolum-1",
- "hiz": 0.94,
+ "id": "bolum-1b",
+ "motor": "gemini",
+ "sesler": {
+  "anlatici": {
+   "ses": "Charon",
+   "uslup": "Gizemli ve sürükleyici bir çizgi film anlatıcısı gibi, akıcı ve doğal Türkçe ile, merak uyandırarak söyle"
+  },
+  "harfo": {
+   "ses": "Puck",
+   "uslup": "Neşeli, enerjik, meraklı küçük bir çizgi film kahramanı gibi, doğal Türkçe ile söyle"
+  },
+  "teyze": {
+   "ses": "Sulafat",
+   "uslup": "Sıcakkanlı, biraz telaşlı, tatlı bir Anadolu teyzesi gibi, doğal Türkçe ile söyle"
+  }
+ },
  "satirlar": [
-  "Bir gece, Türkçenin bütün harfleri bir anda kayboldu.",
-  "Küçük pusula Harfo uyandığında, yanında tek bir not buldu.",
-  "Notta şöyle yazıyordu: İlk harf, şehzadelerin yetiştiği şehirde saklı.",
-  "Harfo hemen yola çıktı. Önce bir ırmağın kıyısında, yan yana dizilmiş ahşap konaklar gördü.",
-  "Başını kaldırdı. Kayalara oyulmuş, binlerce yıllık kral mezarları ona bakıyordu.",
-  "Pazarda herkes aynı meyveden bahsediyordu. Küçük, kırmızı, mis kokulu elmalar.",
-  "Peki Harfo şimdi hangi şehirde?",
-  "Cevabını yorumlara yaz. Doğru bilenleri bir sonraki bölümde, Harfo'nun yardımcıları olarak anacağız. Takip et, yolculuğu kaçırma!"
+  {
+   "kim": "anlatici",
+   "metin": "Amasya'da bir sabah, sarayın en kıymetli mührü kayboldu!",
+   "uslup": "Heyecanlı ve gizemli, haber verir gibi söyle"
+  },
+  {
+   "kim": "anlatici",
+   "metin": "Haberi duyan Harfo, yolculuğuna hemen oradan başladı."
+  },
+  {
+   "kim": "harfo",
+   "metin": "Vay canına! Yeşilırmak'ın kıyısında ne güzel ahşap evler var!"
+  },
+  {
+   "kim": "teyze",
+   "metin": "Hoş geldin evladım! Ama sorma, mühür kayıp. Üstünde, bu şehirde yetişen prenslerin unvanı yazıyordu."
+  },
+  {
+   "kim": "harfo",
+   "metin": "Bir ipucu var mı teyzeciğim?"
+  },
+  {
+   "kim": "teyze",
+   "metin": "Hırsız kaçarken harfleri dağıttı. Kayalara oyulmuş kral mezarlarına doğru koştu!",
+   "uslup": "Fısıltıyla, sır verir gibi, gizemli söyle"
+  },
+  {
+   "kim": "anlatici",
+   "metin": "Harfo dağa tırmandı. Kayaların dibinde, dağılmış yedi harf buldu."
+  },
+  {
+   "kim": "harfo",
+   "metin": "Bu harflerden o unvanı kim kurar? Bence sen yaparsın!",
+   "uslup": "İzleyiciye meydan okur gibi, göz kırparak, eğlenceli söyle"
+  },
+  {
+   "kim": "anlatici",
+   "metin": "Mührün üstünde yazan kelime neydi? Cevabını yorumlara yaz!"
+  },
+  {
+   "kim": "anlatici",
+   "metin": "İlk bilenler, bir sonraki bölümde Harfo'nun yardımcısı olacak. Sıradaki durak: çayıyla ünlü bir Karadeniz şehri!",
+   "uslup": "Sıcak, heyecan verici, bir sonraki bölümü merakla bekletir gibi söyle"
+  }
  ]
 }
