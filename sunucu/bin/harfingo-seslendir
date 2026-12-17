@@ -43,7 +43,48 @@ ID=$(python3 -c 'import json,sys,re; print(re.sub(r"[^a-z0-9-]","",json.load(ope
 [ -n "$ID" ] || { log "id yok"; exit 1; }
 CIKTI=$(mktemp -d); trap 'rm -rf "$CIKTI"' EXIT
 mkdir -p "$CIKTI/$ID"
-if [ "$MOTOR" = gemini ]; then
+if [ "$MOTOR" = chirp ]; then
+  [ -f /etc/harfingo/gcloud-tts.env ] || { log "Google TTS anahtarı yok (Telegram: ⚙️ Sistem → 🎙 Google ses anahtarını kaydet)"; exit 1; }
+  set -a; . /etc/harfingo/gcloud-tts.env; set +a
+  python3 - "$ISTEK" "$CIKTI/$ID" <<'PY'
+# Google Cloud TTS (Chirp 3 HD): satır başına bir istek. satirlar: [{"kim","metin"[,"hiz"]}], sesler: {"kim": {"ses": "Charon", "hiz": 1.0}}
+import base64, json, os, sys, time, urllib.error, urllib.request, wave, io
+istek, cikti = sys.argv[1:3]
+d = json.load(open(istek, encoding='utf-8'))
+anahtar = os.environ['GCLOUD_TTS_KEY']
+sesler = d.get('sesler', {})
+bilgi = []
+for i, sat in enumerate(d['satirlar']):
+    sat = sat if isinstance(sat, dict) else {'kim': 'anlatici', 'metin': sat}
+    k = sesler.get(sat.get('kim', 'anlatici'), {})
+    ad = k.get('ses', 'Charon')
+    ad = ad if ad.startswith('tr-TR-') else f'tr-TR-Chirp3-HD-{ad}'
+    ses_ayar = {'audioEncoding': 'LINEAR16', 'sampleRateHertz': 24000}
+    hiz = sat.get('hiz') or k.get('hiz')
+    if hiz: ses_ayar['speakingRate'] = float(hiz)
+    govde = {'input': {'text': sat['metin']}, 'voice': {'languageCode': 'tr-TR', 'name': ad}, 'audioConfig': ses_ayar}
+    for deneme in range(4):
+        try:
+            r = urllib.request.Request('https://texttospeech.googleapis.com/v1/text:synthesize', data=json.dumps(govde).encode(),
+                                       headers={'x-goog-api-key': anahtar, 'Content-Type': 'application/json'})
+            veri = base64.b64decode(json.loads(urllib.request.urlopen(r, timeout=120).read())['audioContent'])
+            break
+        except urllib.error.HTTPError as e:
+            h = f'HTTP {e.code}: ' + e.read().decode(errors='replace')[:300]
+            if e.code == 429 or e.code >= 500: time.sleep(5 + 5 * deneme); continue
+            raise SystemExit(f'Chirp hata ({ad}): {h}')
+    else:
+        raise SystemExit(f'Chirp başarısız ({ad}): {h}')
+    yol = f'{cikti}/{i:02d}.wav'
+    open(yol, 'wb').write(veri)
+    with wave.open(yol) as w:
+        sure = w.getnframes() / w.getframerate()
+    print(f'  {i:02d} {sat.get("kim")} → {ad} {sure:.1f}s', flush=True)
+    bilgi.append({'dosya': f'{i:02d}.wav', 'sure': round(sure, 3), 'metin': sat['metin'], 'kim': sat.get('kim', 'anlatici'), 'ses': ad})
+json.dump({'id': d['id'], 'ses': 'google chirp3-hd', 'satirlar': bilgi}, open(f'{cikti}/bilgi.json', 'w', encoding='utf-8'),
+          ensure_ascii=False, indent=1)
+PY
+elif [ "$MOTOR" = gemini ]; then
   [ -f /etc/harfingo/gemini.env ] || { log "Gemini anahtarı yok (Telegram: ⚙️ Sistem → 🔑 Gemini anahtarını kaydet)"; exit 1; }
   set -a; . /etc/harfingo/gemini.env; set +a
   python3 - "$ISTEK" "$CIKTI/$ID" <<'PY'
