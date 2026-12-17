@@ -304,6 +304,41 @@ def kaplama(b, a, u, t):
     if 'sayac' in kat:
         kalan = 60 - (t - b['_sayac_bas'])
         sayac(d, kalan, t - b['_sayac_bas'], 500 if 'deyim_kucuk' in kat else 230)
+    if 'sonuc' in kat:   # önceki bölümün seyirci oyu + dünkü kelime
+        oy = b.get('oy') or {}; sol, sag = oy.get('sol', 0), oy.get('sag', 0); top = max(1, sol + sag)
+        k = back(clamp(u / 0.4))
+        if k > 0.05:
+            gen = 940 * k
+            d.rounded_rectangle([W / 2 - gen / 2, 230, W / 2 + gen / 2, 640], 40, fill=(8, 8, 12, 225), outline=(255, 205, 90, 255), width=5)
+        if k > 0.9:
+            text_c(d, W / 2, 255, 'SİZ SEÇTİNİZ', 62, (255, 205, 90))
+            for i, (ad, n) in enumerate((('SOL', sol), ('SAĞ', sag))):
+                y = 370 + i * 90; oran = n / top; dol = clamp((u - 0.4) / 0.8) * oran
+                d.rounded_rectangle([170, y, 910, y + 64], 32, fill=(40, 40, 48, 255))
+                if dol > 0.02:
+                    d.rounded_rectangle([170, y, 170 + 740 * dol, y + 64], 32, fill=(255, 205, 90, 255) if n >= max(sol, sag) else (150, 150, 160, 255))
+                d.text((195, y + 6), ad, font=font(40, True), fill=(20, 20, 24))
+                yz = f'%{round(100 * oran)}'; d.text((890 - d.textlength(yz, font=font(40, True)), y + 6), yz, font=font(40, True), fill=(255, 255, 255), stroke_width=3, stroke_fill=(0, 0, 0))
+            if b.get('dun_kelime'):
+                text_c(d, W / 2, 560, f"Dünkü kelime: {b['dun_kelime']}", 46, (255, 255, 255))
+    if 'yolcular' in kat:   # önceki bölümü ilk bilen 3 kişi
+        k = back(clamp(u / 0.4))
+        if k > 0.05:
+            gen = 900 * k
+            d.rounded_rectangle([W / 2 - gen / 2, 240, W / 2 + gen / 2, 700], 30, fill=(245, 236, 210, 240), outline=(120, 90, 40, 255), width=6)
+        if k > 0.9:
+            text_c(d, W / 2, 262, 'YOLCU LİSTESİ', 64, (120, 30, 20))
+            d.line([(150, 350), (930, 350)], fill=(120, 90, 40), width=4)
+            yl = b.get('yolcular') or []
+            if not yl:
+                text_c(d, W / 2, 440, 'Dün kimse bulamadı…', 52, (40, 30, 20))
+                text_c(d, W / 2, 520, 'Anons güldü.', 52, (150, 30, 30))
+            for i, ad in enumerate(yl[:3]):
+                kk = clamp((u - 0.5 - i * 0.4) / 0.3)
+                if kk > 0:
+                    yy = 380 + i * 100
+                    d.text((170, yy), f'{i + 1}.', font=font(56, True), fill=(150, 30, 30, int(255 * kk)))
+                    d.text((260, yy), '@' + ad[:22], font=font(56, True), fill=(30, 25, 20, int(255 * kk)))
     if 'secim' in kat:
         for i, (yazi, alt, x) in enumerate((('SOL', b['sol'], 270), ('SAĞ', b['sag'], 810))):
             k = back(clamp((u - 0.5 - i * 0.35) / 0.4))
@@ -484,7 +519,7 @@ def hazirla(yol):
 def render(b, ak, toplam, cikti):
     wav = cikti[:-4] + '.wav'; ses_tasarim(b, ak, toplam, wav)
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-                          '-i', wav, '-shortest', '-c:v', 'libx264', '-crf', '22', '-maxrate', '9M', '-bufsize', '18M', '-preset', 'veryfast', '-pix_fmt', 'yuv420p',
+                          '-i', wav, '-shortest', '-c:v', 'libx264', '-crf', '23', '-maxrate', '4.5M', '-bufsize', '9M', '-preset', 'veryfast', '-pix_fmt', 'yuv420p',
                           '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', cikti + '.tmp.mp4'], stdin=subprocess.PIPE)
     for f in range(int(toplam * FPS)):
         p.stdin.write(kare(b, ak, f / FPS, f).tobytes())
