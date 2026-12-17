@@ -1,64 +1,100 @@
 {
- "id": "bolum-1b",
+ "id": "ses-ornekleri",
  "motor": "gemini",
+ "modeller": [
+  "gemini-2.5-pro-preview-tts",
+  "gemini-2.5-flash-preview-tts"
+ ],
  "sesler": {
-  "anlatici": {
-   "ses": "Charon",
-   "uslup": "Gizemli ve sürükleyici bir çizgi film anlatıcısı gibi, akıcı ve doğal Türkçe ile, merak uyandırarak söyle"
+  "anlatici-1": {
+   "ses": "Algenib",
+   "uslup": "Derin, gizemli, sürükleyici bir belgesel ve çizgi film anlatıcısı gibi, doğal Türkçe ile"
   },
-  "harfo": {
+  "anlatici-2": {
+   "ses": "Sadaltager",
+   "uslup": "Bilge, sıcak ve sürükleyici bir masal anlatıcısı gibi, doğal Türkçe ile"
+  },
+  "anlatici-3": {
+   "ses": "Iapetus",
+   "uslup": "Net, heyecanlı, merak uyandıran bir macera filmi anlatıcısı gibi, doğal Türkçe ile"
+  },
+  "anlatici-4": {
+   "ses": "Rasalgethi",
+   "uslup": "Gizemli ve tok sesli bir dedektif hikâyesi anlatıcısı gibi, doğal Türkçe ile"
+  },
+  "harfo-1": {
+   "ses": "Fenrir",
+   "uslup": "Enerjik, şaşkın ve neşeli küçük bir çizgi film kahramanı gibi, doğal Türkçe ile"
+  },
+  "harfo-2": {
+   "ses": "Sadachbia",
+   "uslup": "Canlı, oyunbaz, tatlı bir çizgi film karakteri gibi, doğal Türkçe ile"
+  },
+  "harfo-3": {
+   "ses": "Leda",
+   "uslup": "Genç, meraklı ve heyecanlı bir çizgi film kahramanı gibi, doğal Türkçe ile"
+  },
+  "harfo-4": {
    "ses": "Puck",
-   "uslup": "Neşeli, enerjik, meraklı küçük bir çizgi film kahramanı gibi, doğal Türkçe ile söyle"
+   "uslup": "Neşeli, hızlı konuşan, şakacı bir çizgi film karakteri gibi, doğal Türkçe ile"
   },
-  "teyze": {
-   "ses": "Sulafat",
-   "uslup": "Sıcakkanlı, biraz telaşlı, tatlı bir Anadolu teyzesi gibi, doğal Türkçe ile söyle"
+  "teyze-1": {
+   "ses": "Gacrux",
+   "uslup": "Sıcakkanlı, olgun, tatlı bir Anadolu teyzesi gibi, doğal Türkçe ile"
+  },
+  "teyze-2": {
+   "ses": "Vindemiatrix",
+   "uslup": "Yumuşak sesli, şefkatli bir nine gibi, doğal Türkçe ile"
+  },
+  "teyze-3": {
+   "ses": "Achernar",
+   "uslup": "Sevecen, biraz gizemli, sır veren bir teyze gibi, doğal Türkçe ile"
   }
  },
  "satirlar": [
   {
-   "kim": "anlatici",
-   "metin": "Amasya'da bir sabah, sarayın en kıymetli mührü kayboldu!",
-   "uslup": "Heyecanlı ve gizemli, haber verir gibi söyle"
+   "kim": "anlatici-1",
+   "metin": "Bir sabah, Amasya'nın tarihi sokaklarında kimsenin beklemediği bir şey oldu. Ve her şey, tek bir kayıp harfle başladı."
   },
   {
-   "kim": "anlatici",
-   "metin": "Haberi duyan Harfo, yolculuğuna hemen oradan başladı."
+   "kim": "anlatici-2",
+   "metin": "Bir sabah, Amasya'nın tarihi sokaklarında kimsenin beklemediği bir şey oldu. Ve her şey, tek bir kayıp harfle başladı."
   },
   {
-   "kim": "harfo",
-   "metin": "Vay canına! Yeşilırmak'ın kıyısında ne güzel ahşap evler var!"
+   "kim": "anlatici-3",
+   "metin": "Bir sabah, Amasya'nın tarihi sokaklarında kimsenin beklemediği bir şey oldu. Ve her şey, tek bir kayıp harfle başladı."
   },
   {
-   "kim": "teyze",
-   "metin": "Hoş geldin evladım! Ama sorma, mühür kayıp. Üstünde, bu şehirde yetişen prenslerin unvanı yazıyordu."
+   "kim": "anlatici-4",
+   "metin": "Bir sabah, Amasya'nın tarihi sokaklarında kimsenin beklemediği bir şey oldu. Ve her şey, tek bir kayıp harfle başladı."
   },
   {
-   "kim": "harfo",
-   "metin": "Bir ipucu var mı teyzeciğim?"
+   "kim": "harfo-1",
+   "metin": "Hey! Burası neresi böyle? Tabelada kocaman Amasya yazıyor! Hadi bakalım, macera başlasın!"
   },
   {
-   "kim": "teyze",
-   "metin": "Hırsız kaçarken harfleri dağıttı. Kayalara oyulmuş kral mezarlarına doğru koştu!",
-   "uslup": "Fısıltıyla, sır verir gibi, gizemli söyle"
+   "kim": "harfo-2",
+   "metin": "Hey! Burası neresi böyle? Tabelada kocaman Amasya yazıyor! Hadi bakalım, macera başlasın!"
   },
   {
-   "kim": "anlatici",
-   "metin": "Harfo dağa tırmandı. Kayaların dibinde, dağılmış yedi harf buldu."
+   "kim": "harfo-3",
+   "metin": "Hey! Burası neresi böyle? Tabelada kocaman Amasya yazıyor! Hadi bakalım, macera başlasın!"
   },
   {
-   "kim": "harfo",
-   "metin": "Bu harflerden o unvanı kim kurar? Bence sen yaparsın!",
-   "uslup": "İzleyiciye meydan okur gibi, göz kırparak, eğlenceli söyle"
+   "kim": "harfo-4",
+   "metin": "Hey! Burası neresi böyle? Tabelada kocaman Amasya yazıyor! Hadi bakalım, macera başlasın!"
   },
   {
-   "kim": "anlatici",
-   "metin": "Mührün üstünde yazan kelime neydi? Cevabını yorumlara yaz!"
+   "kim": "teyze-1",
+   "metin": "Gel evladım, gel otur. Önce bir çay iç, sonra sana bu şehrin en büyük sırrını anlatayım."
   },
   {
-   "kim": "anlatici",
-   "metin": "İlk bilenler, bir sonraki bölümde Harfo'nun yardımcısı olacak. Sıradaki durak: çayıyla ünlü bir Karadeniz şehri!",
-   "uslup": "Sıcak, heyecan verici, bir sonraki bölümü merakla bekletir gibi söyle"
+   "kim": "teyze-2",
+   "metin": "Gel evladım, gel otur. Önce bir çay iç, sonra sana bu şehrin en büyük sırrını anlatayım."
+  },
+  {
+   "kim": "teyze-3",
+   "metin": "Gel evladım, gel otur. Önce bir çay iç, sonra sana bu şehrin en büyük sırrını anlatayım."
   }
  ]
 }
