@@ -1,0 +1,15 @@
+{
+ "no": 1,
+ "baslik": "HARFO VE KAYIP ALFABE",
+ "plaka": 5,
+ "il_ad": "AMASYA",
+ "kelime": "ŞEHZADE",
+ "cark": "ZERŞAKDHE",
+ "tuzak": "RK",
+ "bilmece": "Tahta hazırlananlara ne denirdi?",
+ "sol": "KALE",
+ "sag": "ÇARŞI",
+ "cevap": "ŞEHZADE",
+ "ses": "ses",
+ "sahneler": ["acilis", "karga", "yol", "tabela", "sehir", "teyze", "teyze", "teyze", "cark", "kacis", "secim", "cagri"]
+}
