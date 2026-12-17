@@ -50,6 +50,28 @@ if [ "$MOTOR" = video ]; then
 import base64, json, sys, time, urllib.error, urllib.request
 from google.oauth2 import service_account
 import google.auth.transport.requests
+
+# --- Harcama sınırı (kullanıcı onayı 17.12.2026: kart çekimi olmasın) ---
+# Tahmini maliyet deftere yazılır; toplam 3000 TL'yi geçecekse ya da 10 Mart 2027'den sonraysa üretim yapılmaz.
+import datetime as _dt, fcntl as _fc
+DEFTER = '/var/lib/harfingo/ai-harcama.json'; SINIR_TL = 3000.0; SON_GUN = _dt.date(2027, 3, 10)
+def harca(tl, ne):
+    if _dt.date.today() >= SON_GUN:
+        raise SystemExit(f'yapay zekâ üretimi kapalı: {SON_GUN} sonrası (deneme kredisi bitişi öncesi güvenlik)')
+    with open(DEFTER, 'a+') as f:
+        _fc.flock(f, _fc.LOCK_EX); f.seek(0)
+        try:
+            d_ = json.loads(f.read() or '{}')
+        except ValueError:
+            d_ = {}
+        top = float(d_.get('toplam_tl', 0))
+        if top + tl > SINIR_TL:
+            raise SystemExit(f'harcama sınırı: {top:.0f} + {tl:.0f} TL > {SINIR_TL:.0f} TL')
+        d_['toplam_tl'] = round(top + tl, 2)
+        d_.setdefault('kayit', []).append([_dt.datetime.now().isoformat(timespec='seconds'), ne, tl])
+        d_['kayit'] = d_['kayit'][-500:]
+        f.seek(0); f.truncate(); f.write(json.dumps(d_))
+    print(f'  harcama: +{tl:.1f} TL ({ne}) → toplam {top + tl:.0f}/{SINIR_TL:.0f} TL', flush=True)
 istek, cikti, eski = sys.argv[1:4]
 d = json.load(open(istek, encoding='utf-8'))
 SA = '/etc/harfingo/gcp.json'; proje = json.load(open(SA))['project_id']
@@ -72,6 +94,7 @@ for o in d['ogeler']:
     govde = {'instances': [{'prompt': o['istem'], 'image': {'bytesBase64Encoded': base64.b64encode(gorsel).decode(), 'mimeType': 'image/png'}}],
              'parameters': {'aspectRatio': '9:16', 'durationSeconds': int(o.get('sure', 6)), 'sampleCount': 1,
                             'generateAudio': False, 'resolution': d.get('cozunurluk', '720p'), 'personGeneration': 'allow_adult'}}
+    harca(int(o.get('sure', 6)) * 0.4 * 45, 'veo ' + o['ad'])
     for m in list(modeller):
         try:
             op = post(url(m, 'predictLongRunning'), govde)['name']
@@ -116,6 +139,28 @@ elif [ "$MOTOR" = gorsel ]; then
 # istek: {"motor":"gorsel","model":"gemini-2.5-flash-image","arka":["vertex","gemini"],
 #         "ogeler":[{"ad":"kerem","istem":"...","oran":"9:16","ref":["kerem","eski-is/kerem.png"]}]}
 import base64, json, os, sys, time, urllib.error, urllib.request
+
+# --- Harcama sınırı (kullanıcı onayı 17.12.2026: kart çekimi olmasın) ---
+# Tahmini maliyet deftere yazılır; toplam 3000 TL'yi geçecekse ya da 10 Mart 2027'den sonraysa üretim yapılmaz.
+import datetime as _dt, fcntl as _fc
+DEFTER = '/var/lib/harfingo/ai-harcama.json'; SINIR_TL = 3000.0; SON_GUN = _dt.date(2027, 3, 10)
+def harca(tl, ne):
+    if _dt.date.today() >= SON_GUN:
+        raise SystemExit(f'yapay zekâ üretimi kapalı: {SON_GUN} sonrası (deneme kredisi bitişi öncesi güvenlik)')
+    with open(DEFTER, 'a+') as f:
+        _fc.flock(f, _fc.LOCK_EX); f.seek(0)
+        try:
+            d_ = json.loads(f.read() or '{}')
+        except ValueError:
+            d_ = {}
+        top = float(d_.get('toplam_tl', 0))
+        if top + tl > SINIR_TL:
+            raise SystemExit(f'harcama sınırı: {top:.0f} + {tl:.0f} TL > {SINIR_TL:.0f} TL')
+        d_['toplam_tl'] = round(top + tl, 2)
+        d_.setdefault('kayit', []).append([_dt.datetime.now().isoformat(timespec='seconds'), ne, tl])
+        d_['kayit'] = d_['kayit'][-500:]
+        f.seek(0); f.truncate(); f.write(json.dumps(d_))
+    print(f'  harcama: +{tl:.1f} TL ({ne}) → toplam {top + tl:.0f}/{SINIR_TL:.0f} TL', flush=True)
 istek, cikti, eski = sys.argv[1:4]
 d = json.load(open(istek, encoding='utf-8'))
 model = d.get('model', 'gemini-2.5-flash-image')
@@ -167,6 +212,8 @@ for o in d['ogeler']:
     govde = {'contents': [{'role': 'user', 'parts': parca}],
              'generationConfig': {'responseModalities': ['TEXT', 'IMAGE'], 'imageConfig': {'aspectRatio': o.get('oran', '9:16')}}}
     veri, hata = None, ''
+    if any(x in arka for x in ('sa', 'vertex')):
+        harca(2.0, 'görsel ' + o['ad'])
     for a in [x for x in arka if x not in kapali]:
         for deneme in range(3):
             try:
