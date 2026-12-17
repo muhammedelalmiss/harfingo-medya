@@ -1,0 +1,90 @@
+{
+ "id": "bolum-1c",
+ "ses": "google chirp3-hd",
+ "satirlar": [
+  {
+   "dosya": "00.wav",
+   "sure": 7.52,
+   "metin": "Bir gece, Bay Karmaşa adında sinsi bir karga, Türkçe'nin harflerini çaldı ve hepsini ülkenin dört bir yanına sakladı.",
+   "kim": "anlatici",
+   "ses": "tr-TR-Chirp3-HD-Enceladus"
+  },
+  {
+   "dosya": "01.wav",
+   "sure": 4.281,
+   "metin": "Gak gak! Harfleri bulamazsanız, hiçbir kelime yerinde kalmayacak!",
+   "kim": "karmasa",
+   "ses": "tr-TR-Chirp3-HD-Algenib"
+  },
+  {
+   "dosya": "02.wav",
+   "sure": 4.72,
+   "metin": "Alfabenin bekçisi Harfo, ilk ipucunun peşinden hemen yola koyuldu.",
+   "kim": "anlatici",
+   "ses": "tr-TR-Chirp3-HD-Enceladus"
+  },
+  {
+   "dosya": "03.wav",
+   "sure": 4.96,
+   "metin": "Hey! Tabelada kocaman Amasya yazıyor! Kayıp harf burada bir yerde olmalı!",
+   "kim": "harfo",
+   "ses": "tr-TR-Chirp3-HD-Achird"
+  },
+  {
+   "dosya": "04.wav",
+   "sure": 4.64,
+   "metin": "Yeşilırmak kıyısındaki eski konakların üstünde, kara bir gölge süzülüyordu.",
+   "kim": "anlatici",
+   "ses": "tr-TR-Chirp3-HD-Enceladus"
+  },
+  {
+   "dosya": "05.wav",
+   "sure": 6.64,
+   "metin": "Gel evladım, gel. O karga sabahtan beri kral mezarlarının orada bir kelimeyi saklayıp duruyor.",
+   "kim": "teyze",
+   "ses": "tr-TR-Chirp3-HD-Vindemiatrix"
+  },
+  {
+   "dosya": "06.wav",
+   "sure": 1.72,
+   "metin": "Nasıl bir kelime teyzeciğim?",
+   "kim": "harfo",
+   "ses": "tr-TR-Chirp3-HD-Achird"
+  },
+  {
+   "dosya": "07.wav",
+   "sure": 5.8,
+   "metin": "Bu şehirde yetişip, bir gün tahta geçmeye hazırlananlara ne denirdi? İşte o kelime!",
+   "kim": "teyze",
+   "ses": "tr-TR-Chirp3-HD-Vindemiatrix"
+  },
+  {
+   "dosya": "08.wav",
+   "sure": 6.04,
+   "metin": "Karmaşa kelimeyi karıştırdı, içine de iki tuzak harf sakladı. Yedi harfli kelimeyi bulabilecek misin?",
+   "kim": "anlatici",
+   "ses": "tr-TR-Chirp3-HD-Enceladus"
+  },
+  {
+   "dosya": "09.wav",
+   "sure": 3.142,
+   "metin": "Gak! Beni asla yakalayamazsınız!",
+   "kim": "karmasa",
+   "ses": "tr-TR-Chirp3-HD-Algenib"
+  },
+  {
+   "dosya": "10.wav",
+   "sure": 5.44,
+   "metin": "Karmaşa kaçıyor! Harfo sağdaki çarşıya mı dalsın, yoksa soldaki kaleye mi tırmansın?",
+   "kim": "anlatici",
+   "ses": "tr-TR-Chirp3-HD-Enceladus"
+  },
+  {
+   "dosya": "11.wav",
+   "sure": 5.84,
+   "metin": "Cevabını ve seçimini yorumlara yaz. İlk bilen üç kişinin adı, bir sonraki bölümde!",
+   "kim": "anlatici",
+   "ses": "tr-TR-Chirp3-HD-Enceladus"
+  }
+ ]
+}
