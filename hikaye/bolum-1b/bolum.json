@@ -1,0 +1,37 @@
+{
+ "no": 1,
+ "baslik": "KAYIP MÜHÜR",
+ "plaka": 5,
+ "il_ad": "AMASYA",
+ "nereden": 34,
+ "sonraki": 53,
+ "kelime": "ŞEHZADE",
+ "karisik": "ZEAŞDHE",
+ "ses": "ses dalı: bolum-1b",
+ "sahneler": [
+  "acilis",
+  "harita",
+  "sehir",
+  "teyze",
+  "teyze",
+  "teyze",
+  "dag",
+  "cark",
+  "cark",
+  "cagri"
+ ],
+ "kutu_alt": [
+  0.22,
+  0.45,
+  0.78,
+  1.0
+ ],
+ "kutu_ust": [
+  0.15,
+  0.03,
+  0.85,
+  0.55
+ ],
+ "cevap": "ŞEHZADE",
+ "ipucu": "Amasya'da yetişen prenslerin unvanı · 7 harf"
+}
