@@ -56,6 +56,7 @@ anahtar = os.environ['GEMINI_API_KEY']
 modeller = d.get('modeller') or ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts']
 sesler = d.get('sesler', {})
 bilgi = []
+kapali = set()
 def iste(model, metin, ses):
     govde = {'contents': [{'parts': [{'text': metin}]}],
              'generationConfig': {'responseModalities': ['AUDIO'],
@@ -71,18 +72,22 @@ for i, sat in enumerate(d['satirlar']):
     uslup = sat.get('uslup') or k.get('uslup') or 'Sıcak, merak uyandıran bir masal anlatıcısı gibi, doğal Türkçe ile söyle'
     metin = f"{uslup}: {sat['metin']}"
     pcm = None; son_hata = ''
-    for model in modeller:
-        for deneme in range(6):
+    for model in [m for m in modeller if m not in kapali]:
+        for deneme in range(4):
             try:
                 pcm, mime = iste(model, metin, k.get('ses', 'Charon')); break
             except urllib.error.HTTPError as e:
-                son_hata = f'{model} HTTP {e.code}: ' + e.read().decode(errors='replace')[:300]
+                govde_h = e.read().decode(errors='replace')
+                son_hata = f'{model} HTTP {e.code}: ' + govde_h[:300]
+                if e.code == 429 and ('limit: 0' in govde_h or 'PerDay' in govde_h):
+                    kapali.add(model); print(f'  {model}: kota yok/bitti, sonraki modele geçiliyor', flush=True); break
                 if e.code == 429 or e.code >= 500:
-                    time.sleep(20 + deneme * 15); continue
-                break
+                    time.sleep(15 + deneme * 10); continue
+                kapali.add(model); break
             except Exception as e:
-                son_hata = f'{model} {type(e).__name__}: {e}'; time.sleep(10)
+                son_hata = f'{model} {type(e).__name__}: {e}'; time.sleep(8)
         if pcm:
+            print(f'  {i:02d} {sat.get("kim")} → {model}', flush=True)
             break
     if not pcm:
         raise SystemExit('Gemini TTS başarısız: ' + son_hata)
