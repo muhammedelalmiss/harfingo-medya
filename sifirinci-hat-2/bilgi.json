@@ -1,0 +1,90 @@
+{
+ "id": "sifirinci-hat-2",
+ "ses": "google chirp3-hd",
+ "satirlar": [
+  {
+   "dosya": "00.wav",
+   "sure": 4.733,
+   "metin": "Kerem kararını verdi. Sol kapıdan, karanlık servis tüneline girdi.",
+   "kim": "anlatici",
+   "ses": "tr-TR-Chirp3-HD-Enceladus"
+  },
+  {
+   "dosya": "01.wav",
+   "sure": 5.273,
+   "metin": "Dünkü kelime Keseri'ydi. Yolcu listesi boş kaldı; Anons güldü.",
+   "kim": "anlatici",
+   "ses": "tr-TR-Chirp3-HD-Enceladus"
+  },
+  {
+   "dosya": "02.wav",
+   "sure": 5.213,
+   "metin": "Tünel daraldıkça daraldı. Ve sonunda, kocaman bir duvara dayandı.",
+   "kim": "anlatici",
+   "ses": "tr-TR-Chirp3-HD-Enceladus"
+  },
+  {
+   "dosya": "03.wav",
+   "sure": 2.52,
+   "metin": "Çıkmaz mı bu? Burada da mı yol yok?",
+   "kim": "kerem",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "04.wav",
+   "sure": 6.893,
+   "metin": "Duvarın dibinde eski bir alet çantası vardı. İçinde yalnızca, sıfırda durmuş bir cep saati.",
+   "kim": "anlatici",
+   "ses": "tr-TR-Chirp3-HD-Enceladus"
+  },
+  {
+   "dosya": "05.wav",
+   "sure": 6.794,
+   "metin": "Sayın yolcu. Bu duvarı aşmak, sabır ister. Deyimi tamamla.",
+   "kim": "anons",
+   "ses": "tr-TR-Chirp3-HD-Algenib"
+  },
+  {
+   "dosya": "06.wav",
+   "sure": 5.044,
+   "metin": "Uzun, yorucu, bitmeyen bir işin adı. Boşluğu doldur.",
+   "kim": "anons",
+   "ses": "tr-TR-Chirp3-HD-Algenib"
+  },
+  {
+   "dosya": "07.wav",
+   "sure": 4.853,
+   "metin": "Duvardaki taşlar harflere dönüştü. Ama ikisi, yalan söylüyordu.",
+   "kim": "anlatici",
+   "ses": "tr-TR-Chirp3-HD-Enceladus"
+  },
+  {
+   "dosya": "08.wav",
+   "sure": 3.413,
+   "metin": "Tavandan toz dökülmeye başladı. Süre işliyor.",
+   "kim": "anlatici",
+   "ses": "tr-TR-Chirp3-HD-Enceladus"
+  },
+  {
+   "dosya": "09.wav",
+   "sure": 3.0,
+   "metin": "Tamam. Sakin ol Kerem. Düşün.",
+   "kim": "kerem",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "10.wav",
+   "sure": 8.694,
+   "metin": "Duvar açılırsa iki yol göreceksin. Solda paslı bir asansör. Sağda, raylarda kendi kendine yürüyen bir ışık.",
+   "kim": "anons",
+   "ses": "tr-TR-Chirp3-HD-Algenib"
+  },
+  {
+   "dosya": "11.wav",
+   "sure": 7.553,
+   "metin": "Kelimeyi ve kapıyı yorumlara yaz. Takip et, beğen. Kerem'in kaderini sen seç.",
+   "kim": "anlatici",
+   "ses": "tr-TR-Chirp3-HD-Enceladus"
+  }
+ ]
+}
