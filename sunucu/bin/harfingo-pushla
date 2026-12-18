@@ -169,13 +169,15 @@ def gunluk(d, simdi):
 
 def tek_seferlik(d, simdi):
     """sunucu/tek_seferlik.json: onaylı, bir kez çalışacak kampanyalar (sabit ödül kodu + tüm oyunculara bildirim).
-    Her kayıt id'siyle bir kez işlenir; yalnızca 10:00-21:00 arası."""
+    Her kayıt id'siyle bir kez işlenir; yalnızca 10:00-21:00 arası; "basla" varsa o andan (TR) sonra."""
     if not (10 <= simdi.hour < 21):
         return
     liste = oku(Path('/opt/harfingo/repo/sunucu/tek_seferlik.json'), [])
     yapilan = d.setdefault('tek', [])
     for k in liste:
         if k.get('id') in yapilan:
+            continue
+        if k.get('basla') and simdi.strftime('%Y-%m-%d %H:%M') < k['basla']:   # "YYYY-AA-GG SS:DD" (TR) öncesi bekler
             continue
         yapilan.append(k['id']); kaydet(d)
         kod = k.get('kod')
