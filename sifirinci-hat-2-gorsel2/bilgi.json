@@ -1,0 +1,19 @@
+{
+ "id": "sifirinci-hat-2-gorsel2",
+ "tur": "gorsel",
+ "model": "gemini-2.5-flash-image",
+ "ogeler": [
+  {
+   "ad": "b03",
+   "dosya": "b03.png"
+  },
+  {
+   "ad": "b07",
+   "dosya": "b07.png"
+  },
+  {
+   "ad": "b09",
+   "dosya": "b09.png"
+  }
+ ]
+}
