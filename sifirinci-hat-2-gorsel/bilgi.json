@@ -1,0 +1,47 @@
+{
+ "id": "sifirinci-hat-2-gorsel",
+ "tur": "gorsel",
+ "model": "gemini-2.5-flash-image",
+ "ogeler": [
+  {
+   "ad": "b01",
+   "dosya": "b01.png"
+  },
+  {
+   "ad": "b02",
+   "dosya": "b02.png"
+  },
+  {
+   "ad": "b03",
+   "dosya": "b03.png"
+  },
+  {
+   "ad": "b04",
+   "dosya": "b04.png"
+  },
+  {
+   "ad": "b05",
+   "dosya": "b05.png"
+  },
+  {
+   "ad": "b06",
+   "dosya": "b06.png"
+  },
+  {
+   "ad": "b07",
+   "dosya": "b07.png"
+  },
+  {
+   "ad": "b08",
+   "dosya": "b08.png"
+  },
+  {
+   "ad": "b09",
+   "dosya": "b09.png"
+  },
+  {
+   "ad": "b10",
+   "dosya": "b10.png"
+  }
+ ]
+}
