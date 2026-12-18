@@ -4,7 +4,7 @@
 Davet kodu : Her oyuncunun kalıcı 6 haneli kodu (ör. HRF4KQ). Arkadaşı bu kodu girince:
              - arkadaş hemen DAVETLI_ALTIN alır (bir hesap yalnızca bir kez davet kodu kullanabilir,
                yalnızca ilk 30 seviyede, kendi kodunu kullanamaz),
-             - davet eden, arkadaşı 5. seviyeye ulaşınca DAVETCI_ALTIN kazanır (en fazla 10 arkadaş için);
+             - davet eden, arkadaşı DAVET_SEVIYE. seviyeye ulaşınca DAVETCI_ALTIN kazanır (en fazla 10 arkadaş için);
                ödül oyunu bir sonraki açışında hesabına eklenir.
 Seviye bilgisi oyunun gönderdiği nabızdan (oyuncu_durum.db) okunur.
 """
@@ -13,10 +13,10 @@ import sqlite3
 import time
 from pathlib import Path
 
-DAVETLI_ALTIN = 100
-DAVETCI_ALTIN = 200
+DAVETLI_ALTIN = 150
+DAVETCI_ALTIN = 300
 DAVETCI_SINIR = 10
-DAVET_SEVIYE = 5          # arkadaş bu seviyeye gelince davet edene ödül
+DAVET_SEVIYE = 3          # arkadaş bu seviyeye gelince davet edene ödül
 DAVETLI_EN_FAZLA_SEVIYE = 30
 HARF = 'ABCDEFGHJKLMNPRSTUVYZ23456789'  # karışan harfler (O/0, I/1) yok
 
