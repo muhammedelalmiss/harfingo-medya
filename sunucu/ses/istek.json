@@ -1,14 +1,91 @@
-{"id":"sifirinci-hat-2","motor":"chirp","sesler":{"anlatici":{"ses":"Enceladus","hiz":0.95},"kerem":{"ses":"Orus"},"anons":{"ses":"Algenib","hiz":0.9}},"satirlar":[
-{"kim":"anlatici","metin":"Kerem kararını verdi. Sol kapıdan, karanlık servis tüneline girdi."},
-{"kim":"anlatici","metin":"Dünkü kelime Keseri'ydi. Yolcu listesi boş kaldı; Anons güldü."},
-{"kim":"anlatici","metin":"Tünel daraldıkça daraldı. Ve sonunda, kocaman bir duvara dayandı."},
-{"kim":"kerem","metin":"Çıkmaz mı bu? Burada da mı yol yok?"},
-{"kim":"anlatici","metin":"Duvarın dibinde eski bir alet çantası vardı. İçinde yalnızca, sıfırda durmuş bir cep saati."},
-{"kim":"anons","metin":"Sayın yolcu. Bu duvarı aşmak, sabır ister. Deyimi tamamla."},
-{"kim":"anons","metin":"Uzun, yorucu, bitmeyen bir işin adı. Boşluğu doldur."},
-{"kim":"anlatici","metin":"Duvardaki taşlar harflere dönüştü. Ama ikisi, yalan söylüyordu."},
-{"kim":"anlatici","metin":"Tavandan toz dökülmeye başladı. Süre işliyor."},
-{"kim":"kerem","metin":"Tamam. Sakin ol Kerem. Düşün."},
-{"kim":"anons","metin":"Duvar açılırsa iki yol göreceksin. Solda paslı bir asansör. Sağda, raylarda kendi kendine yürüyen bir ışık."},
-{"kim":"anlatici","metin":"Kelimeyi ve kapıyı yorumlara yaz. Takip et, beğen. Kerem'in kaderini sen seç."}
-]}
+{
+ "id": "sifirinci-hat-2-gorsel",
+ "motor": "gorsel",
+ "model": "gemini-2.5-flash-image",
+ "arka": [
+  "sa"
+ ],
+ "ogeler": [
+  {
+   "ad": "b01",
+   "oran": "9:16",
+   "ref": [
+    "sifirinci-hat-test/kerem.png",
+    "sifirinci-hat-test/s01.png"
+   ],
+   "istem": "The man is the same character as in the reference images (same face, hair, mustard hoodie, navy jacket, earbuds, backpack). Shot from behind: he steps through an old metal door into a dark narrow underground service tunnel lined with pipes and cables, his phone flashlight cutting through dust, the red light of the metro carriage behind him, ominous and gripping. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
+  },
+  {
+   "ad": "b02",
+   "oran": "9:16",
+   "ref": [
+    "sifirinci-hat-test/kerem.png",
+    "sifirinci-hat-test/s01.png"
+   ],
+   "istem": "The man is the same character as in the reference images (same face, hair, mustard hoodie, navy jacket, earbuds, backpack). Wide shot: the narrow service tunnel ends at a massive ancient wall of large weathered stone blocks blocking the way completely; he looks tiny standing in front of it, lit only by his phone flashlight, dust in the beam. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
+  },
+  {
+   "ad": "b03",
+   "oran": "9:16",
+   "ref": [
+    "sifirinci-hat-test/kerem.png",
+    "sifirinci-hat-test/s01.png"
+   ],
+   "istem": "The man is the same character as in the reference images (same face, hair, mustard hoodie, navy jacket, earbuds, backpack). Close-up of his face in the dark tunnel, lit from below by his phone flashlight, frustration turning into fearful determination, sweat on his brow, dust particles floating. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
+  },
+  {
+   "ad": "b04",
+   "oran": "9:16",
+   "ref": [],
+   "istem": "Close-up on the dusty tunnel floor at the base of a stone wall: an old open rusty metal toolbox, inside it lies an antique brass pocket watch with a plain blank dial and both hands pointing straight up, lit by a flashlight beam, mysterious. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
+  },
+  {
+   "ad": "b05",
+   "oran": "9:16",
+   "ref": [
+    "sifirinci-hat-test/kerem.png",
+    "sifirinci-hat-test/s01.png"
+   ],
+   "istem": "The man is the same character as in the reference images (same face, hair, mustard hoodie, navy jacket, earbuds, backpack). Low angle: he looks up at an old dusty brass horn loudspeaker mounted high on the tunnel's stone wall, glowing with faint amber light, cables hanging, his worried face lit warmly from above. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
+  },
+  {
+   "ad": "b06",
+   "oran": "9:16",
+   "ref": [
+    "sifirinci-hat-test/kerem.png",
+    "sifirinci-hat-test/s01.png"
+   ],
+   "istem": "The man is the same character as in the reference images (same face, hair, mustard hoodie, navy jacket, earbuds, backpack). The huge stone wall in front of him: several stone blocks glow golden from inside like blank square tiles (no markings), he reaches out his hand to touch one, magical warm light on his face in the dark tunnel. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
+  },
+  {
+   "ad": "b07",
+   "oran": "9:16",
+   "ref": [
+    "sifirinci-hat-test/kerem.png",
+    "sifirinci-hat-test/s01.png"
+   ],
+   "istem": "The man is the same character as in the reference images (same face, hair, mustard hoodie, navy jacket, earbuds, backpack). Dust and small pebbles falling from the cracking tunnel ceiling, he shields his head with his arm, red emergency light pulsing, urgency and tension, dramatic tilted angle. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
+  },
+  {
+   "ad": "b08",
+   "oran": "9:16",
+   "ref": [],
+   "istem": "An old rusty industrial cage elevator with a folding metal gate standing open at the bottom of a dark shaft, a single dim bulb swinging above it, mysterious and inviting. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
+  },
+  {
+   "ad": "b09",
+   "oran": "9:16",
+   "ref": [],
+   "istem": "Metro rails disappearing into a dark tunnel, a single small glowing orb of white light floating just above the rails moving away by itself, faint reflections on the rails, eerie and beautiful. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
+  },
+  {
+   "ad": "b10",
+   "oran": "9:16",
+   "ref": [
+    "sifirinci-hat-test/kerem.png",
+    "sifirinci-hat-test/s01.png"
+   ],
+   "istem": "The man is the same character as in the reference images (same face, hair, mustard hoodie, navy jacket, earbuds, backpack). Shot from behind: he stands in front of an opened stone wall at a fork; on the left an old rusty cage elevator with a dim swinging bulb, on the right metro rails with a floating glowing light moving into the dark; he looks from one to the other, epic symmetrical composition. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
+  }
+ ]
+}
