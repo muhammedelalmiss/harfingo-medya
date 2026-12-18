@@ -1,4 +1,5 @@
 === 09:00 | story | gun13/story1.jpg | alt: Dünün cevabı: UZUN MEHMET
+=== 11:00 | story | etkinlik/yilbasi-takvim-story.jpg | alt: Yılbaşı Takvimi başladı: 20-31 Aralık her gün bir hediye kutusu, hediye kodu YILBASI
 === 12:30 | reel | gun13/reel1.mp4 | alt: BUL BAKALIM #15: harfleri eksik bir deyim
 🎯 BUL BAKALIM #15 · Deyimi tamamla!
 
