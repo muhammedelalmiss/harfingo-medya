@@ -1,95 +1,14 @@
-{
- "id": "sifirinci-hat-gorsel2",
- "motor": "gorsel",
- "model": "gemini-2.5-flash-image",
- "arka": [
-  "sa"
- ],
- "ogeler": [
-  {
-   "ad": "k03",
-   "oran": "9:16",
-   "ref": [
-    "sifirinci-hat-test/kerem.png",
-    "sifirinci-hat-test/s01.png"
-   ],
-   "istem": "The man is the same character as in the reference images (same face, hair, mustard hoodie, navy jacket, earbuds, backpack). Inside the night metro carriage: the train is braking hard, fluorescent lights flickering, he looks up from his phone startled and confused, grabbing the pole; passengers in the background lurch forward. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
-  },
-  {
-   "ad": "k04",
-   "oran": "9:16",
-   "ref": [
-    "sifirinci-hat-test/kerem.png",
-    "sifirinci-hat-test/s01.png"
-   ],
-   "istem": "The man is the same character as in the reference images (same face, hair, mustard hoodie, navy jacket, earbuds, backpack). The same carriage now dark, only a red emergency light glowing; every seat is empty, he stands completely alone gripping a pole, looking around in fear; floating dust in the red light; eerie silence. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
-  },
-  {
-   "ad": "k05",
-   "oran": "9:16",
-   "ref": [
-    "sifirinci-hat-test/kerem.png",
-    "sifirinci-hat-test/s01.png"
-   ],
-   "istem": "The man is the same character as in the reference images (same face, hair, mustard hoodie, navy jacket, earbuds, backpack). Low angle: he looks up at a large blank glowing amber screen mounted above the carriage door that casts warm light on his worried face in the dark red carriage; the screen is empty and glowing. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
-  },
-  {
-   "ad": "k06",
-   "oran": "9:16",
-   "ref": [
-    "sifirinci-hat-test/kerem.png",
-    "sifirinci-hat-test/s01.png"
-   ],
-   "istem": "The man is the same character as in the reference images (same face, hair, mustard hoodie, navy jacket, earbuds, backpack). Tight close-up of his face in near darkness, lit only from below by his phone flashlight, sweat on his forehead, eyes determined and scared, red emergency light rim. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
-  },
-  {
-   "ad": "k07",
-   "oran": "9:16",
-   "ref": [
-    "sifirinci-hat-test/kerem.png",
-    "sifirinci-hat-test/s01.png"
-   ],
-   "istem": "The man is the same character as in the reference images (same face, hair, mustard hoodie, navy jacket, earbuds, backpack). The dark carriage is tilted at an angle, a dozen small square glowing golden tiles (blank, no letters) are scattered across the floor; he is on his knees reaching for them, lit by his phone flashlight; dramatic angle. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
-  },
-  {
-   "ad": "k08",
-   "oran": "9:16",
-   "ref": [
-    "sifirinci-hat-test/kerem.png",
-    "sifirinci-hat-test/s01.png"
-   ],
-   "istem": "The man is the same character as in the reference images (same face, hair, mustard hoodie, navy jacket, earbuds, backpack). Close-up of his hand holding one small square glowing golden blank tile, red pulsing countdown light reflecting on his fingers and face in the background, tension. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
-  },
-  {
-   "ad": "k09",
-   "oran": "9:16",
-   "ref": [
-    "sifirinci-hat-test/kerem.png",
-    "sifirinci-hat-test/s01.png"
-   ],
-   "istem": "The man is the same character as in the reference images (same face, hair, mustard hoodie, navy jacket, earbuds, backpack). Shot from behind him: the metro doors slide open in front of him revealing cold mist and darkness beyond; he stands in the doorway as a silhouette, red light behind him. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
-  },
-  {
-   "ad": "k10a",
-   "oran": "9:16",
-   "ref": [],
-   "istem": "A dark narrow underground service tunnel with pipes and cables along the walls, a single flashlight beam cutting through, faint footprints in the dust, mysterious and threatening. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
-  },
-  {
-   "ad": "k10b",
-   "oran": "9:16",
-   "ref": [],
-   "istem": "An abandoned old metro platform flooded with shin-deep still water, a single flickering fluorescent light, tiled walls (no writing), reflections in the water, eerie and beautiful. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
-  },
-  {
-   "ad": "k11",
-   "oran": "9:16",
-   "ref": [
-    "sifirinci-hat-test/kerem.png",
-    "sifirinci-hat-test/s01.png"
-   ],
-   "istem": "The man is the same character as in the reference images (same face, hair, mustard hoodie, navy jacket, earbuds, backpack). Shot from behind: he stands at a fork in an underground station; on the left a dark service tunnel, on the right a flooded abandoned platform with a flickering light; he looks from one to the other, epic symmetrical composition. Style: high-end stylized cinematic 3D animation like a modern animated feature film (original), dramatic cinematic lighting, rich colors, subtle film grain, shallow depth of field. Absolutely no text, no letters, no numbers, no signs with writing, no logos, no watermarks."
-  }
- ],
- "deneme": 2
-}
+{"id":"sifirinci-hat-2","motor":"chirp","sesler":{"anlatici":{"ses":"Enceladus","hiz":0.95},"kerem":{"ses":"Orus"},"anons":{"ses":"Algenib","hiz":0.9}},"satirlar":[
+{"kim":"anlatici","metin":"Kerem kararını verdi. Sol kapıdan, karanlık servis tüneline girdi."},
+{"kim":"anlatici","metin":"Dünkü kelime Keseri'ydi. Yolcu listesi boş kaldı; Anons güldü."},
+{"kim":"anlatici","metin":"Tünel daraldıkça daraldı. Ve sonunda, kocaman bir duvara dayandı."},
+{"kim":"kerem","metin":"Çıkmaz mı bu? Burada da mı yol yok?"},
+{"kim":"anlatici","metin":"Duvarın dibinde eski bir alet çantası vardı. İçinde yalnızca, sıfırda durmuş bir cep saati."},
+{"kim":"anons","metin":"Sayın yolcu. Bu duvarı aşmak, sabır ister. Deyimi tamamla."},
+{"kim":"anons","metin":"Uzun, yorucu, bitmeyen bir işin adı. Boşluğu doldur."},
+{"kim":"anlatici","metin":"Duvardaki taşlar harflere dönüştü. Ama ikisi, yalan söylüyordu."},
+{"kim":"anlatici","metin":"Tavandan toz dökülmeye başladı. Süre işliyor."},
+{"kim":"kerem","metin":"Tamam. Sakin ol Kerem. Düşün."},
+{"kim":"anons","metin":"Duvar açılırsa iki yol göreceksin. Solda paslı bir asansör. Sağda, raylarda kendi kendine yürüyen bir ışık."},
+{"kim":"anlatici","metin":"Kelimeyi ve kapıyı yorumlara yaz. Takip et, beğen. Kerem'in kaderini sen seç."}
+]}
