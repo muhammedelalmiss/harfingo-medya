@@ -22,6 +22,7 @@
 
 ## Kullanılan deyimler (tekrar etme)
 - Bölüm 1: NALINCI KESERİ GİBİ KENDİNE YONTMAK → KESERİ (tuzak T, A). Seçim: SOL servis tüneli / SAĞ su basmış peron.
+- Bölüm 2: İĞNEYLE KUYU KAZMAK → İĞNEYLE (tuzak A, R). Seçim: SOL paslı asansör / SAĞ yürüyen ışık (raylarda kendi kendine giden ışık). Bölüm 1 sonucu: seyirci sonucu okunamadı (sonuç adresine erişim yok) → Kerem SOL servis tünelini seçti, oy 0/0, doğru sayısı bilinmiyor, yolcu listesi boş. Yeni ipucu: duvar dibindeki alet çantasında sıfırda durmuş eski cep saati (ileride dedeyle bağlanabilir).
 
 ## Seslendirme (Chirp 3 HD)
 - anlatici: Enceladus, hiz 0.95 · kerem: Orus · anons: Algenib, hiz 0.9 (montajda hoparlör filtresi uygulanır)

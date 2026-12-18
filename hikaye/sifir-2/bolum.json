@@ -1,0 +1,202 @@
+{
+ "no": 2,
+ "gorsel": [
+  "/home/claude/ses-dal/sifirinci-hat-2-gorsel2",
+  "/home/claude/ses-dal/sifirinci-hat-2-gorsel",
+  "/home/claude/ses-dal/sifirinci-hat-gorsel2",
+  "/home/claude/ses-dal/sifirinci-hat-test"
+ ],
+ "ses": "/home/claude/ses-dal/sifirinci-hat-2",
+ "deyim": [
+  "",
+  "KUYU KAZMAK"
+ ],
+ "kelime": "İĞNEYLE",
+ "karisik": "YEAİLRĞEN",
+ "tuzak": "AR",
+ "tuzak_i": [
+  2,
+  5
+ ],
+ "sol": "PASLI ASANSÖR",
+ "sag": "YÜRÜYEN IŞIK",
+ "bol": [
+  "b08",
+  "b09"
+ ],
+ "oy": {
+  "sol": 0,
+  "sag": 0
+ },
+ "secilen": "SOL · SERVİS TÜNELİ",
+ "dun_kelime": "KESERİ",
+ "yolcular": [],
+ "plan": [
+  {
+   "g": "b01",
+   "efekt": [
+    "titreme"
+   ],
+   "katman": [
+    "sonuc"
+   ],
+   "zoom": [
+    1.0,
+    1.15
+   ],
+   "vurus": true
+  },
+  {
+   "g": "k10a",
+   "katman": [
+    "yolcular"
+   ],
+   "zoom": [
+    1.05,
+    1.15
+   ],
+   "gecis": 0.5,
+   "karart": true
+  },
+  {
+   "g": "b02",
+   "efekt": [
+    "sarsinti"
+   ],
+   "zoom": [
+    1.0,
+    1.18
+   ],
+   "vurus": true,
+   "gecis": 0.3
+  },
+  {
+   "g": "b03",
+   "efekt": [
+    "titreme"
+   ],
+   "zoom": [
+    1.05,
+    1.2
+   ],
+   "odak": [
+    0.45,
+    0.32,
+    0.45,
+    0.27
+   ]
+  },
+  {
+   "g": "b04",
+   "efekt": [
+    "karanlik"
+   ],
+   "zoom": [
+    1.0,
+    1.2
+   ],
+   "gecis": 0.5,
+   "karart": true
+  },
+  {
+   "g": "b05",
+   "efekt": [
+    "alarm"
+   ],
+   "katman": [
+    "deyim"
+   ],
+   "zoom": [
+    1.0,
+    1.1
+   ],
+   "vurus": true
+  },
+  {
+   "g": "b05",
+   "efekt": [
+    "alarm"
+   ],
+   "katman": [
+    "deyim_kucuk"
+   ],
+   "zoom": [
+    1.1,
+    1.22
+   ]
+  },
+  {
+   "g": "b06",
+   "efekt": [
+    "alarm"
+   ],
+   "katman": [
+    "deyim_kucuk",
+    "harfler"
+   ],
+   "zoom": [
+    1.05,
+    1.15
+   ],
+   "ek": 1.2,
+   "altyazi_y": 1560
+  },
+  {
+   "g": "b07",
+   "efekt": [
+    "egik",
+    "sarsinti",
+    "alarm"
+   ],
+   "katman": [
+    "deyim_kucuk",
+    "sayac"
+   ],
+   "zoom": [
+    1.0,
+    1.12
+   ],
+   "sarsinti": 10,
+   "vurus": true
+  },
+  {
+   "g": "b03",
+   "efekt": [
+    "alarm"
+   ],
+   "katman": [
+    "deyim_kucuk",
+    "sayac"
+   ],
+   "zoom": [
+    1.2,
+    1.3
+   ],
+   "odak": [
+    0.45,
+    0.3,
+    0.45,
+    0.3
+   ]
+  },
+  {
+   "g": "bolunmus",
+   "katman": [
+    "secim"
+   ],
+   "vurus": true,
+   "altyazi_y": 1410
+  },
+  {
+   "g": "b10",
+   "katman": [
+    "cagri"
+   ],
+   "zoom": [
+    1.0,
+    1.1
+   ],
+   "gecis": 0.5
+  }
+ ]
+}

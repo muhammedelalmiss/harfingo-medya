@@ -311,8 +311,10 @@ def kaplama(b, a, u, t):
             gen = 940 * k
             d.rounded_rectangle([W / 2 - gen / 2, 230, W / 2 + gen / 2, 640], 40, fill=(8, 8, 12, 225), outline=(255, 205, 90, 255), width=5)
         if k > 0.9:
-            text_c(d, W / 2, 255, 'SİZ SEÇTİNİZ', 62, (255, 205, 90))
-            for i, (ad, n) in enumerate((('SOL', sol), ('SAĞ', sag))):
+            if sol + sag == 0:   # oy yok/okunamadı: Kerem kendisi seçti
+                text_c(d, W / 2, 255, 'KEREM KARAR VERDİ', 62, (255, 205, 90))
+                text_c(d, W / 2, 360, b.get('secilen', ''), 58, (255, 255, 255))
+            for i, (ad, n) in enumerate((('SOL', sol), ('SAĞ', sag)) if sol + sag else ()):
                 y = 370 + i * 90; oran = n / top; dol = clamp((u - 0.4) / 0.8) * oran
                 d.rounded_rectangle([170, y, 910, y + 64], 32, fill=(40, 40, 48, 255))
                 if dol > 0.02:
