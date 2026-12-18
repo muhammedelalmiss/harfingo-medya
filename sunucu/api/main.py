@@ -129,7 +129,7 @@ def ses_log(k: str = ''):
 
 
 @app.get('/v1/hikaye-sonuc')
-def hikaye_sonuc(k: str = ''):
+def hikaye_sonuc(k: str = '', duz: int = 0):
     """Sıfırıncı Hat bölümlerinin yorum sayımı (SOL/SAĞ oyları, ilk doğru 3 Instagram kullanıcı adı). Anahtarlı."""
     import hmac
     try:
@@ -142,6 +142,11 @@ def hikaye_sonuc(k: str = ''):
         d = json.loads(Path('/var/lib/harfingo/hikaye-sonuc.json').read_text(encoding='utf-8'))
     except (OSError, ValueError):
         d = {}
+    if duz:   # düz metin: WebFetch özetleyicisi JSON'u bozmadan aktarabilsin
+        satir = [f"BOLUM {n}: SOL={v.get('sol', 0)} SAG={v.get('sag', 0)} DOGRU={v.get('dogru', 0)} YORUM={v.get('yorum', 0)} "
+                 f"ILK3={','.join(v.get('ilk3') or []) or '-'} GUNCEL={v.get('guncel', '')}"
+                 for n, v in sorted(d.items(), key=lambda x: int(x[0]))]
+        return PlainTextResponse('\n'.join(satir) or 'VERI YOK', headers={'Cache-Control': 'no-store'})
     return JSONResponse(d, headers={'Cache-Control': 'no-store'})
 
 
