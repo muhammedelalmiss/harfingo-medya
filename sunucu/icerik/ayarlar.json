@@ -1,34 +1,40 @@
 {
-  "_aciklama": "Uygulama ayarları. Değiştirip GitHub'a gönderince 5 dk içinde yayına çıkar; uygulama açılışta okur. Boş metin/0 = kapalı. Tarihler YYYY-AA-GG (o gün dahil).",
-  "duyuru": {
-    "id": "ig-bulbakalim-1",
-    "baslik": "Instagram'da BUL BAKALIM 🎯",
-    "metin": "Her gün yeni bulmaca! Cevabı yorumlara ilk yazan ertesi sabah story'de 🥇",
-    "buton": "Takip et",
-    "link": "https://www.instagram.com/harfingo",
-    "bitis": "2026-12-31"
-  },
-  "etkinlik": {
-    "altin_carpani": 1,
-    "bitis": ""
-  },
-  "reklam": {
-    "gecis_kapali": false,
-    "gecis_ilk_seviye": 10,
-    "gecis_seviye_arasi": 2,
-    "gecis_saniye": 150,
-    "odullu_gunluk": 10
-  },
-  "satin_alma": {
-    "dogrulama": true
-  },
-  "guncelleme": {
-    "en_dusuk_kod": 0,
-    "onerilen_kod": 0,
-    "mesaj": ""
-  },
-  "degerlendirme": {
-    "acik": true,
-    "seviye": 15
-  }
+ "_aciklama": "Uygulama ayarları. Değiştirip GitHub'a gönderince 5 dk içinde yayına çıkar; uygulama açılışta okur. Boş metin/0 = kapalı. Tarihler YYYY-AA-GG (o gün dahil).",
+ "duyuru": {
+  "id": "yilbasi-takvim-2026",
+  "baslik": "🎄 Yılbaşı Takvimi geliyor!",
+  "metin": "20–31 Aralık her gün bir hediye kutusu + yeni Günlük Görevler. Yeni sürüm için güncelle!",
+  "buton": "Güncelle",
+  "link": "https://play.google.com/store/apps/details?id=com.harfingo.harfingo",
+  "bitis": "2026-12-31"
+ },
+ "etkinlik": {
+  "altin_carpani": 1,
+  "bitis": ""
+ },
+ "reklam": {
+  "gecis_kapali": false,
+  "gecis_ilk_seviye": 10,
+  "gecis_seviye_arasi": 2,
+  "gecis_saniye": 150,
+  "odullu_gunluk": 10
+ },
+ "satin_alma": {
+  "dogrulama": true
+ },
+ "guncelleme": {
+  "en_dusuk_kod": 0,
+  "onerilen_kod": 0,
+  "mesaj": ""
+ },
+ "degerlendirme": {
+  "acik": true,
+  "seviye": 15
+ },
+ "takvim": {
+  "bas": "2026-12-20",
+  "gun": 12,
+  "ad": "Yılbaşı Takvimi",
+  "kapali": false
+ }
 }
