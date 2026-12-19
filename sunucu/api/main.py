@@ -128,6 +128,30 @@ def ses_log(k: str = ''):
     return JSONResponse({'satirlar': satir}, headers={'Cache-Control': 'no-store'})
 
 
+@app.get('/v1/tutma')
+async def tutma(k: str = ''):
+    """Oyuncu tutma raporu (geri dönüş, aktiflik, bırakılan yerler, zor bölümler) düz metin; anahtarlı, oyuncu adı yok."""
+    import hmac, re as _r
+    try:
+        beklenen = json.loads(Path('/opt/harfingo/repo/instagram/istatistik-anahtar.json').read_text(encoding='utf-8'))['sha256']
+    except (OSError, ValueError, KeyError):
+        return PlainTextResponse('veri yok', status_code=503)
+    if not k or not hmac.compare_digest(hashlib.sha256(k.encode()).hexdigest(), beklenen):
+        return PlainTextResponse('yetkisiz', status_code=403)
+    def oku():
+        from datetime import datetime as _d
+        from harfingo import ayar as h_ayar, db as h_db
+        from harfingo.oyuncu import analiz
+        with h_db.baglan(h_ayar.DB_DSN + ' connect_timeout=3') as c:
+            return analiz.rapor(c, _d.now(h_ayar.TR).date())
+    try:
+        metin = await run_in_threadpool(oku)
+    except Exception as e:
+        return PlainTextResponse(f'hata: {type(e).__name__}', status_code=500)
+    metin = _r.sub(r'(Kayıp riski: \d+ oyuncu 3–14 gündür girmedi)\. En ilerdekiler: .*', r'\1.', metin)
+    return PlainTextResponse(metin, headers={'Cache-Control': 'no-store'})
+
+
 @app.get('/v1/hikaye-sonuc')
 def hikaye_sonuc(k: str = '', duz: int = 0):
     """Sıfırıncı Hat bölümlerinin yorum sayımı (SOL/SAĞ oyları, ilk doğru 3 Instagram kullanıcı adı). Anahtarlı."""
