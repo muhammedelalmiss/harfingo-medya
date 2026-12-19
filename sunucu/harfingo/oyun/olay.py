@@ -24,7 +24,7 @@ def dogrula(govde):
         raise ValueError('olaylar')
     out = []
     for o in olaylar[:EN_FAZLA]:
-        if not isinstance(o, dict) or o.get('olay') not in ('basla', 'bitir', 'birak') or o.get('tur') not in ('seviye', 'gunun_sehri'):
+        if not isinstance(o, dict) or o.get('olay') not in ('basla', 'bitir', 'birak') or o.get('tur') not in ('seviye', 'gunun_sehri', 'kelime_tahmin', 'bil_bakalim'):
             continue
         harfler = str(o.get('harfler', ''))
         if not _HARF.match(harfler):
