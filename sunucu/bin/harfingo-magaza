@@ -1,0 +1,69 @@
+#!/opt/harfingo/venv/bin/python
+"""Play Store mağaza metinlerini (play/magaza.json) Google Play'e uygular.
+
+update.sh, play/magaza.json değişince bunu bir kez çalıştırır. Önce mevcut metni yedekler
+(/var/lib/harfingo/magaza-yedek-<zaman>.json), sonra başlık/kısa/uzun açıklamayı tek bir düzenlemeyle (edit) yazar
+ve onaylar (commit). Sonuç /var/lib/harfingo/ses.log'a ve Telegram'a yazılır. Kullanıcı onayı: 19.12.2026.
+"""
+import json, sys, time
+from pathlib import Path
+
+sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
+PAKET = 'com.harfingo.harfingo'
+KAYNAK = Path('/opt/harfingo/repo/play/magaza.json')
+LOG = Path('/var/lib/harfingo/ses.log')
+
+
+def log(m):
+    with LOG.open('a', encoding='utf-8') as f:
+        f.write(time.strftime('%Y-%m-%dT%H:%M:%S ') + 'mağaza: ' + m + '\n')
+    print(m, flush=True)
+
+
+def tg(m):
+    try:
+        import play
+        play.telegram(m)
+    except Exception:
+        pass
+
+
+def main():
+    from google.oauth2 import service_account
+    from google.auth.transport.requests import AuthorizedSession
+    d = json.loads(KAYNAK.read_text(encoding='utf-8'))
+    dil = d.get('dil', 'tr-TR')
+    yeni = {'language': dil, 'title': d['baslik'], 'shortDescription': d['kisa'], 'fullDescription': d['uzun']}
+    if len(yeni['title']) > 30 or len(yeni['shortDescription']) > 80 or len(yeni['fullDescription']) > 4000:
+        log('HATA: metin sınırı aşıldı'); return 1
+    s = AuthorizedSession(service_account.Credentials.from_service_account_file(
+        '/etc/harfingo/gcp.json', scopes=['https://www.googleapis.com/auth/androidpublisher']))
+    base = f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PAKET}/edits'
+    e = s.post(base, json={}, timeout=30)
+    if e.status_code != 200:
+        log(f'HATA: düzenleme açılamadı HTTP {e.status_code}: {e.text[:300]}'); return 1
+    eid = e.json()['id']
+    try:
+        eski = s.get(f'{base}/{eid}/listings/{dil}', timeout=30)
+        if eski.status_code == 200:
+            Path(f'/var/lib/harfingo/magaza-yedek-{int(time.time())}.json').write_text(eski.text, encoding='utf-8')
+            o = eski.json()
+            if all(o.get(k) == yeni[k] for k in ('title', 'shortDescription', 'fullDescription')):
+                log('metin zaten güncel'); return 0
+        r = s.put(f'{base}/{eid}/listings/{dil}', json=yeni, timeout=30)
+        if r.status_code != 200:
+            log(f'HATA: liste yazılamadı HTTP {r.status_code}: {r.text[:300]}'); return 1
+        c = s.post(f'{base}/{eid}:commit', timeout=60)
+        if c.status_code != 200:
+            log(f'HATA: onaylanamadı HTTP {c.status_code}: {c.text[:300]}'); return 1
+        eid = None
+        log(f'güncellendi ({dil}): "{yeni["title"]}" · kısa {len(yeni["shortDescription"])} · uzun {len(yeni["fullDescription"])} karakter')
+        tg(f'🛍️ Play Store mağaza metni güncellendi: {yeni["title"]}\n{yeni["shortDescription"]}')
+        return 0
+    finally:
+        if eid:
+            s.delete(f'{base}/{eid}', timeout=30)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

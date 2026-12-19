@@ -717,6 +717,13 @@ if [ -n "$SES_IZ" ] && [ "$SES_IZ" != "$(cat /var/lib/harfingo-ses-iz 2>/dev/nul
     && log "seslendirme başlatıldı" || log "UYARI: seslendirme başlatılamadı"
 fi
 
+# --- Play Store mağaza metni: play/magaza.json değişince Play'e uygula (harfingo-magaza) ----------
+MAGAZA_IZ=$(sha256sum play/magaza.json 2>/dev/null | cut -c1-16 || true)
+if [ -n "$MAGAZA_IZ" ] && [ "$MAGAZA_IZ" != "$(cat /var/lib/harfingo-magaza-iz 2>/dev/null || true)" ] && [ -x /usr/local/sbin/harfingo-magaza ]; then
+  echo "$MAGAZA_IZ" > /var/lib/harfingo-magaza-iz
+  timeout 120 /usr/local/sbin/harfingo-magaza >/dev/null 2>&1 && log "mağaza metni uygulandı" || log "UYARI: mağaza metni uygulanamadı (ses.log)"
+fi
+
 # --- Güvenlik denetimi (yalnızca okur): istek dosyası değişince ya da haftada bir --------------
 DENETIM_IZ=$(cat sunucu/denetim/istek.txt 2>/dev/null || true)
 if [ -f sunucu/bin/harfingo-denetim ] && { [ "$DENETIM_IZ" != "$(cat /var/lib/harfingo-denetim-iz 2>/dev/null || true)" ] || \
