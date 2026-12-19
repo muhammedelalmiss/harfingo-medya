@@ -55,7 +55,13 @@ def main():
             log(f'HATA: liste yazılamadı HTTP {r.status_code}: {r.text[:300]}'); return 1
         c = s.post(f'{base}/{eid}:commit', timeout=60)
         if c.status_code != 200:
-            log(f'HATA: onaylanamadı HTTP {c.status_code}: {c.text[:300]}'); return 1
+            hata = ' '.join(c.text.split())[:500]
+            log(f'onay denemesi 1 HTTP {c.status_code}: {hata}')
+            # Bazı durumlarda Play, değişikliği incelemeye göndermeden kaydetmeyi ister
+            c = s.post(f'{base}/{eid}:commit', params={'changesNotSentForReview': 'true'}, timeout=60)
+            if c.status_code != 200:
+                log(f'HATA: onaylanamadı HTTP {c.status_code}: {" ".join(c.text.split())[:500]}'); return 1
+            log('kaydedildi ama incelemeye gönderilmedi: Play Console > Yayın genel bakışı > "İncelemeye gönder" gerekebilir')
         eid = None
         log(f'güncellendi ({dil}): "{yeni["title"]}" · kısa {len(yeni["shortDescription"])} · uzun {len(yeni["fullDescription"])} karakter')
         tg(f'🛍️ Play Store mağaza metni güncellendi: {yeni["title"]}\n{yeni["shortDescription"]}')
