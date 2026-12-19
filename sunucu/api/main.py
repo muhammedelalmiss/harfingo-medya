@@ -151,12 +151,16 @@ async def tutma(k: str = '', zor: int = 0):
                   SELECT o.tur, coalesce(o.bolum, '') AS bolum, o.harf_anahtari, max(o.plaka) AS plaka,
                          count(DISTINCT o.uid) FILTER (WHERE o.olay = 'basla') AS baslayan,
                          count(DISTINCT o.uid) FILTER (WHERE o.olay = 'bitir') AS bitiren,
-                         count(DISTINCT o.uid) FILTER (WHERE o.olay = 'birak') AS birakan
+                         count(DISTINCT o.uid) FILTER (WHERE o.olay = 'birak') AS birakan,
+                         round(avg(o.sure_sn) FILTER (WHERE o.olay = 'birak')) AS birak_sn,
+                         round(avg(o.bulunan) FILTER (WHERE o.olay = 'birak'), 1) AS birak_bulunan,
+                         max(o.toplam) AS toplam
                   FROM oyun.bolum_olay o WHERE o.an > now() - interval '28 days'
                   GROUP BY 1, 2, 3 HAVING count(DISTINCT o.uid) FILTER (WHERE o.olay = 'basla') >= 2
                   ORDER BY 5 DESC LIMIT 60""").fetchall()
                 return '\n'.join(f"{r['tur']} {r['bolum'] or '-'} plaka={r['plaka']} harf={r['harf_anahtari']} "
-                                  f"basla={r['baslayan']} bitir={r['bitiren']} birak={r['birakan']}" for r in rows)
+                                  f"basla={r['baslayan']} bitir={r['bitiren']} birak={r['birakan']} birak_sn={r['birak_sn']} "
+                                  f"birak_bulunan={r['birak_bulunan']}/{r['toplam']}" for r in rows)
             return analiz.rapor(c, _d.now(h_ayar.TR).date())
     try:
         metin = await run_in_threadpool(oku)
