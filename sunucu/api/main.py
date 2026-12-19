@@ -140,6 +140,8 @@ async def tutma(k: str = '', zor: int = 0):
         return PlainTextResponse('yetkisiz', status_code=403)
     def oku():
         from datetime import datetime as _d
+        if '/opt/harfingo/repo/sunucu' not in sys.path:
+            sys.path.insert(0, '/opt/harfingo/repo/sunucu')
         from harfingo import ayar as h_ayar, db as h_db
         from harfingo.oyuncu import analiz
         with h_db.baglan(h_ayar.DB_DSN + ' connect_timeout=3') as c:
