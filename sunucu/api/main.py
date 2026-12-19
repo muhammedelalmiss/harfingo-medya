@@ -147,7 +147,7 @@ async def tutma(k: str = ''):
     try:
         metin = await run_in_threadpool(oku)
     except Exception as e:
-        return PlainTextResponse(f'hata: {type(e).__name__}', status_code=500)
+        return PlainTextResponse(f'hata: {type(e).__name__}: {str(e)[:200]}')
     metin = _r.sub(r'(Kayıp riski: \d+ oyuncu 3–14 gündür girmedi)\. En ilerdekiler: .*', r'\1.', metin)
     return PlainTextResponse(metin, headers={'Cache-Control': 'no-store'})
 
