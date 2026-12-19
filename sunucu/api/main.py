@@ -129,7 +129,7 @@ def ses_log(k: str = ''):
 
 
 @app.get('/v1/tutma')
-async def tutma(k: str = ''):
+async def tutma(k: str = '', zor: int = 0):
     """Oyuncu tutma raporu (geri dönüş, aktiflik, bırakılan yerler, zor bölümler) düz metin; anahtarlı, oyuncu adı yok."""
     import hmac, re as _r
     try:
@@ -143,6 +143,17 @@ async def tutma(k: str = ''):
         from harfingo import ayar as h_ayar, db as h_db
         from harfingo.oyuncu import analiz
         with h_db.baglan(h_ayar.DB_DSN + ' connect_timeout=3') as c:
+            if zor:   # bulmaca bazında başlama/bitirme (28 gün, en az 2 başlayan)
+                rows = c.execute("""
+                  SELECT o.tur, coalesce(o.bolum, '') AS bolum, o.harf_anahtari, max(o.plaka) AS plaka,
+                         count(DISTINCT o.uid) FILTER (WHERE o.olay = 'basla') AS baslayan,
+                         count(DISTINCT o.uid) FILTER (WHERE o.olay = 'bitir') AS bitiren,
+                         count(DISTINCT o.uid) FILTER (WHERE o.olay = 'birak') AS birakan
+                  FROM oyun.bolum_olay o WHERE o.an > now() - interval '28 days'
+                  GROUP BY 1, 2, 3 HAVING count(DISTINCT o.uid) FILTER (WHERE o.olay = 'basla') >= 2
+                  ORDER BY 5 DESC LIMIT 60""").fetchall()
+                return '\n'.join(f"{r['tur']} {r['bolum'] or '-'} plaka={r['plaka']} harf={r['harf_anahtari']} "
+                                  f"basla={r['baslayan']} bitir={r['bitiren']} birak={r['birakan']}" for r in rows)
             return analiz.rapor(c, _d.now(h_ayar.TR).date())
     try:
         metin = await run_in_threadpool(oku)
