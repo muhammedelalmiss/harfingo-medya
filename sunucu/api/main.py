@@ -139,6 +139,7 @@ async def tutma(k: str = '', zor: int = 0):
     if not k or not hmac.compare_digest(hashlib.sha256(k.encode()).hexdigest(), beklenen):
         return PlainTextResponse('yetkisiz', status_code=403)
     def oku():
+        import sys
         from datetime import datetime as _d
         if '/opt/harfingo/repo/sunucu' not in sys.path:
             sys.path.insert(0, '/opt/harfingo/repo/sunucu')
