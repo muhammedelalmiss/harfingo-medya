@@ -1,0 +1,62 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "IHLARA",
+    "plate": 68,
+    "label": "Story sorusu",
+    "fact": "Melendiz Çayı'nın oyduğu vadide kayaya oyulmuş onlarca kilise var."
+   }
+  ],
+  "next": "Bugün 15:00'te zor soru · 21:00'de Akşam Yarışı"
+ },
+ "reel1": {
+  "kind": "bb_emoji",
+  "no": 23,
+  "answer": "ELİ AYAĞINA DOLAŞMAK",
+  "emojis": [
+   "✋",
+   "🦶",
+   "🪢"
+  ],
+  "hint": "Bir deyim · 3 kelime",
+  "dun": {
+   "no": 22,
+   "answer": "ARTVİN"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 24,
+  "title": "Erzincan",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "KEMALİYE",
+  "clues": [
+   "Erzincan'da, eski adı Eğin olan, ahşap evleriyle ünlü ilçe.",
+   "Fırat'ın oyduğu Karanlık Kanyon bu ilçede.",
+   "Kanyon duvarına oyulmuş Taş Yolu'yla bilinir."
+  ]
+ },
+ "reel": {
+  "kind": "bb_eksik",
+  "no": 24,
+  "answer": "TATLI DİL YILANI DELİĞİNDEN ÇIKARIR",
+  "acik": [
+   0,
+   3,
+   6,
+   10,
+   13,
+   17,
+   21,
+   28,
+   32
+  ],
+  "hint": "Bir atasözü · 5 kelime",
+  "dun": {
+   "no": 23,
+   "answer": "ELİ AYAĞINA DOLAŞMAK"
+  }
+ }
+}

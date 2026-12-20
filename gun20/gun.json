@@ -1,0 +1,59 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "HARPUT",
+    "plate": 23,
+    "label": "Story sorusu",
+    "fact": "Süt Kalesi ve eğri minareli Ulu Camii'siyle Elazığ'ın tarihi merkezi."
+   }
+  ],
+  "next": "Bugün 15:00'te zor soru · 21:00'de Akşam Yarışı"
+ },
+ "reel1": {
+  "kind": "bb_eksik",
+  "no": 29,
+  "answer": "DEVEYE HENDEK ATLATMAK",
+  "acik": [
+   0,
+   4,
+   7,
+   11,
+   14,
+   19
+  ],
+  "hint": "Bir deyim · 3 kelime",
+  "dun": {
+   "no": 28,
+   "answer": "LÜLEBURGAZ"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 54,
+  "title": "Sakarya",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "SAPANCA",
+  "clues": [
+   "Sakarya'da, İstanbul'a yakınlığıyla hafta sonu kaçamaklarının gözdesi göl ve ilçe.",
+   "İzmit Körfezi ile Sakarya Nehri arasındaki tatlı su gölü.",
+   "Bölgenin önemli içme suyu kaynağı."
+  ]
+ },
+ "reel": {
+  "kind": "bb_emoji",
+  "no": 30,
+  "answer": "ETEKLERİ ZİL ÇALMAK",
+  "emojis": [
+   "👗",
+   "🔔",
+   "🥳"
+  ],
+  "hint": "Bir deyim · 3 kelime",
+  "dun": {
+   "no": 29,
+   "answer": "DEVEYE HENDEK ATLATMAK"
+  }
+ }
+}

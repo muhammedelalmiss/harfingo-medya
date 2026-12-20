@@ -1,0 +1,56 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "TARSUS",
+    "plate": 33,
+    "label": "Story sorusu",
+    "fact": "Aziz Pavlus'un doğduğu kent; Kleopatra Kapısı'yla bilinir."
+   }
+  ],
+  "next": "Bugün 15:00'te zor soru · 21:00'de Akşam Yarışı"
+ },
+ "reel1": {
+  "kind": "bb_sehir",
+  "no": 27,
+  "plate": 31,
+  "odak": [
+   0.62,
+   0.74
+  ],
+  "answer": "HATAY",
+  "hint": "Bir il · 5 harf",
+  "clues": [
+   "Hristiyanlığın en eski mağara kiliselerinden biri burada.",
+   "Kısa süre bağımsız bir devletti; 1939'da Türkiye'ye katıldı."
+  ],
+  "dun": {
+   "no": 26,
+   "answer": "MANİSA"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 23,
+  "title": "Elazığ",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "HARPUT",
+  "clues": [
+   "Elazığ'ın hemen kuzeyindeki tepede, şehrin eski merkezi olan kale kenti.",
+   "Kalesine 'Süt Kalesi' denir; harcına süt katıldığı anlatılır.",
+   "Ulu Camii'nin eğri minaresiyle bilinir."
+  ]
+ },
+ "reel": {
+  "kind": "bb_harf",
+  "no": 28,
+  "answer": "LÜLEBURGAZ",
+  "letters": "GALZÜBERUL",
+  "hint": "Trakya'da bir ilçe · 10 harf",
+  "dun": {
+   "no": 27,
+   "answer": "HATAY"
+  }
+ }
+}

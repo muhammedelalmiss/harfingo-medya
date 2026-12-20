@@ -1,0 +1,60 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "DİVRİĞİ",
+    "plate": 58,
+    "label": "Story sorusu",
+    "fact": "Ulu Camii ve Darüşşifası 1985'ten beri UNESCO Dünya Mirası listesinde."
+   }
+  ],
+  "next": "Bugün 15:00'te zor soru · 21:00'de Akşam Yarışı"
+ },
+ "reel1": {
+  "kind": "bb_eksik",
+  "no": 19,
+  "answer": "ÇIKMADIK CANDAN UMUT KESİLMEZ",
+  "acik": [
+   0,
+   4,
+   9,
+   13,
+   16,
+   21,
+   26
+  ],
+  "hint": "Bir atasözü · 4 kelime",
+  "dun": {
+   "no": 18,
+   "answer": "KAYMAKLI"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 48,
+  "title": "Muğla",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "DALYAN",
+  "clues": [
+   "Muğla'da, caretta carettaların yumurtladığı İztuzu Plajı'na açılan kasaba.",
+   "Karşı kıyıdaki kayalara oyulmuş Kaunos kral mezarlarıyla ünlü.",
+   "Köyceğiz Gölü'nü denize bağlayan kanallarda tekneyle gezilir."
+  ]
+ },
+ "reel": {
+  "kind": "bb_emoji",
+  "no": 20,
+  "answer": "BURSA",
+  "emojis": [
+   "🧵",
+   "🌰",
+   "🔪"
+  ],
+  "hint": "Bir il · 5 harf",
+  "dun": {
+   "no": 19,
+   "answer": "ÇIKMADIK CANDAN UMUT KESİLMEZ"
+  }
+ }
+}

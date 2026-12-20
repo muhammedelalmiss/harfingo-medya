@@ -1,0 +1,52 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "KEMALİYE",
+    "plate": 24,
+    "label": "Story sorusu",
+    "fact": "Eski adı Eğin; Karanlık Kanyon'u ve ahşap evleriyle ünlü Erzincan ilçesi."
+   }
+  ],
+  "next": "Bugün 15:00'te zor soru · 21:00'de Akşam Yarışı"
+ },
+ "reel1": {
+  "kind": "bb_harf",
+  "no": 25,
+  "answer": "ÇATALHÖYÜK",
+  "letters": "HÜKATÖÇLYA",
+  "hint": "Konya'da Neolitik bir yerleşim · 10 harf",
+  "dun": {
+   "no": 24,
+   "answer": "TATLI DİL YILANI DELİĞİNDEN ÇIKARIR"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 33,
+  "title": "Mersin",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "TARSUS",
+  "clues": [
+   "Mersin'in, Aziz Pavlus'un doğduğu kent olarak bilinen ilçesi.",
+   "Kleopatra Kapısı ve Antik Yol burada.",
+   "Şelalesi kent merkezinin hemen yanında akar."
+  ]
+ },
+ "reel": {
+  "kind": "bb_emoji",
+  "no": 26,
+  "answer": "MANİSA",
+  "emojis": [
+   "🍇",
+   "🍬",
+   "😢"
+  ],
+  "hint": "Bir il · 6 harf",
+  "dun": {
+   "no": 25,
+   "answer": "ÇATALHÖYÜK"
+  }
+ }
+}

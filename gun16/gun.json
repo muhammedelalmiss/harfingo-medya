@@ -1,0 +1,56 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "DALYAN",
+    "plate": 48,
+    "label": "Story sorusu",
+    "fact": "İztuzu'nda caretta carettalar yuva yapar; kayalarda Kaunos kral mezarları var."
+   }
+  ],
+  "next": "Bugün 15:00'te zor soru · 21:00'de Akşam Yarışı"
+ },
+ "reel1": {
+  "kind": "bb_harf",
+  "no": 21,
+  "answer": "TELKARİ",
+  "letters": "KİRELTA",
+  "hint": "Gümüş işleme sanatı · 7 harf",
+  "dun": {
+   "no": 20,
+   "answer": "BURSA"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 68,
+  "title": "Aksaray",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "IHLARA",
+  "clues": [
+   "Aksaray'da, Melendiz Çayı'nın oyduğu, kayalara oyulmuş kiliseleriyle ünlü vadi.",
+   "Hasan Dağı'nın eteğinde; Selime ile Ihlara köyleri arasında uzanır.",
+   "Kapadokya'nın en derin kanyonlarından biri."
+  ]
+ },
+ "reel": {
+  "kind": "bb_sehir",
+  "no": 22,
+  "plate": 8,
+  "odak": [
+   0.5,
+   0.58
+  ],
+  "answer": "ARTVİN",
+  "hint": "Bir il · 6 harf",
+  "clues": [
+   "Sonbaharda binlerce yırtıcı kuş göç ederken buradan geçer.",
+   "Kafkasör Yaylası'ndaki şenlikte boğalar güreşir."
+  ],
+  "dun": {
+   "no": 21,
+   "answer": "TELKARİ"
+  }
+ }
+}

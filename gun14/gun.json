@@ -1,0 +1,52 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "RAKOCZİ",
+    "plate": 59,
+    "label": "Story sorusu",
+    "fact": "Macar prensi II. Ferenc Rákóczi 1735'te Tekirdağ'da öldü; evi bugün müze."
+   }
+  ],
+  "next": "Bugün 15:00'te zor soru · 21:00'de Akşam Yarışı"
+ },
+ "reel1": {
+  "kind": "bb_emoji",
+  "no": 17,
+  "answer": "KULAK MİSAFİRİ",
+  "emojis": [
+   "👂",
+   "🚪",
+   "🧳"
+  ],
+  "hint": "Bir deyim · 2 kelime",
+  "dun": {
+   "no": 16,
+   "answer": "KAHRAMANMARAŞ"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 58,
+  "title": "Sivas",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "DİVRİĞİ",
+  "clues": [
+   "Kapılarındaki taş işçiliğine 'taşta dantel' denen ulu cami ve darüşşifa bu ilçede.",
+   "1985'te UNESCO Dünya Mirası listesine giren ilk Türk eserlerinden.",
+   "Sivas'ın demir madenleriyle de bilinen ilçesi."
+  ]
+ },
+ "reel": {
+  "kind": "bb_harf",
+  "no": 18,
+  "answer": "KAYMAKLI",
+  "letters": "YKAMILAK",
+  "hint": "Kapadokya'da bir yeraltı şehri · 8 harf",
+  "dun": {
+   "no": 17,
+   "answer": "KULAK MİSAFİRİ"
+  }
+ }
+}

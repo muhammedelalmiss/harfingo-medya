@@ -114,3 +114,26 @@ Sunucu: POST /v1/oyun/olay (toplu, istek başına ≤50 olay, ≤32 KB, oyuncu b
 
 ## 2026-12-14 — İçerik: tur bölümlerinde tekrar azaltıldı (kullanıcı onayı "alalım")
 tools/tekrar_azalt.py (tavan 6): 505/1800 bölüm yeniden üretildi; kimlik, sıra, şehir kelimesi, harf sayısı korundu, il adları ızgaraya girmedi. 81 başlangıç ortalaması: en sık kelime tekrarı 25.9 → 10.1, aynı harf setli bölüm 46.8 → 12.0, ilk 100 bölümde 4+ kez geçen 16.8 → 7.0, farklı kelime 1342 → 1507. Sıradaki: nadir/saçma kelimeleri ayıklama + baştan sona kademeli zorluk.
+
+## 2026-12-20 — Hafta planı 21–27 Aralık (plan-2026-12-21.json, Telegram onayı bekliyor)
+### Geçen hafta performansı (14–20 Ara; şifreli istatistik, olusturuldu 20.12 20:30)
+- BUL BAKALIM ort. yorum/beğeni: bb_emoji 9.7/4.3 (#6, #9, #14) · bb_eksik 5.5/3.3 (#3, #7, #12, #15) · bb_harf 4.7/6.0 (#5, #10, #13) · bb_sehir 3.3/1.0 (#4, #8, #11, #16). Kaydetme/paylaşım/izlenme verisi gelmiyor (null).
+- En iyi: #7 ÜZÜM ÜZÜME... (14 yorum, 7 beğeni), #14 EDİRNE (14 yorum, 5 beğeni). En zayıf: #11 KARABÜK ve #15 KILI KIRK YARMAK (2 yorum, 2 beğeni); #16 yayından 4 saat sonra 0/0.
+- Sunucu paylaşımları (bilgi): Akşam Yarışı tanıtım Reels 1 beğeni/0 yorum; Sıfırıncı Hat 1–2: 4 ve 3 beğeni, 0 yorum.
+- Takipçi: 38 (14.12) → 45 (20.12), +7.
+- Bilme oranı (28 gün): bb_eksik 10/10 %100 · bb_sehir 5/5 %100 · bb_harf 11/15 %73 · bb_emoji 14/21 %67 → hepsi "zorlaştır"; story sorusu 0/48 %0 → "kolaylaştır". En çok bilinen: #2 ISPARTA (8 deneyen, 7 bilen) ve #7 ÜZÜM ÜZÜME BAKA BAKA KARARIR (7/7); en az: #6 GİRESUN (4/2) ve #14 EDİRNE (6/3). Story: 13 Ara LÜLETAŞI 16 deneyen, 0 bilen.
+### Bu hafta değişenler
+- Format dağılımı (14 bölüm): bb_emoji 5, bb_harf 4, bb_eksik 3, bb_sehir 2 (önce 3/3/4/4 civarı).
+- Zorluk ayarı: bb_eksik daha az açık harf (%27–30, önce ~%35–40) ve daha az bilinen atasözü/deyim; bb_harf 7–10 harfli, daha az bilinen kelime (KAYMAKLI, TELKARİ, ÇATALHÖYÜK, LÜLEBURGAZ); bb_emoji daha dolaylı emojiler (ör. 🧵🌰🔪, 🍇🍬😢); bb_sehir ipuçları daha az belirgin. Story sorusu kolaylaştı: daha bilinen cevaplar, 1. ipucu ili ve yerin türünü açıkça söylüyor.
+- Deney (bb_sehir, en zayıf): açıklamaya tek değişiklik olarak "Bu ili bilen bir arkadaşını etiketle 👀" çağrısı. Gelecek hafta #22/#27 yorumlarını #4/#8/#11/#16 ortalaması (3.3) ile karşılaştır.
+- Hashtag: bb_sehir'de #81il yerine #türkiye #gezi; diğer setler korundu (hashtag bazında veri yok).
+- 19:30 açıklamalarına "🎮 Bugün Harfingo'da Günün Şehri: <İl>!" satırı.
+### Günler
+- 2026-12-21 gun14 (oyun: Sivas): sabah RAKOCZİ (59) · BB #17 bb_emoji KULAK MİSAFİRİ (👂🚪🧳) · story Sivas (58) DİVRİĞİ · BB #18 bb_harf KAYMAKLI (YKAMILAK)
+- 2026-12-22 gun15 (Erzurum): sabah DİVRİĞİ · BB #19 bb_eksik ÇIKMADIK CANDAN UMUT KESİLMEZ · story Muğla (48) DALYAN · BB #20 bb_emoji BURSA (🧵🌰🔪)
+- 2026-12-23 gun16 (Kırıkkale): sabah DALYAN · BB #21 bb_harf TELKARİ (KİRELTA) · story Aksaray (68) IHLARA · BB #22 bb_sehir ARTVİN (08)
+- 2026-12-24 gun17 (Kayseri): sabah IHLARA · BB #23 bb_emoji ELİ AYAĞINA DOLAŞMAK (✋🦶🪢) · story Erzincan (24) KEMALİYE · BB #24 bb_eksik TATLI DİL YILANI DELİĞİNDEN ÇIKARIR
+- 2026-12-25 gun18 (Amasya): sabah KEMALİYE · BB #25 bb_harf ÇATALHÖYÜK (HÜKATÖÇLYA) · story Mersin (33) TARSUS · BB #26 bb_emoji MANİSA (🍇🍬😢)
+- 2026-12-26 gun19 (Niğde): sabah TARSUS · BB #27 bb_sehir HATAY (31) · story Elazığ (23) HARPUT · BB #28 bb_harf LÜLEBURGAZ (GALZÜBERUL)
+- 2026-12-27 gun20 (Çankırı): sabah HARPUT · BB #29 bb_eksik DEVEYE HENDEK ATLATMAK · story Sakarya (54) SAPANCA · BB #30 bb_emoji ETEKLERİ ZİL ÇALMAK (👗🔔🥳)
+→ 28 Aralık sabah story'si: SAPANCA (54). Sonraki BUL BAKALIM #31, "dun": {"no": 30, "answer": "ETEKLERİ ZİL ÇALMAK"}. Yılbaşı notu (31 Ara / 1 Oca) yukarıda.
