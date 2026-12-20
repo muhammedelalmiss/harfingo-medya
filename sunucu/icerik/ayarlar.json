@@ -39,7 +39,7 @@
   },
   "ekonomi": {
     "bolum_altin": 25,
-    "harf_ipucu": 10,
-    "kelime_ipucu": 40
+    "harf_ipucu": 20,
+    "kelime_ipucu": 60
   }
 }
