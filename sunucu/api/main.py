@@ -129,7 +129,7 @@ def ses_log(k: str = ''):
 
 
 @app.get('/v1/tutma')
-async def tutma(k: str = '', zor: int = 0):
+async def tutma(k: str = '', zor: int = 0, saat: int = 0):
     """Oyuncu tutma raporu (geri dönüş, aktiflik, bırakılan yerler, zor bölümler) düz metin; anahtarlı, oyuncu adı yok."""
     import hmac, re as _r
     try:
@@ -146,6 +146,22 @@ async def tutma(k: str = '', zor: int = 0):
         from harfingo import ayar as h_ayar, db as h_db
         from harfingo.oyuncu import analiz
         with h_db.baglan(h_ayar.DB_DSN + ' connect_timeout=3') as c:
+            if saat:   # oynama saatleri ve mod dağılımı (28 gün, İstanbul saati)
+                sat = []
+                for baslik, ifade in (('SAAT', "extract(hour FROM o.an AT TIME ZONE 'Europe/Istanbul')::int"),
+                                      ('GUN (1=Pzt)', "extract(isodow FROM o.an AT TIME ZONE 'Europe/Istanbul')::int"),
+                                      ('MOD', 'o.tur')):
+                    rows = c.execute(f"""SELECT {ifade} AS k, count(*) FILTER (WHERE o.olay = 'basla') AS basla,
+                        count(*) FILTER (WHERE o.olay = 'bitir') AS bitir, count(DISTINCT o.uid) AS kisi
+                        FROM oyun.bolum_olay o WHERE o.an > now() - interval '28 days' GROUP BY 1 ORDER BY 1""").fetchall()
+                    sat.append(f'== {baslik}: anahtar | başla | bitir | kişi')
+                    sat += [f'{r[0]} | {r[1]} | {r[2]} | {r[3]}' for r in rows]
+                rows = c.execute("""SELECT (o.an AT TIME ZONE 'Europe/Istanbul')::date AS g, count(DISTINCT o.uid),
+                    count(*) FILTER (WHERE o.olay = 'bitir') FROM oyun.bolum_olay o
+                    WHERE o.an > now() - interval '28 days' GROUP BY 1 ORDER BY 1""").fetchall()
+                sat.append('== GÜNLÜK: tarih | kişi | biten bölüm')
+                sat += [f'{r[0]} | {r[1]} | {r[2]}' for r in rows]
+                return '\n'.join(sat)
             if zor:   # bulmaca bazında başlama/bitirme (28 gün, en az 2 başlayan)
                 rows = c.execute("""
                   SELECT o.tur, coalesce(o.bolum, '') AS bolum, o.harf_anahtari, max(o.plaka) AS plaka,
