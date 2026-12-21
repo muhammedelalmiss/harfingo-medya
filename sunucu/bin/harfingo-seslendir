@@ -208,7 +208,14 @@ def iste(a, govde, bolge='global'):
         if 'inlineData' in p or 'inline_data' in p:
             return base64.b64decode((p.get('inlineData') or p['inline_data'])['data'])
     raise ValueError('görüntü yok: ' + json.dumps(c)[:300])
+ONBELLEK = os.path.join('/var/lib/harfingo-gorsel', os.path.basename(cikti.rstrip('/')))
+os.makedirs(ONBELLEK, exist_ok=True)
 for o in d['ogeler']:
+    hazir = os.path.join(ONBELLEK, o['ad'] + '.png')
+    if os.path.exists(hazir) and os.path.getsize(hazir) > 1000:   # önceki (kesilen) çalışmadan: ücretsiz devam
+        veri = open(hazir, 'rb').read(); uretilen[o['ad']] = veri
+        open(f'{cikti}/{o["ad"]}.png', 'wb').write(veri)
+        bilgi.append({'ad': o['ad'], 'dosya': o['ad'] + '.png'}); print(f'  {o["ad"]} önbellekten', flush=True); continue
     parca = [{'inlineData': {'mimeType': 'image/png', 'data': base64.b64encode(oku(r)).decode()}} for r in o.get('ref', [])]
     parca.append({'text': o['istem']})
     govde = {'contents': [{'role': 'user', 'parts': parca}],
@@ -237,6 +244,7 @@ for o in d['ogeler']:
         harca(2.0, 'görsel ' + o['ad'])
     uretilen[o['ad']] = veri
     open(f'{cikti}/{o["ad"]}.png', 'wb').write(veri)
+    open(hazir, 'wb').write(veri)
     bilgi.append({'ad': o['ad'], 'dosya': o['ad'] + '.png'})
 if not bilgi:
     raise SystemExit('hiç görsel üretilemedi')
