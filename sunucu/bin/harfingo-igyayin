@@ -76,6 +76,18 @@ def plan_oku(gun):
     return out
 
 
+def metin_duzelt(m):
+    """Oyunda artık olmayan şeyleri vaat eden ifadeleri paylaşmadan önce düzeltir.
+    Günün Şehri modu kaldırıldı (yerine Bil Bakalım); hafta sonu 2x altın etkinliği yok."""
+    import re
+    if not m:
+        return m
+    m = re.sub(r"Günün Şehri: ([^!\n]+)!", r"Bil Bakalım'ın şehri: \1! 5 soruyu çöz,", m)
+    m = m.replace('Günün Şehri', 'Bil Bakalım')
+    m = re.sub(r"[^\n]*2x altın[^\n]*\n?", "", m)
+    return m
+
+
 def onayli(gun):
     """(onaylı mı, neden)"""
     if gun in oku(EK_ONAY, {}).get('gunler', []):
@@ -134,7 +146,7 @@ def ilk_bilen_ekle(dosya, yol):
 
 def paylas(p):
     if p['tur'] != 'story' and not p.get('kosulsuz') and ig_kosul.kural_var(datetime.now(TR)):
-        p = {**p, 'metin': ig_kosul.kosul_ekle(p['metin'])}   # soru gönderilerine katılım şartları
+        p = {**p, 'metin': metin_duzelt(ig_kosul.kosul_ekle(p['metin']))}   # soru gönderilerine katılım şartları
     url, dosya = medya_hazirla(p['yol'])
     if p['tur'] == 'story':
         ilk_bilen_ekle(dosya, p['yol'])
