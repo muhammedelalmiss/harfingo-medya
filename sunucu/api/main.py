@@ -155,12 +155,12 @@ async def tutma(k: str = '', zor: int = 0, saat: int = 0):
                         count(*) FILTER (WHERE o.olay = 'bitir') AS bitir, count(DISTINCT o.uid) AS kisi
                         FROM oyun.bolum_olay o WHERE o.an > now() - interval '28 days' GROUP BY 1 ORDER BY 1""").fetchall()
                     sat.append(f'== {baslik}: anahtar | başla | bitir | kişi')
-                    sat += [f'{r[0]} | {r[1]} | {r[2]} | {r[3]}' for r in rows]
-                rows = c.execute("""SELECT (o.an AT TIME ZONE 'Europe/Istanbul')::date AS g, count(DISTINCT o.uid),
-                    count(*) FILTER (WHERE o.olay = 'bitir') FROM oyun.bolum_olay o
+                    sat += [' | '.join(str(v) for v in (r.values() if isinstance(r, dict) else r)) for r in rows]
+                rows = c.execute("""SELECT (o.an AT TIME ZONE 'Europe/Istanbul')::date AS g, count(DISTINCT o.uid) AS kisi,
+                    count(*) FILTER (WHERE o.olay = 'bitir') AS biten FROM oyun.bolum_olay o
                     WHERE o.an > now() - interval '28 days' GROUP BY 1 ORDER BY 1""").fetchall()
                 sat.append('== GÜNLÜK: tarih | kişi | biten bölüm')
-                sat += [f'{r[0]} | {r[1]} | {r[2]}' for r in rows]
+                sat += [' | '.join(str(v) for v in (r.values() if isinstance(r, dict) else r)) for r in rows]
                 return '\n'.join(sat)
             if zor:   # bulmaca bazında başlama/bitirme (28 gün, en az 2 başlayan)
                 rows = c.execute("""
