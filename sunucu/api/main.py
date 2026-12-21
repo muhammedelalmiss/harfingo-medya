@@ -590,6 +590,58 @@ async def yaris_bitir(request: Request):
     return JSONResponse(r)
 
 
+# ---------------- Arkadaşlar (kurallar api/arkadas.py) ----------------
+import arkadas as _ark
+
+
+async def _ark_cagir(request: Request, islev, *alanlar):
+    uid = await run_in_threadpool(_firebase_uid, request.headers.get('authorization', ''))
+    if not uid:
+        return JSONResponse({'ok': False, 'mesaj': 'Oturum doğrulanamadı.'}, status_code=401)
+    g = await _govde(request) if request.method == 'POST' else {}
+    deg = [(g.get(a) if isinstance(g.get(a), str) else '')[:20] for a in alanlar]
+    if islev is _ark.ekle or islev is _ark.liste:
+        _davet_kodu_hazirla = getattr(_odul, 'davet_bilgisi', None)
+        if _davet_kodu_hazirla:
+            await run_in_threadpool(_davet_kodu_hazirla, _DURUM_DIR, uid)
+    return JSONResponse(await run_in_threadpool(islev, _DURUM_DIR, uid, *deg), headers={'Cache-Control': 'no-store'})
+
+
+@app.get('/v1/arkadas')
+async def ark_liste(request: Request):
+    return await _ark_cagir(request, _ark.liste)
+
+
+@app.post('/v1/arkadas/ekle')
+async def ark_ekle(request: Request):
+    return await _ark_cagir(request, _ark.ekle, 'kod')
+
+
+@app.post('/v1/arkadas/sil')
+async def ark_sil(request: Request):
+    return await _ark_cagir(request, _ark.sil, 'kod')
+
+
+@app.post('/v1/arkadas/hediye')
+async def ark_hediye(request: Request):
+    return await _ark_cagir(request, _ark.hediye_gonder, 'kod')
+
+
+@app.post('/v1/arkadas/hediye-al')
+async def ark_hediye_al(request: Request):
+    return await _ark_cagir(request, _ark.hediye_al)
+
+
+@app.post('/v1/arkadas/meydan')
+async def ark_meydan(request: Request):
+    return await _ark_cagir(request, _ark.meydan_oku, 'kod', 'duello', 'mod')
+
+
+@app.post('/v1/arkadas/meydan-sil')
+async def ark_meydan_sil(request: Request):
+    return await _ark_cagir(request, _ark.meydan_sil, 'duello')
+
+
 # ---------------- Türkiye Ne Diyor? (kurallar api/tnd.py) ----------------
 import tnd as _tnd
 

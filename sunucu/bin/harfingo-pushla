@@ -319,6 +319,34 @@ def arena_hafta(d, simdi):
     tg(f'⚔️ Arena haftası bitti ({gecen}): ilk 3 ödülleri yazıldı ({", ".join(f"{s}. {k} kupa" for _, _, k, s in liste)}).')
 
 
+def kisisel(d, simdi):
+    """Arkadaş bildirimleri (hediye, meydan okuma, yeni arkadaş): API'nin kuyruğundan kişisel konulara (k_<KOD>).
+    Kişi başına günde en çok 6; 6 saatten eski olanlar atılır."""
+    q = Path('/var/lib/harfingo/kisisel-push.jsonl')
+    if not q.exists() or q.stat().st_size == 0:
+        return
+    is_ = q.with_suffix('.isleniyor')
+    try:
+        q.rename(is_)
+    except OSError:
+        return
+    gun = simdi.date().isoformat()
+    say = d.get('kisisel_say', {}) if d.get('kisisel_gun') == gun else {}
+    for satir in is_.read_text(encoding='utf-8').splitlines():
+        try:
+            x = json.loads(satir)
+        except ValueError:
+            continue
+        k = str(x.get('konu', ''))
+        if not k.startswith('k_') or time.time() - x.get('zaman', 0) > 6 * 3600 or say.get(k, 0) >= 6:
+            continue
+        ok, _ = gonder(x.get('baslik', 'Harfingo'), x.get('metin', ''), k)
+        if ok:
+            say[k] = say.get(k, 0) + 1
+    is_.unlink(missing_ok=True)
+    d['kisisel_gun'] = gun; d['kisisel_say'] = say; kaydet(d)
+
+
 def tnd_ozet(d, simdi):
     """23:30-23:59: yarının Türkiye Ne Diyor? sorusuna gelen ama listede olmayan cevaplar (yeni cevap adayları) → Telegram."""
     gun = simdi.date().isoformat()
@@ -446,7 +474,7 @@ def surum_duyur(d, simdi):
 
 def main():
     d = oku(DURUM, {}); simdi = datetime.now(TR)
-    for is_ in (memleket_gece, arena_hafta, yaris_hatirlat, yaris_bitir, memleket_aksam, memleket_pazar, tnd_ozet, surum_duyur):
+    for is_ in (memleket_gece, arena_hafta, yaris_hatirlat, yaris_bitir, memleket_aksam, memleket_pazar, tnd_ozet, kisisel, surum_duyur):
         try:
             is_(d, simdi)
         except Exception as e:
