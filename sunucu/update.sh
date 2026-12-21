@@ -709,11 +709,18 @@ if [ -d /var/lib/harfingo ]; then
   fi
 fi
 
+# --- Görsel üretimi sürerken üretilen görselleri kalıcı önbelleğe kopyala (iş süre sınırında kesilirse kaybolmasın) ---
+mkdir -p /var/lib/harfingo-gorsel
+for d in /tmp/tmp.*/*/; do
+  [ -f "$d/../.gorsel" ] || ls "$d"*.png >/dev/null 2>&1 || continue
+  id=$(basename "$d"); mkdir -p "/var/lib/harfingo-gorsel/$id"
+  cp -n "$d"*.png "/var/lib/harfingo-gorsel/$id/" 2>/dev/null || true
+done
 # --- Hikâye Reels seslendirmesi: sunucu/ses/istek.json değişince arka planda (harfingo-seslendir) -------
 SES_IZ=$(sha256sum sunucu/ses/istek.json 2>/dev/null | cut -c1-16 || true)
 if [ -n "$SES_IZ" ] && [ "$SES_IZ" != "$(cat /var/lib/harfingo-ses-iz 2>/dev/null || true)" ] && [ -x /usr/local/sbin/harfingo-seslendir ]; then
   echo "$SES_IZ" > /var/lib/harfingo-ses-iz
-  systemd-run --quiet --unit="harfingo-ses-$(date +%s)" --property=RuntimeMaxSec=3600 /usr/local/sbin/harfingo-seslendir \
+  systemd-run --quiet --unit="harfingo-ses-$(date +%s)" --property=RuntimeMaxSec=14400 /usr/local/sbin/harfingo-seslendir \
     && log "seslendirme başlatıldı" || log "UYARI: seslendirme başlatılamadı"
 fi
 
