@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Usta Turu'nun sonu gelmesin: en ileri oyuncu mevcut içeriğin sonuna yaklaşınca yeni bir Usta kademesi üretir.
+
+  harfingo-usta kontrol   → gerekiyorsa üretimi arka planda başlatır (harfingo-gunluk günde bir çağırır)
+  harfingo-usta uret      → yeni kademeyi üretir (~30-40 dk, düşük öncelik), yayına alır, Telegram'a bildirir
+
+Ölçüt: en ileri oyuncunun bitirdiği bölüm sayısı + 300 ≥ bir oyuncunun önündeki toplam bölüm.
+Üretilen kademeler /var/lib/harfingo-icerik/usta-kademeler.json'da tutulur; gunluk.py birlestir yayına ekler.
+"""
+import json, os, subprocess, sys, tempfile
+from pathlib import Path
+
+R = Path('/opt/harfingo/repo/sunucu')
+DURUM = Path('/var/lib/harfingo-icerik')
+EK = DURUM / 'usta-kademeler.json'
+PANO = Path('/var/lib/harfingo/pano.json')
+KILIT = Path('/run/harfingo-usta.kilit')
+
+
+def oku(p, v):
+    try:
+        return json.loads(Path(p).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return v
+
+
+def birlesik():
+    doc = oku(R / 'icerik/levels.json', None)
+    for kd in oku(EK, {'kademeler': []})['kademeler']:
+        for p, s in kd.items():
+            doc['levelTiers'][p].append(s)
+    return doc
+
+
+def tur_uzunlugu(doc):
+    """Bir oyuncunun önündeki yaklaşık bölüm sayısı: 1. tur (il başına ortalama) + tüm Usta kademeleri."""
+    tl = doc['levelTiers']
+    ilk = sum(sum(len(x) for x in t[:6]) / 6 for t in tl.values())
+    usta = sum(len(x) for t in tl.values() for x in t[6:])
+    return int(ilk + usta)
+
+
+def en_ileri():
+    oy = oku(PANO, {}).get('oyuncular') or []
+    return max([x.get('seviye') or 0 for x in oy] or [0])
+
+
+def kontrol():
+    doc = birlesik()
+    if not doc:
+        return
+    n, top = tur_uzunlugu(doc), en_ileri()
+    print(f'en ileri {top}, içerik {n}')
+    if top + 300 < n or KILIT.exists():
+        return
+    subprocess.run(['systemd-run', '--unit', 'harfingo-usta-uret', '--collect', '-p', 'Nice=15',
+                    '-p', 'RuntimeMaxSec=7200', '/usr/local/sbin/harfingo-usta', 'uret'], check=False)
+
+
+def uret():
+    KILIT.touch()
+    try:
+        doc = birlesik()
+        k = max(len(t) for t in doc['levelTiers'].values())
+        with tempfile.TemporaryDirectory() as d:
+            g = Path(d) / 'g.json'
+            g.write_text(json.dumps(doc, ensure_ascii=False), encoding='utf-8')
+            subprocess.run(['/usr/bin/python3', '-I', str(R / 'tools/efsane_uret.py'), str(g), '8', str(k)],
+                           check=True, stdout=subprocess.DEVNULL)
+            yeni = json.loads(g.read_text(encoding='utf-8'))
+        kd = {p: t[k] for p, t in yeni['levelTiers'].items()}
+        ek = oku(EK, {'kademeler': []})
+        ek['kademeler'].append(kd)
+        tmp = EK.with_suffix('.tmp')
+        tmp.write_text(json.dumps(ek, ensure_ascii=False), encoding='utf-8')
+        os.replace(tmp, EK)
+        subprocess.run(['/usr/local/sbin/harfingo-update'], check=False)
+        adet = sum(len(s) for s in kd.values())
+        subprocess.run(['harfingo-telegram', f'👑 Yeni Usta Turu hazır ({k - 4}. tur): {adet} yeni bölüm yayında. '
+                        f'En ileri oyuncu {en_ileri()}. bölümde.'], check=False)
+    finally:
+        KILIT.unlink(missing_ok=True)
+
+
+if __name__ == '__main__':
+    {'kontrol': kontrol, 'uret': uret}[sys.argv[1] if len(sys.argv) > 1 else 'kontrol']()

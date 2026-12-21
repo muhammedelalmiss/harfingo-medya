@@ -2,6 +2,8 @@
 # Sırası yaklaşan iller için yeni "Günün Şehri" bulmacaları üretir, yayına alır ve Telegram'a bildirir.
 set -euo pipefail
 R=/opt/harfingo/repo/sunucu
+# En ileri oyuncu içeriğin sonuna yaklaştıysa yeni Usta Turu kademesi üret (arka planda).
+/usr/local/sbin/harfingo-usta kontrol || true
 OUT=$(/usr/bin/python3 -I "$R/tools/gunluk.py" uret "$R/icerik/levels.json" /var/lib/harfingo-icerik)
 [ -n "$OUT" ] || exit 0
 echo "$OUT"

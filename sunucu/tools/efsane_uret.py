@@ -74,7 +74,7 @@ def main():
     kademe = int(sys.argv[3]) if len(sys.argv) > 3 else 5
     cikti = sys.argv[4] if len(sys.argv) > 4 else yol
     global ESIK
-    if kademe == 6:
+    if kademe >= 6:
         G.ASAMA[3] = (9, 9, 13)
         ESIK = 2.6   # Usta: daha az bilinen kelimeler de ızgarada
     doc = json.load(open(yol, encoding='utf-8'))

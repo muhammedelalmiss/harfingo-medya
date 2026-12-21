@@ -233,6 +233,18 @@ def birlestir(taban_yol, durum_dir, cikti, yayindaki=None):
         for plaka, v in json.load(open(dp, encoding='utf-8'))['iller'].items():
             if plaka in doc['dailyCity'] and len(v['seviyeler']) == 3:
                 doc['dailyCity'][plaka] = v['seviyeler']
+    # Sunucunun gerektikçe ürettiği ek Usta Turu kademeleri (harfingo-usta): her biri 81 ilin tamamını içermeli.
+    ek = Path(durum_dir) / 'usta-kademeler.json'
+    if ek.exists():
+        try:
+            for kd in json.load(open(ek, encoding='utf-8'))['kademeler']:
+                tl = doc['levelTiers']
+                if set(kd) != set(tl) or not all(kd.values()) or len({len(t) for t in tl.values()}) != 1:
+                    break
+                for plaka, seviyeler in kd.items():
+                    tl[plaka].append(seviyeler)
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
     govde = {k: v for k, v in doc.items() if k not in ('format', 'version', 'hash')}
     h = hashlib.sha256(json.dumps(govde, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()[:12]
     surum = datetime.now(timezone.utc).strftime('%Y%m%d%H%M')
