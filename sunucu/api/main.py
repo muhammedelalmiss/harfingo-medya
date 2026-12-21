@@ -590,6 +590,41 @@ async def yaris_bitir(request: Request):
     return JSONResponse(r)
 
 
+# ---------------- Haftanın Şifresi (kurallar api/sifre.py) ----------------
+import sifre as _sifre
+
+
+@app.get('/v1/sifre')
+async def sifre_durum(request: Request):
+    uid = ''
+    if request.headers.get('authorization'):
+        uid = await run_in_threadpool(_firebase_uid, request.headers.get('authorization', '')) or ''
+    r = await run_in_threadpool(_sifre.durum, _DURUM_DIR, uid)
+    return JSONResponse({'ok': True, **r}, headers={'Cache-Control': 'no-store'})
+
+
+@app.post('/v1/sifre/tahmin')
+async def sifre_tahmin(request: Request):
+    uid = await run_in_threadpool(_firebase_uid, request.headers.get('authorization', ''))
+    if not uid:
+        return JSONResponse({'ok': False, 'mesaj': 'Oturum doğrulanamadı.'}, status_code=401)
+    try:
+        g = await request.json()
+    except Exception:
+        g = {}
+    hafta = g.get('hafta') if isinstance(g.get('hafta'), str) else ''
+    metin = g.get('tahmin') if isinstance(g.get('tahmin'), str) else ''
+    r = await run_in_threadpool(_sifre.tahmin, _DURUM_DIR, uid, hafta[:12], metin[:20])
+    if r.get('dogru') and not r.get('zaten'):
+        _, il = await run_in_threadpool(_oyuncu_bilgi, uid)
+        if il:
+            try:
+                await run_in_threadpool(_memleket.ek_ekle, _DURUM_DIR, uid, il, _sifre.MEMLEKET_PUAN, 'sifre')
+            except Exception:
+                pass
+    return JSONResponse(r, headers={'Cache-Control': 'no-store'})
+
+
 # ---------------- Memleketin için oyna (kurallar api/memleket.py) ----------------
 import memleket as _memleket
 _MEM_ONBELLEK = {}
