@@ -1,0 +1,27 @@
+{
+ "id": "yapboz-2",
+ "tur": "gorsel",
+ "model": "gemini-2.5-flash-image",
+ "ogeler": [
+  {
+   "ad": "07",
+   "dosya": "07.png"
+  },
+  {
+   "ad": "26",
+   "dosya": "26.png"
+  },
+  {
+   "ad": "33",
+   "dosya": "33.png"
+  },
+  {
+   "ad": "60",
+   "dosya": "60.png"
+  },
+  {
+   "ad": "74",
+   "dosya": "74.png"
+  }
+ ]
+}
