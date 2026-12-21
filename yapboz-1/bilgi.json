@@ -1,0 +1,311 @@
+{
+ "id": "yapboz-1",
+ "tur": "gorsel",
+ "model": "gemini-2.5-flash-image",
+ "ogeler": [
+  {
+   "ad": "01",
+   "dosya": "01.png"
+  },
+  {
+   "ad": "02",
+   "dosya": "02.png"
+  },
+  {
+   "ad": "03",
+   "dosya": "03.png"
+  },
+  {
+   "ad": "04",
+   "dosya": "04.png"
+  },
+  {
+   "ad": "05",
+   "dosya": "05.png"
+  },
+  {
+   "ad": "06",
+   "dosya": "06.png"
+  },
+  {
+   "ad": "08",
+   "dosya": "08.png"
+  },
+  {
+   "ad": "09",
+   "dosya": "09.png"
+  },
+  {
+   "ad": "10",
+   "dosya": "10.png"
+  },
+  {
+   "ad": "11",
+   "dosya": "11.png"
+  },
+  {
+   "ad": "12",
+   "dosya": "12.png"
+  },
+  {
+   "ad": "13",
+   "dosya": "13.png"
+  },
+  {
+   "ad": "14",
+   "dosya": "14.png"
+  },
+  {
+   "ad": "15",
+   "dosya": "15.png"
+  },
+  {
+   "ad": "16",
+   "dosya": "16.png"
+  },
+  {
+   "ad": "17",
+   "dosya": "17.png"
+  },
+  {
+   "ad": "18",
+   "dosya": "18.png"
+  },
+  {
+   "ad": "19",
+   "dosya": "19.png"
+  },
+  {
+   "ad": "20",
+   "dosya": "20.png"
+  },
+  {
+   "ad": "21",
+   "dosya": "21.png"
+  },
+  {
+   "ad": "22",
+   "dosya": "22.png"
+  },
+  {
+   "ad": "23",
+   "dosya": "23.png"
+  },
+  {
+   "ad": "24",
+   "dosya": "24.png"
+  },
+  {
+   "ad": "25",
+   "dosya": "25.png"
+  },
+  {
+   "ad": "27",
+   "dosya": "27.png"
+  },
+  {
+   "ad": "28",
+   "dosya": "28.png"
+  },
+  {
+   "ad": "29",
+   "dosya": "29.png"
+  },
+  {
+   "ad": "30",
+   "dosya": "30.png"
+  },
+  {
+   "ad": "31",
+   "dosya": "31.png"
+  },
+  {
+   "ad": "32",
+   "dosya": "32.png"
+  },
+  {
+   "ad": "34",
+   "dosya": "34.png"
+  },
+  {
+   "ad": "35",
+   "dosya": "35.png"
+  },
+  {
+   "ad": "36",
+   "dosya": "36.png"
+  },
+  {
+   "ad": "37",
+   "dosya": "37.png"
+  },
+  {
+   "ad": "38",
+   "dosya": "38.png"
+  },
+  {
+   "ad": "39",
+   "dosya": "39.png"
+  },
+  {
+   "ad": "40",
+   "dosya": "40.png"
+  },
+  {
+   "ad": "41",
+   "dosya": "41.png"
+  },
+  {
+   "ad": "42",
+   "dosya": "42.png"
+  },
+  {
+   "ad": "43",
+   "dosya": "43.png"
+  },
+  {
+   "ad": "44",
+   "dosya": "44.png"
+  },
+  {
+   "ad": "45",
+   "dosya": "45.png"
+  },
+  {
+   "ad": "46",
+   "dosya": "46.png"
+  },
+  {
+   "ad": "47",
+   "dosya": "47.png"
+  },
+  {
+   "ad": "48",
+   "dosya": "48.png"
+  },
+  {
+   "ad": "49",
+   "dosya": "49.png"
+  },
+  {
+   "ad": "50",
+   "dosya": "50.png"
+  },
+  {
+   "ad": "51",
+   "dosya": "51.png"
+  },
+  {
+   "ad": "52",
+   "dosya": "52.png"
+  },
+  {
+   "ad": "53",
+   "dosya": "53.png"
+  },
+  {
+   "ad": "54",
+   "dosya": "54.png"
+  },
+  {
+   "ad": "55",
+   "dosya": "55.png"
+  },
+  {
+   "ad": "56",
+   "dosya": "56.png"
+  },
+  {
+   "ad": "57",
+   "dosya": "57.png"
+  },
+  {
+   "ad": "58",
+   "dosya": "58.png"
+  },
+  {
+   "ad": "59",
+   "dosya": "59.png"
+  },
+  {
+   "ad": "61",
+   "dosya": "61.png"
+  },
+  {
+   "ad": "62",
+   "dosya": "62.png"
+  },
+  {
+   "ad": "63",
+   "dosya": "63.png"
+  },
+  {
+   "ad": "64",
+   "dosya": "64.png"
+  },
+  {
+   "ad": "65",
+   "dosya": "65.png"
+  },
+  {
+   "ad": "66",
+   "dosya": "66.png"
+  },
+  {
+   "ad": "67",
+   "dosya": "67.png"
+  },
+  {
+   "ad": "68",
+   "dosya": "68.png"
+  },
+  {
+   "ad": "69",
+   "dosya": "69.png"
+  },
+  {
+   "ad": "70",
+   "dosya": "70.png"
+  },
+  {
+   "ad": "71",
+   "dosya": "71.png"
+  },
+  {
+   "ad": "72",
+   "dosya": "72.png"
+  },
+  {
+   "ad": "73",
+   "dosya": "73.png"
+  },
+  {
+   "ad": "75",
+   "dosya": "75.png"
+  },
+  {
+   "ad": "76",
+   "dosya": "76.png"
+  },
+  {
+   "ad": "77",
+   "dosya": "77.png"
+  },
+  {
+   "ad": "78",
+   "dosya": "78.png"
+  },
+  {
+   "ad": "79",
+   "dosya": "79.png"
+  },
+  {
+   "ad": "80",
+   "dosya": "80.png"
+  },
+  {
+   "ad": "81",
+   "dosya": "81.png"
+  }
+ ]
+}
