@@ -1,0 +1,2655 @@
+{
+ "surum": 1,
+ "sorular": [
+  {
+   "id": 1,
+   "soru": "Kahvaltıda olmazsa olmaz?",
+   "cevaplar": [
+    {
+     "k": "PEYNİR",
+     "p": 30,
+     "e": [
+      "BEYAZ PEYNİR KAŞAR",
+      "BEYAZ",
+      "KAŞAR"
+     ]
+    },
+    {
+     "k": "ZEYTİN",
+     "p": 22,
+     "e": []
+    },
+    {
+     "k": "ÇAY",
+     "p": 18,
+     "e": []
+    },
+    {
+     "k": "YUMURTA",
+     "p": 12,
+     "e": [
+      "OMLET HAŞLANMIŞ YUMURTA",
+      "OMLET",
+      "HAŞLANMIŞ"
+     ]
+    },
+    {
+     "k": "SİMİT",
+     "p": 10,
+     "e": [
+      "EKMEK"
+     ]
+    },
+    {
+     "k": "BAL",
+     "p": 8,
+     "e": [
+      "KAYMAK BAL KAYMAK",
+      "KAYMAK"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "soru": "Kışın aklına ilk gelen şey?",
+   "cevaplar": [
+    {
+     "k": "KAR",
+     "p": 34,
+     "e": [
+      "KARTOPU"
+     ]
+    },
+    {
+     "k": "SOĞUK",
+     "p": 20,
+     "e": [
+      "AYAZ"
+     ]
+    },
+    {
+     "k": "SOBA",
+     "p": 14,
+     "e": [
+      "KALORİFER"
+     ]
+    },
+    {
+     "k": "MONT",
+     "p": 12,
+     "e": [
+      "KABAN ATKI BERE",
+      "KABAN",
+      "ATKI",
+      "BERE"
+     ]
+    },
+    {
+     "k": "SALEP",
+     "p": 10,
+     "e": [
+      "SICAK ÇİKOLATA",
+      "SICAK",
+      "ÇİKOLATA"
+     ]
+    },
+    {
+     "k": "YILBAŞI",
+     "p": 10,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "soru": "Annelerin en sık söylediği söz?",
+   "cevaplar": [
+    {
+     "k": "ÜŞÜTECEKSİN",
+     "p": 26,
+     "e": [
+      "ÜŞÜTÜRSÜN HIRKA GİY",
+      "ÜŞÜTÜRSÜN",
+      "HIRKA"
+     ]
+    },
+    {
+     "k": "YEMEK",
+     "p": 22,
+     "e": [
+      "YEMEĞİNİ YE SOFRAYA GEL",
+      "YEMEĞİNİ",
+      "SOFRAYA"
+     ]
+    },
+    {
+     "k": "TELEFON",
+     "p": 16,
+     "e": [
+      "BIRAK ŞU TELEFONU",
+      "BIRAK",
+      "TELEFONU"
+     ]
+    },
+    {
+     "k": "ODANI TOPLA",
+     "p": 14,
+     "e": [
+      "ODA DAĞINIK TOPLA",
+      "DAĞINIK",
+      "TOPLA"
+     ]
+    },
+    {
+     "k": "DERS",
+     "p": 12,
+     "e": [
+      "DERSİNİ ÇALIŞ",
+      "DERSİNİ",
+      "ÇALIŞ"
+     ]
+    },
+    {
+     "k": "GEÇ KALDIN",
+     "p": 10,
+     "e": [
+      "NEREDESİN SAAT KAÇ",
+      "NEREDESİN",
+      "SAAT"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "soru": "Bayramda en çok ne yapılır?",
+   "cevaplar": [
+    {
+     "k": "EL ÖPMEK",
+     "p": 32,
+     "e": [
+      "EL ÖPME",
+      "ÖPME"
+     ]
+    },
+    {
+     "k": "ŞEKER",
+     "p": 22,
+     "e": [
+      "TATLI ÇİKOLATA",
+      "TATLI",
+      "ÇİKOLATA"
+     ]
+    },
+    {
+     "k": "ZİYARET",
+     "p": 18,
+     "e": [
+      "AKRABA MİSAFİR",
+      "AKRABA",
+      "MİSAFİR"
+     ]
+    },
+    {
+     "k": "HARÇLIK",
+     "p": 14,
+     "e": [
+      "PARA"
+     ]
+    },
+    {
+     "k": "BAKLAVA",
+     "p": 8,
+     "e": []
+    },
+    {
+     "k": "TATİL",
+     "p": 6,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "soru": "Pazara gidince ilk ne alınır?",
+   "cevaplar": [
+    {
+     "k": "DOMATES",
+     "p": 30,
+     "e": []
+    },
+    {
+     "k": "PATATES",
+     "p": 18,
+     "e": []
+    },
+    {
+     "k": "SOĞAN",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "MEYVE",
+     "p": 14,
+     "e": [
+      "ELMA PORTAKAL MANDALİNA",
+      "ELMA",
+      "PORTAKAL",
+      "MANDALİNA"
+     ]
+    },
+    {
+     "k": "BİBER",
+     "p": 12,
+     "e": []
+    },
+    {
+     "k": "SALATALIK",
+     "p": 12,
+     "e": [
+      "HIYAR"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "soru": "Yaz tatilinde nereye gidilir?",
+   "cevaplar": [
+    {
+     "k": "ANTALYA",
+     "p": 30,
+     "e": []
+    },
+    {
+     "k": "BODRUM",
+     "p": 20,
+     "e": []
+    },
+    {
+     "k": "KÖY",
+     "p": 16,
+     "e": [
+      "MEMLEKET"
+     ]
+    },
+    {
+     "k": "İZMİR",
+     "p": 12,
+     "e": [
+      "ÇEŞME"
+     ]
+    },
+    {
+     "k": "DENİZ",
+     "p": 12,
+     "e": [
+      "SAHİL PLAJ",
+      "SAHİL",
+      "PLAJ"
+     ]
+    },
+    {
+     "k": "FETHİYE",
+     "p": 10,
+     "e": [
+      "MARMARİS"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "soru": "Türk mutfağının en meşhur yemeği?",
+   "cevaplar": [
+    {
+     "k": "KEBAP",
+     "p": 34,
+     "e": [
+      "ADANA KEBAP İSKENDER DÖNER",
+      "ADANA",
+      "İSKENDER",
+      "DÖNER"
+     ]
+    },
+    {
+     "k": "BAKLAVA",
+     "p": 18,
+     "e": []
+    },
+    {
+     "k": "MANTI",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "LAHMACUN",
+     "p": 12,
+     "e": [
+      "PİDE"
+     ]
+    },
+    {
+     "k": "DOLMA",
+     "p": 12,
+     "e": [
+      "SARMA"
+     ]
+    },
+    {
+     "k": "KÖFTE",
+     "p": 10,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "soru": "Çocukken en çok oynanan oyun?",
+   "cevaplar": [
+    {
+     "k": "SAKLAMBAÇ",
+     "p": 30,
+     "e": []
+    },
+    {
+     "k": "YAKAN TOP",
+     "p": 20,
+     "e": [
+      "YAKAN"
+     ]
+    },
+    {
+     "k": "İP ATLAMA",
+     "p": 14,
+     "e": [
+      "İP"
+     ]
+    },
+    {
+     "k": "SEK SEK",
+     "p": 12,
+     "e": [
+      "SEKSEK"
+     ]
+    },
+    {
+     "k": "BEŞ TAŞ",
+     "p": 12,
+     "e": [
+      "BEŞTAŞ"
+     ]
+    },
+    {
+     "k": "MİSKET",
+     "p": 12,
+     "e": [
+      "BİLYE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "soru": "Çantada mutlaka olan şey?",
+   "cevaplar": [
+    {
+     "k": "TELEFON",
+     "p": 26,
+     "e": []
+    },
+    {
+     "k": "CÜZDAN",
+     "p": 22,
+     "e": [
+      "PARA"
+     ]
+    },
+    {
+     "k": "ANAHTAR",
+     "p": 18,
+     "e": []
+    },
+    {
+     "k": "MENDİL",
+     "p": 14,
+     "e": [
+      "PEÇETE ISLAK MENDİL",
+      "PEÇETE",
+      "ISLAK"
+     ]
+    },
+    {
+     "k": "ŞARJ",
+     "p": 10,
+     "e": [
+      "POWERBANK ŞARJ ALETİ",
+      "POWERBANK",
+      "ALETİ"
+     ]
+    },
+    {
+     "k": "SU",
+     "p": 10,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "soru": "İstanbul denince akla gelen?",
+   "cevaplar": [
+    {
+     "k": "BOĞAZ",
+     "p": 28,
+     "e": [
+      "BOĞAZİÇİ KÖPRÜ",
+      "BOĞAZİÇİ",
+      "KÖPRÜ"
+     ]
+    },
+    {
+     "k": "TRAFİK",
+     "p": 22,
+     "e": []
+    },
+    {
+     "k": "GALATA",
+     "p": 14,
+     "e": [
+      "GALATA KULESİ",
+      "KULESİ"
+     ]
+    },
+    {
+     "k": "AYASOFYA",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "VAPUR",
+     "p": 12,
+     "e": [
+      "MARTI"
+     ]
+    },
+    {
+     "k": "SİMİT",
+     "p": 10,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "soru": "Misafire ilk ne ikram edilir?",
+   "cevaplar": [
+    {
+     "k": "ÇAY",
+     "p": 34,
+     "e": []
+    },
+    {
+     "k": "KAHVE",
+     "p": 26,
+     "e": [
+      "TÜRK KAHVESİ",
+      "TÜRK",
+      "KAHVESİ"
+     ]
+    },
+    {
+     "k": "KOLONYA",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "LOKUM",
+     "p": 10,
+     "e": [
+      "ŞEKER"
+     ]
+    },
+    {
+     "k": "KURABİYE",
+     "p": 8,
+     "e": [
+      "KEK PASTA",
+      "PASTA"
+     ]
+    },
+    {
+     "k": "MEYVE",
+     "p": 8,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "soru": "Sınav sabahı ne yapılır?",
+   "cevaplar": [
+    {
+     "k": "DUA",
+     "p": 26,
+     "e": [
+      "DUA ETMEK"
+     ]
+    },
+    {
+     "k": "KAHVALTI",
+     "p": 22,
+     "e": []
+    },
+    {
+     "k": "TEKRAR",
+     "p": 18,
+     "e": [
+      "TEKRAR ETMEK ÇALIŞMAK",
+      "ÇALIŞMAK"
+     ]
+    },
+    {
+     "k": "KALEM",
+     "p": 12,
+     "e": [
+      "KALEM SİLGİ",
+      "SİLGİ"
+     ]
+    },
+    {
+     "k": "HEYECAN",
+     "p": 12,
+     "e": [
+      "STRES"
+     ]
+    },
+    {
+     "k": "ERKEN KALKMAK",
+     "p": 10,
+     "e": [
+      "ERKEN UYANMAK",
+      "ERKEN",
+      "UYANMAK"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "soru": "Evde en çok kaybolan eşya?",
+   "cevaplar": [
+    {
+     "k": "KUMANDA",
+     "p": 36,
+     "e": []
+    },
+    {
+     "k": "ANAHTAR",
+     "p": 22,
+     "e": []
+    },
+    {
+     "k": "ŞARJ",
+     "p": 14,
+     "e": [
+      "ŞARJ ALETİ",
+      "ALETİ"
+     ]
+    },
+    {
+     "k": "ÇORAP",
+     "p": 12,
+     "e": [
+      "ÇORAP TEKİ",
+      "TEKİ"
+     ]
+    },
+    {
+     "k": "TOKA",
+     "p": 8,
+     "e": [
+      "TARAK"
+     ]
+    },
+    {
+     "k": "GÖZLÜK",
+     "p": 8,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "soru": "Doğum gününde olmazsa olmaz?",
+   "cevaplar": [
+    {
+     "k": "PASTA",
+     "p": 40,
+     "e": [
+      "DOĞUM GÜNÜ PASTASI",
+      "DOĞUM",
+      "GÜNÜ",
+      "PASTASI"
+     ]
+    },
+    {
+     "k": "HEDİYE",
+     "p": 22,
+     "e": []
+    },
+    {
+     "k": "MUM",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "BALON",
+     "p": 10,
+     "e": []
+    },
+    {
+     "k": "ŞARKI",
+     "p": 8,
+     "e": [
+      "İYİ Kİ DOĞDUN",
+      "DOĞDUN"
+     ]
+    },
+    {
+     "k": "PARTİ",
+     "p": 6,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "soru": "Deniz kenarında ne yenir?",
+   "cevaplar": [
+    {
+     "k": "BALIK",
+     "p": 40,
+     "e": [
+      "BALIK EKMEK HAMSİ LEVREK",
+      "EKMEK",
+      "HAMSİ",
+      "LEVREK"
+     ]
+    },
+    {
+     "k": "MISIR",
+     "p": 18,
+     "e": []
+    },
+    {
+     "k": "DONDURMA",
+     "p": 16,
+     "e": []
+    },
+    {
+     "k": "KARPUZ",
+     "p": 10,
+     "e": []
+    },
+    {
+     "k": "MİDYE",
+     "p": 10,
+     "e": [
+      "MİDYE DOLMA",
+      "DOLMA"
+     ]
+    },
+    {
+     "k": "GÖZLEME",
+     "p": 6,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "soru": "Sabah uyanınca ilk ne yapılır?",
+   "cevaplar": [
+    {
+     "k": "TELEFON",
+     "p": 30,
+     "e": [
+      "TELEFONA BAKMAK",
+      "TELEFONA"
+     ]
+    },
+    {
+     "k": "YÜZ YIKAMAK",
+     "p": 22,
+     "e": [
+      "YÜZÜMÜ YIKARIM YÜZ",
+      "YÜZÜMÜ",
+      "YIKARIM"
+     ]
+    },
+    {
+     "k": "ÇAY",
+     "p": 14,
+     "e": [
+      "KAHVE"
+     ]
+    },
+    {
+     "k": "TUVALET",
+     "p": 14,
+     "e": [
+      "LAVABO"
+     ]
+    },
+    {
+     "k": "ESNEMEK",
+     "p": 10,
+     "e": [
+      "GERİNMEK"
+     ]
+    },
+    {
+     "k": "ALARM",
+     "p": 10,
+     "e": [
+      "ALARMI KAPATMAK ERTELEMEK",
+      "ALARMI",
+      "KAPATMAK",
+      "ERTELEMEK"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "soru": "Karadeniz denince akla gelen?",
+   "cevaplar": [
+    {
+     "k": "HAMSİ",
+     "p": 34,
+     "e": []
+    },
+    {
+     "k": "YAYLA",
+     "p": 18,
+     "e": []
+    },
+    {
+     "k": "ÇAY",
+     "p": 16,
+     "e": []
+    },
+    {
+     "k": "YAĞMUR",
+     "p": 12,
+     "e": []
+    },
+    {
+     "k": "HORON",
+     "p": 12,
+     "e": [
+      "KEMENÇE"
+     ]
+    },
+    {
+     "k": "UZUNGÖL",
+     "p": 8,
+     "e": [
+      "TRABZON RİZE",
+      "TRABZON",
+      "RİZE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "soru": "Okulda en sevilen ders?",
+   "cevaplar": [
+    {
+     "k": "BEDEN",
+     "p": 36,
+     "e": [
+      "BEDEN EĞİTİMİ SPOR",
+      "EĞİTİMİ",
+      "SPOR"
+     ]
+    },
+    {
+     "k": "MATEMATİK",
+     "p": 18,
+     "e": []
+    },
+    {
+     "k": "RESİM",
+     "p": 16,
+     "e": []
+    },
+    {
+     "k": "MÜZİK",
+     "p": 12,
+     "e": []
+    },
+    {
+     "k": "TÜRKÇE",
+     "p": 10,
+     "e": [
+      "EDEBİYAT"
+     ]
+    },
+    {
+     "k": "TARİH",
+     "p": 8,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 19,
+   "soru": "Yağmur yağınca ne yapılır?",
+   "cevaplar": [
+    {
+     "k": "ŞEMSİYE",
+     "p": 40,
+     "e": []
+    },
+    {
+     "k": "EVDE OTURMAK",
+     "p": 18,
+     "e": [
+      "EVDE KALMAK",
+      "EVDE",
+      "KALMAK"
+     ]
+    },
+    {
+     "k": "ÇAY",
+     "p": 14,
+     "e": [
+      "ÇAY İÇMEK"
+     ]
+    },
+    {
+     "k": "KOŞMAK",
+     "p": 10,
+     "e": [
+      "SIĞINMAK SAKLANMAK",
+      "SIĞINMAK",
+      "SAKLANMAK"
+     ]
+    },
+    {
+     "k": "CAMDAN BAKMAK",
+     "p": 10,
+     "e": [
+      "PENCERE"
+     ]
+    },
+    {
+     "k": "UYUMAK",
+     "p": 8,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "soru": "Bir Türk düğününde olmazsa olmaz?",
+   "cevaplar": [
+    {
+     "k": "HALAY",
+     "p": 34,
+     "e": [
+      "GÖBEK OYUN",
+      "GÖBEK",
+      "OYUN"
+     ]
+    },
+    {
+     "k": "TAKI",
+     "p": 26,
+     "e": [
+      "ALTIN TAKMAK",
+      "TAKMAK"
+     ]
+    },
+    {
+     "k": "PASTA",
+     "p": 10,
+     "e": []
+    },
+    {
+     "k": "DAVUL",
+     "p": 10,
+     "e": [
+      "ZURNA"
+     ]
+    },
+    {
+     "k": "GELİNLİK",
+     "p": 10,
+     "e": [
+      "GELİN"
+     ]
+    },
+    {
+     "k": "YEMEK",
+     "p": 10,
+     "e": [
+      "PİLAV"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 21,
+   "soru": "Arabada uzun yolda ne yapılır?",
+   "cevaplar": [
+    {
+     "k": "MÜZİK",
+     "p": 32,
+     "e": [
+      "ŞARKI"
+     ]
+    },
+    {
+     "k": "UYUMAK",
+     "p": 20,
+     "e": []
+    },
+    {
+     "k": "ÇEKİRDEK",
+     "p": 16,
+     "e": [
+      "YEMEK ATIŞTIRMAK",
+      "ATIŞTIRMAK"
+     ]
+    },
+    {
+     "k": "MOLA",
+     "p": 14,
+     "e": [
+      "DİNLENME TESİSİ",
+      "DİNLENME",
+      "TESİSİ"
+     ]
+    },
+    {
+     "k": "SOHBET",
+     "p": 10,
+     "e": [
+      "KONUŞMAK"
+     ]
+    },
+    {
+     "k": "MANZARA",
+     "p": 8,
+     "e": [
+      "CAMDAN BAKMAK",
+      "CAMDAN"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 22,
+   "soru": "Ramazan denince akla gelen?",
+   "cevaplar": [
+    {
+     "k": "İFTAR",
+     "p": 30,
+     "e": []
+    },
+    {
+     "k": "SAHUR",
+     "p": 22,
+     "e": [
+      "DAVULCU"
+     ]
+    },
+    {
+     "k": "PİDE",
+     "p": 18,
+     "e": [
+      "RAMAZAN PİDESİ",
+      "RAMAZAN",
+      "PİDESİ"
+     ]
+    },
+    {
+     "k": "ORUÇ",
+     "p": 16,
+     "e": []
+    },
+    {
+     "k": "GÜLLAÇ",
+     "p": 8,
+     "e": []
+    },
+    {
+     "k": "TERAVİH",
+     "p": 6,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 23,
+   "soru": "Telefonda en çok kullanılan uygulama?",
+   "cevaplar": [
+    {
+     "k": "WHATSAPP",
+     "p": 36,
+     "e": [
+      "WP WATSAP",
+      "WATSAP"
+     ]
+    },
+    {
+     "k": "INSTAGRAM",
+     "p": 26,
+     "e": [
+      "İNSTAGRAM"
+     ]
+    },
+    {
+     "k": "YOUTUBE",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "TIKTOK",
+     "p": 12,
+     "e": [
+      "TİKTOK"
+     ]
+    },
+    {
+     "k": "GOOGLE",
+     "p": 6,
+     "e": [
+      "HARİTA"
+     ]
+    },
+    {
+     "k": "OYUN",
+     "p": 6,
+     "e": [
+      "HARFİNGO"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 24,
+   "soru": "Hasta olunca ne içilir?",
+   "cevaplar": [
+    {
+     "k": "ÇORBA",
+     "p": 30,
+     "e": [
+      "TAVUK SUYU",
+      "TAVUK",
+      "SUYU"
+     ]
+    },
+    {
+     "k": "ADAÇAYI",
+     "p": 18,
+     "e": [
+      "IHLAMUR BİTKİ ÇAYI",
+      "IHLAMUR",
+      "BİTKİ",
+      "ÇAYI"
+     ]
+    },
+    {
+     "k": "İLAÇ",
+     "p": 16,
+     "e": []
+    },
+    {
+     "k": "LİMON",
+     "p": 14,
+     "e": [
+      "LİMONLU SU",
+      "LİMONLU"
+     ]
+    },
+    {
+     "k": "BAL",
+     "p": 12,
+     "e": [
+      "ZENCEFİL"
+     ]
+    },
+    {
+     "k": "PORTAKAL SUYU",
+     "p": 10,
+     "e": [
+      "PORTAKAL"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 25,
+   "soru": "Kahvenin yanında ne olur?",
+   "cevaplar": [
+    {
+     "k": "SU",
+     "p": 36,
+     "e": []
+    },
+    {
+     "k": "LOKUM",
+     "p": 30,
+     "e": []
+    },
+    {
+     "k": "ÇİKOLATA",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "SOHBET",
+     "p": 10,
+     "e": []
+    },
+    {
+     "k": "FAL",
+     "p": 6,
+     "e": [
+      "KAHVE FALI",
+      "KAHVE",
+      "FALI"
+     ]
+    },
+    {
+     "k": "KURABİYE",
+     "p": 4,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 26,
+   "soru": "Türkiye'nin en güzel şehri?",
+   "cevaplar": [
+    {
+     "k": "İSTANBUL",
+     "p": 32,
+     "e": []
+    },
+    {
+     "k": "İZMİR",
+     "p": 18,
+     "e": []
+    },
+    {
+     "k": "ANTALYA",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "TRABZON",
+     "p": 12,
+     "e": []
+    },
+    {
+     "k": "MARDİN",
+     "p": 12,
+     "e": []
+    },
+    {
+     "k": "ESKİŞEHİR",
+     "p": 12,
+     "e": [
+      "BURSA"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 27,
+   "soru": "Pikniğe ne götürülür?",
+   "cevaplar": [
+    {
+     "k": "MANGAL",
+     "p": 34,
+     "e": [
+      "ET KÖFTE",
+      "KÖFTE"
+     ]
+    },
+    {
+     "k": "SEMAVER",
+     "p": 18,
+     "e": [
+      "ÇAY"
+     ]
+    },
+    {
+     "k": "KARPUZ",
+     "p": 14,
+     "e": [
+      "MEYVE"
+     ]
+    },
+    {
+     "k": "TOP",
+     "p": 12,
+     "e": []
+    },
+    {
+     "k": "ÖRTÜ",
+     "p": 12,
+     "e": [
+      "BATTANİYE"
+     ]
+    },
+    {
+     "k": "SALATA",
+     "p": 10,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 28,
+   "soru": "Sinemada ne yenir?",
+   "cevaplar": [
+    {
+     "k": "MISIR",
+     "p": 54,
+     "e": [
+      "PATLAMIŞ MISIR",
+      "PATLAMIŞ"
+     ]
+    },
+    {
+     "k": "KOLA",
+     "p": 20,
+     "e": [
+      "GAZOZ İÇECEK",
+      "GAZOZ",
+      "İÇECEK"
+     ]
+    },
+    {
+     "k": "CİPS",
+     "p": 10,
+     "e": []
+    },
+    {
+     "k": "NACHOS",
+     "p": 6,
+     "e": []
+    },
+    {
+     "k": "ŞEKER",
+     "p": 6,
+     "e": [
+      "ÇİKOLATA"
+     ]
+    },
+    {
+     "k": "ÇEKİRDEK",
+     "p": 4,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 29,
+   "soru": "Bir futbol maçında ne duyulur?",
+   "cevaplar": [
+    {
+     "k": "GOL",
+     "p": 34,
+     "e": []
+    },
+    {
+     "k": "DÜDÜK",
+     "p": 18,
+     "e": [
+      "HAKEM"
+     ]
+    },
+    {
+     "k": "TEZAHÜRAT",
+     "p": 16,
+     "e": [
+      "MARŞ"
+     ]
+    },
+    {
+     "k": "OFSAYT",
+     "p": 12,
+     "e": []
+    },
+    {
+     "k": "PENALTI",
+     "p": 10,
+     "e": []
+    },
+    {
+     "k": "KORNER",
+     "p": 10,
+     "e": [
+      "FAUL"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 30,
+   "soru": "Okula giderken çantaya ne konur?",
+   "cevaplar": [
+    {
+     "k": "KİTAP",
+     "p": 30,
+     "e": [
+      "DEFTER"
+     ]
+    },
+    {
+     "k": "KALEM",
+     "p": 24,
+     "e": [
+      "KALEMLİK"
+     ]
+    },
+    {
+     "k": "BESLENME",
+     "p": 16,
+     "e": [
+      "YEMEK SANDVİÇ",
+      "SANDVİÇ"
+     ]
+    },
+    {
+     "k": "SU",
+     "p": 12,
+     "e": [
+      "MATARA"
+     ]
+    },
+    {
+     "k": "SİLGİ",
+     "p": 10,
+     "e": []
+    },
+    {
+     "k": "CETVEL",
+     "p": 8,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 31,
+   "soru": "Çay ile ne yenir?",
+   "cevaplar": [
+    {
+     "k": "SİMİT",
+     "p": 30,
+     "e": []
+    },
+    {
+     "k": "POĞAÇA",
+     "p": 22,
+     "e": []
+    },
+    {
+     "k": "KURABİYE",
+     "p": 16,
+     "e": [
+      "BİSKÜVİ"
+     ]
+    },
+    {
+     "k": "BÖREK",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "KEK",
+     "p": 10,
+     "e": [
+      "PASTA"
+     ]
+    },
+    {
+     "k": "ŞEKER",
+     "p": 8,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 32,
+   "soru": "Kötü günde aranan kişi?",
+   "cevaplar": [
+    {
+     "k": "ANNE",
+     "p": 40,
+     "e": [
+      "ANNEM"
+     ]
+    },
+    {
+     "k": "EN YAKIN ARKADAŞ",
+     "p": 24,
+     "e": [
+      "ARKADAŞ KANKA",
+      "ARKADAŞ",
+      "KANKA"
+     ]
+    },
+    {
+     "k": "BABA",
+     "p": 12,
+     "e": [
+      "BABAM"
+     ]
+    },
+    {
+     "k": "KARDEŞ",
+     "p": 12,
+     "e": []
+    },
+    {
+     "k": "SEVGİLİ",
+     "p": 8,
+     "e": [
+      "EŞ"
+     ]
+    },
+    {
+     "k": "KİMSE",
+     "p": 4,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 33,
+   "soru": "Yeni yılda ne dilenir?",
+   "cevaplar": [
+    {
+     "k": "SAĞLIK",
+     "p": 40,
+     "e": []
+    },
+    {
+     "k": "MUTLULUK",
+     "p": 22,
+     "e": [
+      "HUZUR"
+     ]
+    },
+    {
+     "k": "PARA",
+     "p": 16,
+     "e": [
+      "ZENGİNLİK"
+     ]
+    },
+    {
+     "k": "AŞK",
+     "p": 10,
+     "e": [
+      "SEVGİLİ"
+     ]
+    },
+    {
+     "k": "İŞ",
+     "p": 6,
+     "e": [
+      "BAŞARI"
+     ]
+    },
+    {
+     "k": "BARIŞ",
+     "p": 6,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 34,
+   "soru": "Kahvede (kahvehanede) ne oynanır?",
+   "cevaplar": [
+    {
+     "k": "OKEY",
+     "p": 40,
+     "e": []
+    },
+    {
+     "k": "TAVLA",
+     "p": 30,
+     "e": []
+    },
+    {
+     "k": "İSKAMBİL",
+     "p": 12,
+     "e": [
+      "KAĞIT PİŞTİ BATAK",
+      "KAĞIT",
+      "PİŞTİ",
+      "BATAK"
+     ]
+    },
+    {
+     "k": "DAMA",
+     "p": 8,
+     "e": []
+    },
+    {
+     "k": "SATRANÇ",
+     "p": 6,
+     "e": []
+    },
+    {
+     "k": "101",
+     "p": 4,
+     "e": [
+      "YÜZBİR"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 35,
+   "soru": "Bir Türk evinde salonda ne bulunur?",
+   "cevaplar": [
+    {
+     "k": "KANEPE",
+     "p": 28,
+     "e": [
+      "KOLTUK"
+     ]
+    },
+    {
+     "k": "TELEVİZYON",
+     "p": 26,
+     "e": [
+      "TV"
+     ]
+    },
+    {
+     "k": "HALI",
+     "p": 16,
+     "e": []
+    },
+    {
+     "k": "VİTRİN",
+     "p": 12,
+     "e": [
+      "BÜFE"
+     ]
+    },
+    {
+     "k": "SEHPA",
+     "p": 10,
+     "e": []
+    },
+    {
+     "k": "DANTEL",
+     "p": 8,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 36,
+   "soru": "Sokak lezzeti denince akla gelen?",
+   "cevaplar": [
+    {
+     "k": "SİMİT",
+     "p": 26,
+     "e": []
+    },
+    {
+     "k": "KOKOREÇ",
+     "p": 22,
+     "e": []
+    },
+    {
+     "k": "MİDYE",
+     "p": 18,
+     "e": [
+      "MİDYE DOLMA",
+      "DOLMA"
+     ]
+    },
+    {
+     "k": "DÖNER",
+     "p": 14,
+     "e": [
+      "DÜRÜM"
+     ]
+    },
+    {
+     "k": "KUMPİR",
+     "p": 10,
+     "e": []
+    },
+    {
+     "k": "KESTANE",
+     "p": 10,
+     "e": [
+      "MISIR"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 37,
+   "soru": "Spor salonunda en çok yapılan?",
+   "cevaplar": [
+    {
+     "k": "KOŞU",
+     "p": 30,
+     "e": [
+      "KOŞU BANDI",
+      "BANDI"
+     ]
+    },
+    {
+     "k": "AĞIRLIK",
+     "p": 26,
+     "e": [
+      "AĞIRLIK KALDIRMAK",
+      "KALDIRMAK"
+     ]
+    },
+    {
+     "k": "BİSİKLET",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "ŞINAV",
+     "p": 12,
+     "e": [
+      "MEKİK"
+     ]
+    },
+    {
+     "k": "ESNEME",
+     "p": 10,
+     "e": [
+      "ISINMA"
+     ]
+    },
+    {
+     "k": "SELFİE",
+     "p": 8,
+     "e": [
+      "FOTOĞRAF"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 38,
+   "soru": "Hafta sonu ne yapılır?",
+   "cevaplar": [
+    {
+     "k": "UYUMAK",
+     "p": 30,
+     "e": [
+      "GEÇ KALKMAK"
+     ]
+    },
+    {
+     "k": "GEZMEK",
+     "p": 22,
+     "e": [
+      "DIŞARI ÇIKMAK",
+      "DIŞARI",
+      "ÇIKMAK"
+     ]
+    },
+    {
+     "k": "KAHVALTI",
+     "p": 18,
+     "e": [
+      "SERPME KAHVALTI",
+      "SERPME"
+     ]
+    },
+    {
+     "k": "TEMİZLİK",
+     "p": 12,
+     "e": []
+    },
+    {
+     "k": "FİLM",
+     "p": 10,
+     "e": [
+      "DİZİ"
+     ]
+    },
+    {
+     "k": "AİLE",
+     "p": 8,
+     "e": [
+      "AİLE ZİYARETİ",
+      "ZİYARETİ"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 39,
+   "soru": "Köyde ne olur?",
+   "cevaplar": [
+    {
+     "k": "TAVUK",
+     "p": 24,
+     "e": [
+      "HOROZ"
+     ]
+    },
+    {
+     "k": "İNEK",
+     "p": 22,
+     "e": []
+    },
+    {
+     "k": "TARLA",
+     "p": 18,
+     "e": [
+      "BAHÇE"
+     ]
+    },
+    {
+     "k": "TEMİZ HAVA",
+     "p": 14,
+     "e": [
+      "HAVA"
+     ]
+    },
+    {
+     "k": "TANDIR",
+     "p": 12,
+     "e": [
+      "KÖY EKMEĞİ",
+      "EKMEĞİ"
+     ]
+    },
+    {
+     "k": "ÇEŞME",
+     "p": 10,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 40,
+   "soru": "En sevilen meyve?",
+   "cevaplar": [
+    {
+     "k": "ÇİLEK",
+     "p": 26,
+     "e": []
+    },
+    {
+     "k": "KARPUZ",
+     "p": 22,
+     "e": []
+    },
+    {
+     "k": "MUZ",
+     "p": 16,
+     "e": []
+    },
+    {
+     "k": "ELMA",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "KİRAZ",
+     "p": 12,
+     "e": []
+    },
+    {
+     "k": "ÜZÜM",
+     "p": 10,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 41,
+   "soru": "Ev taşırken en zor taşınan şey?",
+   "cevaplar": [
+    {
+     "k": "BUZDOLABI",
+     "p": 30,
+     "e": [
+      "DOLAP"
+     ]
+    },
+    {
+     "k": "KOLTUK",
+     "p": 22,
+     "e": [
+      "KANEPE"
+     ]
+    },
+    {
+     "k": "ÇAMAŞIR MAKİNESİ",
+     "p": 18,
+     "e": []
+    },
+    {
+     "k": "PİYANO",
+     "p": 10,
+     "e": []
+    },
+    {
+     "k": "YATAK",
+     "p": 10,
+     "e": [
+      "BAZA"
+     ]
+    },
+    {
+     "k": "KİTAPLAR",
+     "p": 10,
+     "e": [
+      "KİTAP"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 42,
+   "soru": "Bir Türk dizisinde mutlaka olan?",
+   "cevaplar": [
+    {
+     "k": "AŞK",
+     "p": 30,
+     "e": [
+      "AŞK ÜÇGENİ",
+      "ÜÇGENİ"
+     ]
+    },
+    {
+     "k": "ENTRİKA",
+     "p": 20,
+     "e": [
+      "İHANET"
+     ]
+    },
+    {
+     "k": "AĞLAMA",
+     "p": 16,
+     "e": [
+      "DRAM"
+     ]
+    },
+    {
+     "k": "KAYNANA",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "TOKAT",
+     "p": 10,
+     "e": [
+      "KAVGA"
+     ]
+    },
+    {
+     "k": "ZENGİN FAKİR",
+     "p": 10,
+     "e": [
+      "ZENGİN"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 43,
+   "soru": "Okulun ilk gününde ne hissedilir?",
+   "cevaplar": [
+    {
+     "k": "HEYECAN",
+     "p": 44,
+     "e": []
+    },
+    {
+     "k": "KORKU",
+     "p": 18,
+     "e": []
+    },
+    {
+     "k": "MUTLULUK",
+     "p": 14,
+     "e": [
+      "SEVİNÇ"
+     ]
+    },
+    {
+     "k": "UYKU",
+     "p": 10,
+     "e": [
+      "UYKUSUZLUK"
+     ]
+    },
+    {
+     "k": "MERAK",
+     "p": 8,
+     "e": []
+    },
+    {
+     "k": "ÖZLEM",
+     "p": 6,
+     "e": [
+      "TATİL ÖZLEMİ",
+      "TATİL",
+      "ÖZLEMİ"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 44,
+   "soru": "Bir dede ya da ninenin evinde ne bulunur?",
+   "cevaplar": [
+    {
+     "k": "TESPİH",
+     "p": 22,
+     "e": []
+    },
+    {
+     "k": "DANTEL",
+     "p": 20,
+     "e": [
+      "ÖRTÜ"
+     ]
+    },
+    {
+     "k": "ŞEKER",
+     "p": 18,
+     "e": [
+      "AKİDE ŞEKERİ",
+      "AKİDE",
+      "ŞEKERİ"
+     ]
+    },
+    {
+     "k": "KOLONYA",
+     "p": 16,
+     "e": []
+    },
+    {
+     "k": "ESKİ FOTOĞRAF",
+     "p": 14,
+     "e": [
+      "FOTOĞRAF"
+     ]
+    },
+    {
+     "k": "RADYO",
+     "p": 10,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 45,
+   "soru": "Kış akşamı ne içilir?",
+   "cevaplar": [
+    {
+     "k": "SALEP",
+     "p": 30,
+     "e": []
+    },
+    {
+     "k": "ÇAY",
+     "p": 26,
+     "e": []
+    },
+    {
+     "k": "SICAK ÇİKOLATA",
+     "p": 18,
+     "e": [
+      "KAKAO"
+     ]
+    },
+    {
+     "k": "BOZA",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "IHLAMUR",
+     "p": 8,
+     "e": [
+      "BİTKİ ÇAYI",
+      "BİTKİ",
+      "ÇAYI"
+     ]
+    },
+    {
+     "k": "ÇORBA",
+     "p": 4,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 46,
+   "soru": "Market alışverişinde unutulan?",
+   "cevaplar": [
+    {
+     "k": "EKMEK",
+     "p": 32,
+     "e": []
+    },
+    {
+     "k": "SÜT",
+     "p": 22,
+     "e": []
+    },
+    {
+     "k": "POŞET",
+     "p": 18,
+     "e": [
+      "TORBA"
+     ]
+    },
+    {
+     "k": "YUMURTA",
+     "p": 12,
+     "e": []
+    },
+    {
+     "k": "TUZ",
+     "p": 8,
+     "e": []
+    },
+    {
+     "k": "DETERJAN",
+     "p": 8,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 47,
+   "soru": "Bir öğretmenin en sık söylediği söz?",
+   "cevaplar": [
+    {
+     "k": "SESSİZ",
+     "p": 34,
+     "e": [
+      "SUSUN SESSİZ OLUN",
+      "SUSUN",
+      "OLUN"
+     ]
+    },
+    {
+     "k": "YERİNE OTUR",
+     "p": 20,
+     "e": [
+      "OTUR"
+     ]
+    },
+    {
+     "k": "ÖDEV",
+     "p": 18,
+     "e": [
+      "ÖDEVLERİNİZİ YAPIN",
+      "ÖDEVLERİNİZİ",
+      "YAPIN"
+     ]
+    },
+    {
+     "k": "DİKKAT",
+     "p": 12,
+     "e": [
+      "BENİ DİNLEYİN",
+      "BENİ",
+      "DİNLEYİN"
+     ]
+    },
+    {
+     "k": "TAHTA",
+     "p": 8,
+     "e": [
+      "TAHTAYA KALK",
+      "TAHTAYA",
+      "KALK"
+     ]
+    },
+    {
+     "k": "TELEFON",
+     "p": 8,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 48,
+   "soru": "Kediler en çok ne yapar?",
+   "cevaplar": [
+    {
+     "k": "UYUMAK",
+     "p": 40,
+     "e": [
+      "UYKU"
+     ]
+    },
+    {
+     "k": "MIRLAMAK",
+     "p": 18,
+     "e": [
+      "MIRILDANMAK"
+     ]
+    },
+    {
+     "k": "YEMEK",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "OYNAMAK",
+     "p": 12,
+     "e": []
+    },
+    {
+     "k": "TIRMALAMAK",
+     "p": 10,
+     "e": []
+    },
+    {
+     "k": "SÜRTÜNMEK",
+     "p": 6,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 49,
+   "soru": "Bir Türk sofrasında ekmek dışında hep olan?",
+   "cevaplar": [
+    {
+     "k": "PİLAV",
+     "p": 26,
+     "e": []
+    },
+    {
+     "k": "CACIK",
+     "p": 18,
+     "e": [
+      "AYRAN YOĞURT",
+      "AYRAN",
+      "YOĞURT"
+     ]
+    },
+    {
+     "k": "SALATA",
+     "p": 18,
+     "e": []
+    },
+    {
+     "k": "TURŞU",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "ÇORBA",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "SU",
+     "p": 10,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 50,
+   "soru": "Tatile çıkarken unutulan?",
+   "cevaplar": [
+    {
+     "k": "ŞARJ",
+     "p": 30,
+     "e": [
+      "ŞARJ ALETİ",
+      "ALETİ"
+     ]
+    },
+    {
+     "k": "DİŞ FIRÇASI",
+     "p": 22,
+     "e": [
+      "FIRÇA"
+     ]
+    },
+    {
+     "k": "GÜNEŞ KREMİ",
+     "p": 14,
+     "e": [
+      "KREM"
+     ]
+    },
+    {
+     "k": "TERLİK",
+     "p": 12,
+     "e": []
+    },
+    {
+     "k": "GÖZLÜK",
+     "p": 12,
+     "e": [
+      "GÜNEŞ GÖZLÜĞÜ",
+      "GÜNEŞ",
+      "GÖZLÜĞÜ"
+     ]
+    },
+    {
+     "k": "MAYO",
+     "p": 10,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 51,
+   "soru": "Bir Türk babasının en sevdiği şey?",
+   "cevaplar": [
+    {
+     "k": "FUTBOL",
+     "p": 30,
+     "e": [
+      "MAÇ"
+     ]
+    },
+    {
+     "k": "HABER",
+     "p": 24,
+     "e": [
+      "HABERLER TELEVİZYON",
+      "HABERLER",
+      "TELEVİZYON"
+     ]
+    },
+    {
+     "k": "ÇAY",
+     "p": 16,
+     "e": []
+    },
+    {
+     "k": "KUMANDA",
+     "p": 12,
+     "e": []
+    },
+    {
+     "k": "GAZETE",
+     "p": 10,
+     "e": []
+    },
+    {
+     "k": "ARABA",
+     "p": 8,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 52,
+   "soru": "Kar yağınca ne yapılır?",
+   "cevaplar": [
+    {
+     "k": "KARTOPU",
+     "p": 40,
+     "e": []
+    },
+    {
+     "k": "KARDAN ADAM",
+     "p": 30,
+     "e": []
+    },
+    {
+     "k": "KIZAK",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "FOTOĞRAF",
+     "p": 8,
+     "e": []
+    },
+    {
+     "k": "OKUL TATİL",
+     "p": 4,
+     "e": [
+      "TATİL"
+     ]
+    },
+    {
+     "k": "SALEP",
+     "p": 4,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 53,
+   "soru": "Mutfakta en çok kullanılan baharat?",
+   "cevaplar": [
+    {
+     "k": "KARABİBER",
+     "p": 26,
+     "e": []
+    },
+    {
+     "k": "PUL BİBER",
+     "p": 22,
+     "e": [
+      "KIRMIZI BİBER",
+      "KIRMIZI"
+     ]
+    },
+    {
+     "k": "TUZ",
+     "p": 18,
+     "e": []
+    },
+    {
+     "k": "KİMYON",
+     "p": 16,
+     "e": []
+    },
+    {
+     "k": "NANE",
+     "p": 10,
+     "e": []
+    },
+    {
+     "k": "KEKİK",
+     "p": 8,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 54,
+   "soru": "Gece uyuyamayınca ne yapılır?",
+   "cevaplar": [
+    {
+     "k": "TELEFON",
+     "p": 36,
+     "e": [
+      "TELEFONA BAKMAK",
+      "TELEFONA"
+     ]
+    },
+    {
+     "k": "KOYUN SAYMAK",
+     "p": 18,
+     "e": [
+      "SAYMAK"
+     ]
+    },
+    {
+     "k": "SU İÇMEK",
+     "p": 12,
+     "e": [
+      "SU"
+     ]
+    },
+    {
+     "k": "KİTAP",
+     "p": 12,
+     "e": [
+      "KİTAP OKUMAK"
+     ]
+    },
+    {
+     "k": "DÜŞÜNMEK",
+     "p": 12,
+     "e": []
+    },
+    {
+     "k": "DİZİ",
+     "p": 10,
+     "e": [
+      "FİLM"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 55,
+   "soru": "Bir Türk düğününde takılan?",
+   "cevaplar": [
+    {
+     "k": "ÇEYREK",
+     "p": 36,
+     "e": [
+      "ÇEYREK ALTIN"
+     ]
+    },
+    {
+     "k": "BİLEZİK",
+     "p": 22,
+     "e": []
+    },
+    {
+     "k": "PARA",
+     "p": 18,
+     "e": []
+    },
+    {
+     "k": "YARIM",
+     "p": 10,
+     "e": [
+      "YARIM ALTIN"
+     ]
+    },
+    {
+     "k": "CUMHURİYET",
+     "p": 8,
+     "e": [
+      "TAM ALTIN"
+     ]
+    },
+    {
+     "k": "SAAT",
+     "p": 6,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 56,
+   "soru": "Bir mahallede mutlaka bulunan?",
+   "cevaplar": [
+    {
+     "k": "BAKKAL",
+     "p": 30,
+     "e": [
+      "MARKET"
+     ]
+    },
+    {
+     "k": "CAMİ",
+     "p": 22,
+     "e": []
+    },
+    {
+     "k": "BERBER",
+     "p": 16,
+     "e": [
+      "KUAFÖR"
+     ]
+    },
+    {
+     "k": "FIRIN",
+     "p": 14,
+     "e": []
+    },
+    {
+     "k": "PARK",
+     "p": 10,
+     "e": []
+    },
+    {
+     "k": "ECZANE",
+     "p": 8,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 57,
+   "soru": "Gelin evinde ilk ne pişirilir?",
+   "cevaplar": [
+    {
+     "k": "ÇORBA",
+     "p": 30,
+     "e": []
+    },
+    {
+     "k": "PİLAV",
+     "p": 20,
+     "e": []
+    },
+    {
+     "k": "KAHVE",
+     "p": 18,
+     "e": [
+      "TÜRK KAHVESİ",
+      "TÜRK",
+      "KAHVESİ"
+     ]
+    },
+    {
+     "k": "MANTI",
+     "p": 12,
+     "e": []
+    },
+    {
+     "k": "DOLMA",
+     "p": 10,
+     "e": [
+      "SARMA"
+     ]
+    },
+    {
+     "k": "TATLI",
+     "p": 10,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 58,
+   "soru": "Plajda ne yapılır?",
+   "cevaplar": [
+    {
+     "k": "YÜZMEK",
+     "p": 34,
+     "e": [
+      "YÜZME DENİZE GİRMEK",
+      "YÜZME",
+      "DENİZE",
+      "GİRMEK"
+     ]
+    },
+    {
+     "k": "GÜNEŞLENMEK",
+     "p": 26,
+     "e": [
+      "BRONZLAŞMAK"
+     ]
+    },
+    {
+     "k": "KUMDAN KALE",
+     "p": 14,
+     "e": [
+      "KUM"
+     ]
+    },
+    {
+     "k": "VOLEYBOL",
+     "p": 10,
+     "e": [
+      "TOP"
+     ]
+    },
+    {
+     "k": "KİTAP",
+     "p": 8,
+     "e": []
+    },
+    {
+     "k": "UYUMAK",
+     "p": 8,
+     "e": []
+    }
+   ]
+  },
+  {
+   "id": 59,
+   "soru": "İş yerinde en çok ne yapılır?",
+   "cevaplar": [
+    {
+     "k": "ÇAY",
+     "p": 26,
+     "e": [
+      "ÇAY İÇMEK KAHVE",
+      "KAHVE"
+     ]
+    },
+    {
+     "k": "TOPLANTI",
+     "p": 22,
+     "e": []
+    },
+    {
+     "k": "E-POSTA",
+     "p": 16,
+     "e": [
+      "MAİL EPOSTA",
+      "MAİL",
+      "EPOSTA"
+     ]
+    },
+    {
+     "k": "SOHBET",
+     "p": 14,
+     "e": [
+      "DEDİKODU"
+     ]
+    },
+    {
+     "k": "TELEFON",
+     "p": 12,
+     "e": []
+    },
+    {
+     "k": "SAAT",
+     "p": 10,
+     "e": [
+      "SAATE BAKMAK",
+      "SAATE"
+     ]
+    }
+   ]
+  }
+ ]
+}

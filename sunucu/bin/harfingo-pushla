@@ -319,6 +319,23 @@ def arena_hafta(d, simdi):
     tg(f'⚔️ Arena haftası bitti ({gecen}): ilk 3 ödülleri yazıldı ({", ".join(f"{s}. {k} kupa" for _, _, k, s in liste)}).')
 
 
+def tnd_ozet(d, simdi):
+    """23:30-23:59: yarının Türkiye Ne Diyor? sorusuna gelen ama listede olmayan cevaplar (yeni cevap adayları) → Telegram."""
+    gun = simdi.date().isoformat()
+    if not (simdi.hour == 23 and simdi.minute >= 30) or d.get('tnd_ozet') == gun:
+        return
+    d['tnd_ozet'] = gun; kaydet(d)
+    sys.path.insert(0, '/opt/harfingo/repo/sunucu/api')
+    import tnd
+    yarin = (simdi + timedelta(days=1)).date().isoformat()
+    try:
+        liste = tnd.eslesmeyenler(Path('/var/lib/harfingo'), yarin)
+    except Exception:
+        return
+    if liste:
+        tg('🗣️ Türkiye Ne Diyor? (yarın) listede olmayan cevaplar: ' + ', '.join(f'{m} ({n})' for m, n in liste))
+
+
 def memleket_pazar(d, simdi):
     """Pazar 19:30-20:30: Memleket Savaşı'nın son günü hatırlatması (haftada bir, herkese)."""
     gun = simdi.date().isoformat()
@@ -429,7 +446,7 @@ def surum_duyur(d, simdi):
 
 def main():
     d = oku(DURUM, {}); simdi = datetime.now(TR)
-    for is_ in (memleket_gece, arena_hafta, yaris_hatirlat, yaris_bitir, memleket_aksam, memleket_pazar, surum_duyur):
+    for is_ in (memleket_gece, arena_hafta, yaris_hatirlat, yaris_bitir, memleket_aksam, memleket_pazar, tnd_ozet, surum_duyur):
         try:
             is_(d, simdi)
         except Exception as e:

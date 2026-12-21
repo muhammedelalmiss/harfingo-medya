@@ -590,6 +590,47 @@ async def yaris_bitir(request: Request):
     return JSONResponse(r)
 
 
+# ---------------- Türkiye Ne Diyor? (kurallar api/tnd.py) ----------------
+import tnd as _tnd
+
+
+async def _govde(request):
+    try:
+        g = await request.json()
+        return g if isinstance(g, dict) else {}
+    except Exception:
+        return {}
+
+
+@app.get('/v1/tnd')
+async def tnd_durum(request: Request):
+    uid = ''
+    if request.headers.get('authorization'):
+        uid = await run_in_threadpool(_firebase_uid, request.headers.get('authorization', '')) or ''
+    return JSONResponse(await run_in_threadpool(_tnd.durum, _DURUM_DIR, uid), headers={'Cache-Control': 'no-store'})
+
+
+@app.post('/v1/tnd/cevap')
+async def tnd_cevap(request: Request):
+    uid = await run_in_threadpool(_firebase_uid, request.headers.get('authorization', ''))
+    if not uid:
+        return JSONResponse({'ok': False, 'mesaj': 'Oturum doğrulanamadı.'}, status_code=401)
+    g = await _govde(request)
+    gun = g.get('gun') if isinstance(g.get('gun'), str) else ''
+    metin = g.get('metin') if isinstance(g.get('metin'), str) else ''
+    return JSONResponse(await run_in_threadpool(_tnd.cevap_yaz, _DURUM_DIR, uid, gun[:10], metin[:60]))
+
+
+@app.post('/v1/tnd/skor')
+async def tnd_skor(request: Request):
+    uid = await run_in_threadpool(_firebase_uid, request.headers.get('authorization', ''))
+    if not uid:
+        return JSONResponse({'ok': False}, status_code=401)
+    g = await _govde(request)
+    gun = g.get('gun') if isinstance(g.get('gun'), str) else ''
+    return JSONResponse(await run_in_threadpool(_tnd.skor_yaz, _DURUM_DIR, uid, gun[:10], _sayi(g.get('puan'), 100) or 0))
+
+
 # ---------------- Haftanın Şifresi (kurallar api/sifre.py) ----------------
 import sifre as _sifre
 
