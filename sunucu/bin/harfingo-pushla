@@ -241,6 +241,10 @@ def memleket_gece(d, simdi):
         oz = m.donem_sonu(D, tablo, anahtar); _memleket_sahip()
         if oz:
             tg(f'🏙️ {ad} memleket yarışı: ' + ' · '.join(f'{x["sira"]}. {x["il"]} {x["puan"]} puan ({x["odullu"]} kişiye +{x["altin"]})' for x in oz))
+            if tablo == 'hafta':
+                ilk = oz[0]
+                gonder(f'👑 Memleket Savaşı şampiyonu: {ilk["il"]}!',
+                       f'{ilk["il"]} bu haftayı {ilk["puan"]} puanla kazandı. Yeni savaş başladı, memleketini zirveye taşı! ⚔️')
 
 
 def _yaris():
@@ -313,6 +317,21 @@ def arena_hafta(d, simdi):
         m.odul_yaz(dizin, uid, 'arena:' + gecen, 'arena', sira, il, arena.HAFTA_ODUL[sira - 1])
     _memleket_sahip()
     tg(f'⚔️ Arena haftası bitti ({gecen}): ilk 3 ödülleri yazıldı ({", ".join(f"{s}. {k} kupa" for _, _, k, s in liste)}).')
+
+
+def memleket_pazar(d, simdi):
+    """Pazar 19:30-20:30: Memleket Savaşı'nın son günü hatırlatması (haftada bir, herkese)."""
+    gun = simdi.date().isoformat()
+    if not acik('memleket') or simdi.weekday() != 6 or not (simdi.hour == 19 and simdi.minute >= 30 or simdi.hour == 20 and simdi.minute < 30) \
+            or d.get('memleket_pazar') == gun:
+        return
+    d['memleket_pazar'] = gun; kaydet(d)
+    m = _memleket(); liste = m.siralama(Path('/var/lib/harfingo'), 'hafta', m.hafta_anahtari())
+    if len(liste) >= 2:
+        gonder('⚔️ Memleket Savaşı bu gece bitiyor!',
+               f'{liste[0]["il"]} önde, {liste[1]["il"]} {liste[0]["puan"] - liste[1]["puan"]} puan geride. Memleketin için son şans!')
+    elif liste:
+        gonder('⚔️ Memleket Savaşı bu gece bitiyor!', f'Şimdilik {liste[0]["il"]} önde. Memleketin için oyna, şampiyonluğu kap!')
 
 
 def memleket_aksam(d, simdi):
@@ -410,7 +429,7 @@ def surum_duyur(d, simdi):
 
 def main():
     d = oku(DURUM, {}); simdi = datetime.now(TR)
-    for is_ in (memleket_gece, arena_hafta, yaris_hatirlat, yaris_bitir, memleket_aksam, surum_duyur):
+    for is_ in (memleket_gece, arena_hafta, yaris_hatirlat, yaris_bitir, memleket_aksam, memleket_pazar, surum_duyur):
         try:
             is_(d, simdi)
         except Exception as e:

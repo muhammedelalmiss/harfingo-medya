@@ -15,7 +15,7 @@ GUNLUK_UST = 2500
 HAFTALIK_UST = 12000
 KATKI_ESIK = 30                      # ödül için en az bu kadar katkı
 GUN_ODUL = (50, 30, 20)              # günün 1., 2., 3. ili
-HAFTA_ODUL = (150, 90, 60)           # haftanın 1., 2., 3. ili
+HAFTA_ODUL = (300, 200, 100)         # Memleket Savaşı: haftanın 1., 2., 3. ili
 ILLER = json.load(open(Path(__file__).resolve().parent.parent / 'tools' / 'iller.json', encoding='utf-8'))
 
 
@@ -96,10 +96,16 @@ def durum(dizin: Path, il: int):
     t = time.time(); g = tr_zaman(t)
     gece = 86400 - (g.tm_hour * 3600 + g.tm_min * 60 + g.tm_sec)
     dun = gun_anahtari(t - 86400)
+    hafta = siralama(dizin, 'hafta', hafta_anahtari(t))
+    gecen = siralama(dizin, 'hafta', hafta_anahtari(t - 7 * 86400))[:3]
     return {
         'il': il, 'il_adi': ILLER.get(str(il), ''),
         'gun': _ozet(siralama(dizin, 'gun', gun_anahtari(t)), il),
-        'hafta': _ozet(siralama(dizin, 'hafta', hafta_anahtari(t)), il),
+        'hafta': _ozet(hafta, il),
+        # Memleket Savaşı: geçen haftanın şampiyonu ve ilk 3'ü, bu haftanın tüm illeri (harita/sıralama için)
+        'sampiyon': gecen[0] if gecen else None,
+        'gecen_hafta': gecen,
+        'savas': [[x['plaka'], x['puan']] for x in hafta],
         'dun': siralama(dizin, 'gun', dun)[:3],
         'gun_kalan_sn': gece,
         'hafta_kalan_sn': gece + (6 - g.tm_wday) * 86400,
