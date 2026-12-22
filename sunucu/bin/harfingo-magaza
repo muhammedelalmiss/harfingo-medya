@@ -54,6 +54,13 @@ def gorseller():
                        data=f.read_bytes(), headers={'Content-Type': 'image/png'}, timeout=120)
             if r.status_code != 200:
                 log(f'HATA: {f.name} yüklenemedi HTTP {r.status_code}: {r.text[:300]}'); return 1
+        on = KAYNAK.parent / 'feature1024x500.png'
+        if on.exists():   # öne çıkan görsel
+            s.delete(f'{base}/{eid}/listings/{dil}/featureGraphic', timeout=60)
+            r = s.post(f'{up}/{eid}/listings/{dil}/featureGraphic', params={'uploadType': 'media'},
+                       data=on.read_bytes(), headers={'Content-Type': 'image/png'}, timeout=120)
+            if r.status_code != 200:
+                log(f'HATA: öne çıkan görsel yüklenemedi HTTP {r.status_code}: {r.text[:300]}'); return 1
         c = s.post(f'{base}/{eid}:commit', timeout=60)
         if c.status_code != 200:
             log(f'onay denemesi 1 HTTP {c.status_code}: {" ".join(c.text.split())[:400]}')
@@ -62,7 +69,7 @@ def gorseller():
                 log(f'HATA: görüntüler onaylanamadı HTTP {c.status_code}: {" ".join(c.text.split())[:400]}'); return 1
             log('görüntüler kaydedildi ama incelemeye gönderilmedi: Play Console > "İncelemeye gönder" gerekebilir')
         eid = None
-        log(f'{len(dosyalar)} telefon ekran görüntüsü yüklendi ({dil})')
+        log(f'{len(dosyalar)} telefon ekran görüntüsü + öne çıkan görsel yüklendi ({dil})')
         tg(f'🖼️ Play Store ekran görüntüleri güncellendi ({len(dosyalar)} adet)')
         return 0
     finally:
