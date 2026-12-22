@@ -1,0 +1,34 @@
+{
+ "id": "acilis-1",
+ "ses": "google chirp3-hd",
+ "satirlar": [
+  {
+   "dosya": "00.wav",
+   "sure": 1.132,
+   "metin": "Harfingo!",
+   "kim": "harfo",
+   "ses": "tr-TR-Chirp3-HD-Achird"
+  },
+  {
+   "dosya": "01.wav",
+   "sure": 3.276,
+   "metin": "Hoş geldin! Hadi, Türkiye'yi kelime kelime gezelim!",
+   "kim": "harfo",
+   "ses": "tr-TR-Chirp3-HD-Achird"
+  },
+  {
+   "dosya": "02.wav",
+   "sure": 1.28,
+   "metin": "Harfingo!",
+   "kim": "anlatici",
+   "ses": "tr-TR-Chirp3-HD-Enceladus"
+  },
+  {
+   "dosya": "03.wav",
+   "sure": 3.36,
+   "metin": "Hoş geldin! Hadi, Türkiye'yi kelime kelime gezelim!",
+   "kim": "anlatici",
+   "ses": "tr-TR-Chirp3-HD-Enceladus"
+  }
+ ]
+}
