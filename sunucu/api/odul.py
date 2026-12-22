@@ -5,6 +5,7 @@ Davet kodu : Her oyuncunun kalıcı 6 haneli kodu (ör. HRF4KQ). Arkadaşı bu k
              - arkadaş hemen DAVETLI_ALTIN alır (bir hesap yalnızca bir kez davet kodu kullanabilir,
                yalnızca ilk 30 seviyede, kendi kodunu kullanamaz),
              - davet eden, arkadaşı DAVET_SEVIYE. seviyeye ulaşınca DAVETCI_ALTIN kazanır (en fazla 10 arkadaş için);
+               3., 5. ve 10. arkadaşta ayrıca merdiven ödülü (MERDIVEN);
                ödül oyunu bir sonraki açışında hesabına eklenir.
 Seviye bilgisi oyunun gönderdiği nabızdan (oyuncu_durum.db) okunur.
 """
@@ -17,6 +18,7 @@ DAVETLI_ALTIN = 150
 DAVETCI_ALTIN = 300
 DAVETCI_SINIR = 10
 DAVET_SEVIYE = 3          # arkadaş bu seviyeye gelince davet edene ödül
+MERDIVEN = ((3, 300), (5, 600), (10, 1500))   # oynayan arkadaş sayısı → davet edene tek seferlik ek ödül
 DAVETLI_EN_FAZLA_SEVIYE = 30
 HARF = 'ABCDEFGHJKLMNPRSTUVYZ23456789'  # karışan harfler (O/0, I/1) yok
 
@@ -73,7 +75,7 @@ def davet_bilgisi(dizin: Path, uid: str) -> dict:
                              (uid,)).fetchone()[0]
         return {'kod': kod, 'getirdi': getirdi, 'oynayan': oynayan, 'bekleyen_altin': bekleyen * DAVETCI_ALTIN,
                 'davetli_altin': DAVETLI_ALTIN, 'davetci_altin': DAVETCI_ALTIN, 'seviye_kosulu': DAVET_SEVIYE,
-                'sinir': DAVETCI_SINIR}
+                'sinir': DAVETCI_SINIR, 'merdiven': [{'esik': e, 'altin': a, 'alindi': oynayan >= e} for e, a in MERDIVEN]}
     finally:
         c.close()
 
@@ -99,8 +101,11 @@ def odul_al(dizin: Path, uid: str) -> dict:
                          (uid,)).fetchall()
         if not rows:
             return {'altin': 0, 'adlar': []}
+        once = c.execute('SELECT COUNT(*) FROM davet WHERE davetci = ? AND odul_alindi IS NOT NULL', (uid,)).fetchone()[0]
         c.executemany('UPDATE davet SET odul_alindi = ? WHERE davetli = ?', [(time.time(), r[0]) for r in rows]); c.commit()
-        return {'altin': len(rows) * DAVETCI_ALTIN, 'adlar': [_ad(dizin, r[0]) for r in rows][:5]}
+        sonra = once + len(rows)
+        bonus = sum(a for e, a in MERDIVEN if once < e <= sonra)   # davet merdiveni: 3., 5. ve 10. arkadaşta ek ödül
+        return {'altin': len(rows) * DAVETCI_ALTIN + bonus, 'merdiven_bonus': bonus, 'adlar': [_ad(dizin, r[0]) for r in rows][:5]}
     finally:
         c.close()
 
