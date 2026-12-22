@@ -129,7 +129,7 @@ def ses_log(k: str = ''):
 
 
 @app.get('/v1/tutma')
-async def tutma(k: str = '', zor: int = 0, saat: int = 0):
+async def tutma(k: str = '', zor: int = 0, saat: int = 0, yeni: int = 0):
     """Oyuncu tutma raporu (geri dönüş, aktiflik, bırakılan yerler, zor bölümler) düz metin; anahtarlı, oyuncu adı yok."""
     import hmac, re as _r
     try:
@@ -160,6 +160,23 @@ async def tutma(k: str = '', zor: int = 0, saat: int = 0):
                     count(*) FILTER (WHERE o.olay = 'bitir') AS biten FROM oyun.bolum_olay o
                     WHERE o.an > now() - interval '28 days' GROUP BY 1 ORDER BY 1""").fetchall()
                 sat.append('== GÜNLÜK: tarih | kişi | biten bölüm')
+                sat += [' | '.join(str(v) for v in (r.values() if isinstance(r, dict) else r)) for r in rows]
+                return '\n'.join(sat)
+            if yeni:   # yeni oyuncu hunisi: ilk olayı son 14 günde olanlar, kaç bölüm bitirdiler, ertesi gün döndüler mi
+                rows = c.execute("""
+                  WITH ilk AS (SELECT uid, min(an) AS ilk FROM oyun.bolum_olay GROUP BY uid HAVING min(an) > now() - interval '14 days'),
+                  k AS (SELECT i.uid, (i.ilk AT TIME ZONE 'Europe/Istanbul')::date AS gun,
+                          count(*) FILTER (WHERE o.olay = 'bitir' AND o.tur = 'seviye') AS biten,
+                          count(*) FILTER (WHERE o.olay = 'bitir' AND o.tur = 'seviye' AND o.an < i.ilk + interval '1 hour') AS ilk_saat,
+                          bool_or((o.an AT TIME ZONE 'Europe/Istanbul')::date > (i.ilk AT TIME ZONE 'Europe/Istanbul')::date) AS dondu,
+                          round(extract(epoch FROM max(o.an) FILTER (WHERE o.an < i.ilk + interval '1 hour') - i.ilk) / 60) AS ilk_dk
+                        FROM ilk i JOIN oyun.bolum_olay o USING (uid) GROUP BY i.uid, i.ilk)
+                  SELECT gun, count(*) AS yeni, count(*) FILTER (WHERE biten >= 1) AS b1, count(*) FILTER (WHERE biten >= 3) AS b3,
+                         count(*) FILTER (WHERE biten >= 10) AS b10, count(*) FILTER (WHERE biten >= 30) AS b30,
+                         count(*) FILTER (WHERE biten >= 100) AS b100, count(*) FILTER (WHERE dondu) AS dondu,
+                         round(avg(ilk_saat), 1) AS ilk_saat_bolum, percentile_cont(0.5) WITHIN GROUP (ORDER BY ilk_dk) AS ilk_oturum_dk
+                  FROM k GROUP BY 1 ORDER BY 1""").fetchall()
+                sat = ['== YENİ OYUNCU: ilk gün | yeni | ≥1 bölüm | ≥3 | ≥10 | ≥30 | ≥100 | sonraki gün döndü | ilk saatte bölüm (ort) | ilk oturum dk (medyan)']
                 sat += [' | '.join(str(v) for v in (r.values() if isinstance(r, dict) else r)) for r in rows]
                 return '\n'.join(sat)
             if zor:   # bulmaca bazında başlama/bitirme (28 gün, en az 2 başlayan)
