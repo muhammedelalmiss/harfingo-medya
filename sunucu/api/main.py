@@ -178,6 +178,14 @@ async def tutma(k: str = '', zor: int = 0, saat: int = 0, yeni: int = 0):
                   FROM k GROUP BY 1 ORDER BY 1""").fetchall()
                 sat = ['== YENİ OYUNCU: ilk gün | yeni | ≥1 bölüm | ≥3 | ≥10 | ≥30 | ≥100 | sonraki gün döndü | ilk saatte bölüm (ort) | ilk oturum dk (medyan)']
                 sat += [' | '.join(str(v) for v in (r.values() if isinstance(r, dict) else r)) for r in rows]
+                rows = c.execute("""
+                  WITH ilk AS (SELECT uid FROM oyun.bolum_olay GROUP BY uid HAVING min(an) > now() - interval '5 days')
+                  SELECT o.tur, coalesce(o.bolum, '-') AS bolum, o.olay, count(*) AS adet, count(DISTINCT o.uid) AS kisi,
+                         round(avg(o.sure_sn)) AS sn, round(avg(o.bulunan), 1) AS bulunan, max(o.toplam) AS toplam,
+                         round(avg(o.ipucu), 1) AS ipucu, round(avg(o.yanlis), 1) AS yanlis
+                  FROM oyun.bolum_olay o JOIN ilk USING (uid) GROUP BY 1, 2, 3 ORDER BY 5 DESC, 4 DESC LIMIT 40""").fetchall()
+                sat.append('== SON 5 GÜNÜN YENİLERİ: tür | bölüm | olay | adet | kişi | ort sn | bulunan | toplam | ipucu | yanlış')
+                sat += [' | '.join(str(v) for v in (r.values() if isinstance(r, dict) else r)) for r in rows]
                 return '\n'.join(sat)
             if zor:   # bulmaca bazında başlama/bitirme (28 gün, en az 2 başlayan)
                 rows = c.execute("""
