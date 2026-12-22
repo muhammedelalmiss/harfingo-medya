@@ -216,7 +216,18 @@ def sistem():
         servis[u] = {'durum': v.get('ActiveState', '?'), 'sonuc': v.get('Result', '?')}
     return {'yuk': [round(y1, 2), round(y5, 2), round(y15, 2)], 'cekirdek': os.cpu_count() or 1, 'bellek': bel, 'disk': disk,
             'acik_kalma_saat': round(up / 3600, 1), 'servis': servis,
-            'yeniden_baslat': Path('/var/run/reboot-required').exists(), 'sertifika_gun': sertifika_gun}
+            'yeniden_baslat': Path('/var/run/reboot-required').exists(), 'sertifika_gun': sertifika_gun,
+            'bellek_mb': mem.get('MemTotal', 0) // 1024, 'takas_mb': mem.get('SwapTotal', 0) // 1024, 'derleyici': _derleyici()}
+
+
+def _derleyici():
+    """GitHub derleme makinesi (self-hosted runner) durumu: kurulum, bağlantı, son günlük satırı."""
+    try:
+        son = Path('/var/log/harfingo-runner.log').read_text(encoding='utf-8', errors='replace').strip().splitlines()[-1][-160:]
+    except (OSError, IndexError):
+        son = ''
+    r = subprocess.run(['systemctl', 'list-units', '--type=service', '--no-legend', '--plain', 'actions.runner*'], capture_output=True, text=True)
+    return {'kurulu': Path('/var/lib/harfingo-runner-kuruldu').exists(), 'servis': (r.stdout.split() or ['-', '-', '-'])[2:4], 'son': son}
 
 
 def _guvenlik_bugun():
