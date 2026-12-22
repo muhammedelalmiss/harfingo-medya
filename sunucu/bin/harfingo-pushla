@@ -254,11 +254,18 @@ def _yaris():
 
 
 def yaris_hatirlat(d, simdi):
-    """20:45-20:55: 'yaris' konusuna abone olanlara 15 dk kala hatırlatma (günde bir kez)."""
+    """Yarışa 5-15 dk kala 'yaris' konusuna hatırlatma (günde bir kez; saat özel günlerde farklı olabilir)."""
     gun = simdi.date().isoformat()
-    if not acik('yaris') or not (simdi.hour == 20 and 45 <= simdi.minute < 55) or d.get('yaris_hatirlat') == gun:
+    if not acik('yaris') or d.get('yaris_hatirlat') == gun:
+        return
+    y = _yaris(); b, _, _ = y.pencere(time.time()); kalan = b - time.time()
+    if not 5 * 60 <= kalan <= 15 * 60:
         return
     d['yaris_hatirlat'] = gun; kaydet(d)
+    a = y.ayar()
+    if a['ad'] != 'Akşam Yarışı':
+        gonder(f"🎆 {a['ad']} 15 dk sonra!", f"{a['sa']:02d}:{a['dk']:02d}'te herkes aynı bulmacada. İlk 3'e {a['odul'][0]}/{a['odul'][1]}/{a['odul'][2]} altın, bitiren herkese özel rozet!", 'herkes')
+        return
     b, t = random.choice([
         ('⏰ Akşam Yarışı 15 dk sonra!', "21:00'de herkes aynı bulmacayı çözecek. En hızlı sen ol, memleketine puan kazandır 🏁"),
         ('🏁 21:00 Akşam Yarışı', 'Türkiye aynı anda aynı bulmacada. İlk 3\'e altın, ilk 100\'e memleket puanı!'),
@@ -267,21 +274,36 @@ def yaris_hatirlat(d, simdi):
     gonder(b, t, 'yaris')
 
 
+def yilbasi(d, simdi):
+    """Yılbaşı duyuruları (herkese, her biri bir kez): 30 Ara 20:00 tanıtım, 31 Ara 18:00 hatırlatma, 1 Oca 00:00 kutlama."""
+    plan = [
+        ('2026-12-30', 20, '🎆 Yarın gece 23:00: Yılbaşı Yarışı!', "Yılın son bulmacası. İlk 3'e 500/300/200 altın, bitiren herkese 2027 rozeti. Kaçırma!"),
+        ('2026-12-31', 18, '🎆 Bu gece 23:00 Yılbaşı Yarışı', "Yeni yıla 1 saat kala Türkiye aynı bulmacada. Bitirene 2027 rozeti ve 50 altın!"),
+        ('2027-01-01', 0, '🎉 Mutlu yıllar!', "2027'de bol kelimeli, bol kazançlı günler. Yeni yılın ilk bölümü seni bekliyor!"),
+    ]
+    for gun, saat, baslik, metin in plan:
+        anahtar = f'yilbasi_{gun}_{saat}'
+        if simdi.date().isoformat() == gun and simdi.hour == saat and simdi.minute < 15 and not d.get(anahtar):
+            d[anahtar] = 1; kaydet(d)
+            gonder(baslik, metin, 'herkes')
+
+
 def yaris_bitir(d, simdi):
     """21:20 sonrası: sonucu kesinleştir; ödülleri yaz, ilk 100'ün memleketine puan ekle, Telegram özeti."""
     gun = simdi.date().isoformat()
     durum_dizin = Path('/var/lib/harfingo')
-    if not (simdi.hour == 21 and simdi.minute >= 20 or simdi.hour >= 22) or d.get('yaris_bitti') == gun:
-        return
-    if not (durum_dizin / 'yaris.db').exists():   # dosyayı API (harfingo kullanıcısı) oluşturur
+    if d.get('yaris_bitti') == gun or not (durum_dizin / 'yaris.db').exists():   # dosyayı API (harfingo kullanıcısı) oluşturur
         return
     y = _yaris(); m = _memleket()
+    if time.time() < y.pencere(time.time())[2]:   # teslim süresi bitmeden kesinleştirme
+        return
+    ad = y.ayar()['ad']
     liste = y.sonuclandir(durum_dizin, gun)
     d['yaris_bitti'] = gun; kaydet(d)
     if liste is None:
         return
     for uid, ad, il, sure, sira in liste:
-        altin = y.ODUL[sira - 1] if sira <= len(y.ODUL) else y.BITIREN_ODUL
+        altin = y.altin(gun, sira)
         m.odul_yaz(durum_dizin, uid, gun, 'yaris', sira, il, altin)
         if sira <= 100:
             m.ek_ekle(durum_dizin, uid, il, max(10, 101 - sira), 'yaris')
@@ -294,9 +316,9 @@ def yaris_bitir(d, simdi):
             pass
     if liste:
         ilk = ' · '.join(f"{i + 1}. {(a or 'Oyuncu')} ({m.ILLER.get(str(il), '?')}) {su:.0f} sn" for i, (_, a, il, su, _) in enumerate(liste[:3]))
-        tg(f'🏁 Akşam Yarışı bitti: {len(liste)} kişi bitirdi.\n{ilk}')
+        tg(f'🏁 {ad} bitti: {len(liste)} kişi bitirdi.\n{ilk}')
     else:
-        tg('🏁 Akşam Yarışı: bu akşam bitiren olmadı.')
+        tg(f'🏁 {ad}: bitiren olmadı.')
 
 
 def arena_hafta(d, simdi):
@@ -474,7 +496,7 @@ def surum_duyur(d, simdi):
 
 def main():
     d = oku(DURUM, {}); simdi = datetime.now(TR)
-    for is_ in (memleket_gece, arena_hafta, yaris_hatirlat, yaris_bitir, memleket_aksam, memleket_pazar, tnd_ozet, kisisel, surum_duyur):
+    for is_ in (memleket_gece, arena_hafta, yaris_hatirlat, yaris_bitir, yilbasi, memleket_aksam, memleket_pazar, tnd_ozet, kisisel, surum_duyur):
         try:
             is_(d, simdi)
         except Exception as e:

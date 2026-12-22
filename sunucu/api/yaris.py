@@ -20,6 +20,22 @@ IPUCU_SN = 15
 ODUL = (100, 60, 40)
 BITIREN_ODUL = 15
 
+# Özel günler: o gün normal 21:00 yarışının yerine geçer (saat, ad, ödül, rozet). Uygulama bunları /v1/yaris'ten okur.
+OZEL = {
+    '2026-12-31': {'sa': 23, 'dk': 0, 'ad': 'Yılbaşı Yarışı', 'odul': (500, 300, 200), 'bitiren': 50, 'rozet': 'yilbasi2027'},
+}
+
+
+def ayar(t=None, gun=None):
+    o = OZEL.get(gun or gun_anahtari(t), {})
+    return {'sa': o.get('sa', BASLA_SA), 'dk': o.get('dk', BASLA_DK), 'ad': o.get('ad', 'Akşam Yarışı'),
+            'odul': tuple(o.get('odul', ODUL)), 'bitiren': o.get('bitiren', BITIREN_ODUL), 'rozet': o.get('rozet')}
+
+
+def altin(gun, sira):
+    a = ayar(gun=gun)
+    return a['odul'][sira - 1] if sira <= len(a['odul']) else a['bitiren']
+
 
 def tr(t=None):
     return time.gmtime((t or time.time()) + 3 * 3600)
@@ -37,7 +53,8 @@ def _gun_basi(t=None):
 
 def pencere(t=None):
     """(başlangıç, kapanış, teslim sonu) unix zamanları — bugünün yarışı."""
-    b = _gun_basi(t) + BASLA_SA * 3600 + BASLA_DK * 60
+    a = ayar(t)
+    b = _gun_basi(t) + a['sa'] * 3600 + a['dk'] * 60
     return b, b + SURE_DK * 60, b + TESLIM_DK * 60
 
 
@@ -96,10 +113,12 @@ def durum(dizin: Path, t=None):
         biten = c.execute('SELECT COUNT(*) FROM katilim WHERE gun = ? AND sure IS NOT NULL', (gun,)).fetchone()[0]
     finally:
         c.close()
+    a = ayar(t)
     asama = 'bekliyor' if t < b else ('acik' if t < k else ('sonuclaniyor' if t < s else 'bitti'))
     return {'asama': asama, 'baslangic_kalan_sn': max(0, int(b - t)), 'kapanis_kalan_sn': max(0, int(k - t)),
             'katilan': katilan, 'biten': biten, 'ilk3': [{'ad': temiz_ad(a or 'Oyuncu'), 'il': il, 'sure': round(su, 1)} for a, il, su in ilk],
-            'odul': ODUL, 'bitiren_odul': BITIREN_ODUL, 'saat': f'{BASLA_SA:02d}:{BASLA_DK:02d}'}
+            'odul': a['odul'], 'bitiren_odul': a['bitiren'], 'saat': f"{a['sa']:02d}:{a['dk']:02d}", 'ad': a['ad'],
+            **({'rozet': a['rozet']} if a['rozet'] else {})}
 
 
 def baslat(dizin: Path, doc, uid, ad, il, t=None):
@@ -140,7 +159,8 @@ def bitir(dizin: Path, doc, uid, kelimeler, ipucu, t=None):
         sure = c.execute('SELECT sure FROM katilim WHERE gun = ? AND uid = ?', (gun, uid)).fetchone()[0]
         sira = c.execute('SELECT COUNT(*) FROM katilim WHERE gun = ? AND sure IS NOT NULL AND sure < ?', (gun, sure)).fetchone()[0] + 1
         biten = c.execute('SELECT COUNT(*) FROM katilim WHERE gun = ? AND sure IS NOT NULL', (gun,)).fetchone()[0]
-        return {'ok': True, 'sure': round(sure, 1), 'sira': sira, 'biten': biten}
+        rz = ayar(gun=gun)['rozet']
+        return {'ok': True, 'sure': round(sure, 1), 'sira': sira, 'biten': biten, **({'rozet': rz} if rz else {})}
     finally:
         c.close()
 
