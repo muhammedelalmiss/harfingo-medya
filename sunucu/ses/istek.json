@@ -1,35 +1,6 @@
-{
- "id": "yapboz-2",
- "motor": "gorsel",
- "model": "gemini-2.5-flash-image",
- "arka": [
-  "sa"
- ],
- "ogeler": [
-  {
-   "ad": "07",
-   "oran": "1:1",
-   "istem": "A beautiful, joyful illustrated travel poster of the old harbour of Antalya with red-roofed stone houses, a brick minaret, sailing boats on turquoise water and mountains behind, Türkiye. Vibrant warm colours, sunny atmosphere, rich painterly digital illustration, wide scenic composition filling the entire square frame edge to edge. No text, no letters, no logos, no frames or borders."
-  },
-  {
-   "ad": "26",
-   "oran": "1:1",
-   "istem": "A beautiful, joyful illustrated travel poster of colourful old wooden Ottoman houses in the Odunpazarı district of Eskişehir and a calm river with small boats, Türkiye. Vibrant warm colours, sunny atmosphere, rich painterly digital illustration, wide scenic composition filling the entire square frame edge to edge. No text, no letters, no logos, no frames or borders."
-  },
-  {
-   "ad": "33",
-   "oran": "1:1",
-   "istem": "A beautiful, joyful illustrated travel poster of a medieval stone castle standing on a small island in the turquoise sea near a sandy beach on the Mersin coast, Türkiye. Vibrant warm colours, sunny atmosphere, rich painterly digital illustration, wide scenic composition filling the entire square frame edge to edge. No text, no letters, no logos, no frames or borders."
-  },
-  {
-   "ad": "60",
-   "oran": "1:1",
-   "istem": "A beautiful, joyful illustrated travel poster of a magical illuminated limestone cave with stalactites and stalagmites in Tokat, Türkiye. Vibrant warm colours, sunny atmosphere, rich painterly digital illustration, wide scenic composition filling the entire square frame edge to edge. No text, no letters, no logos, no frames or borders."
-  },
-  {
-   "ad": "74",
-   "oran": "1:1",
-   "istem": "A beautiful, joyful illustrated travel poster of a small fishing harbour with colourful boats and an old stone castle on a green peninsula in Amasra on the Black Sea, Türkiye. Vibrant warm colours, sunny atmosphere, rich painterly digital illustration, wide scenic composition filling the entire square frame edge to edge. No text, no letters, no logos, no frames or borders."
-  }
- ]
-}
+{"id":"acilis-1","motor":"chirp","sesler":{"harfo":{"ses":"Achird","hiz":1.05},"anlatici":{"ses":"Enceladus","hiz":1.0}},"satirlar":[
+{"kim":"harfo","metin":"Harfingo!"},
+{"kim":"harfo","metin":"Hoş geldin! Hadi, Türkiye'yi kelime kelime gezelim!"},
+{"kim":"anlatici","metin":"Harfingo!"},
+{"kim":"anlatici","metin":"Hoş geldin! Hadi, Türkiye'yi kelime kelime gezelim!"}
+]}
