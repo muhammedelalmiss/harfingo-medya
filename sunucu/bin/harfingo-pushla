@@ -369,6 +369,52 @@ def kisisel(d, simdi):
     d['kisisel_gun'] = gun; d['kisisel_say'] = say; kaydet(d)
 
 
+def geri_cagir(d, simdi):
+    """19:00-19:15: 3-21 gündür girmeyen oyunculara kişisel geri çağırma bildirimi (kişi başı haftada en çok 1).
+    Kişisel konusu (k_<KOD>) olan, yani yeni sürümdeki oyunculara gider; kuyruk 'kisisel' işiyle gönderilir."""
+    gun = simdi.date().isoformat()
+    if not acik('geri_cagir') or simdi.hour != 19 or simdi.minute >= 15 or d.get('geri_cagir') == gun:
+        return
+    d['geri_cagir'] = gun; kaydet(d)
+    import sqlite3
+    dizin = Path('/var/lib/harfingo')
+    try:
+        c = sqlite3.connect(dizin / 'oyuncu_durum.db', timeout=10)
+        oy = c.execute('SELECT uid, il, seviye, son FROM durum WHERE son BETWEEN ? AND ?',
+                       (time.time() - 21 * 86400, time.time() - 3 * 86400)).fetchall()
+        c.close()
+    except sqlite3.Error:
+        return
+    m = _memleket(); sys.path.insert(0, '/opt/harfingo/repo/sunucu/api'); import arkadas
+    try:
+        sira = {x['plaka']: i + 1 for i, x in enumerate(m.siralama(dizin, 'hafta', m.hafta_anahtari()))}
+    except Exception:
+        sira = {}
+    gecmis = {u: t for u, t in d.get('geri_gecmis', {}).items() if time.time() - t < 30 * 86400}
+    say = 0
+    for uid, il, seviye, son in oy:
+        if time.time() - gecmis.get(uid, 0) < 7 * 86400:
+            continue
+        ad = m.ILLER.get(str(il or 0))
+        gunler = int((time.time() - son) // 86400)
+        if ad and il in sira:
+            b, t = f'⚔️ {ad} bu hafta {sira[il]}. sırada!', f'{gunler} gündür yoksun, memleketin desteğini bekliyor. Bir bölüm oyna, {ad} için puan yaz!'
+        elif ad:
+            b, t = f'🏙️ {ad} sıralamada yok!', f'Memleket Savaşı\'nda {ad} için ilk puanı sen yaz. Haftanın şampiyonu sen ol!'
+        else:
+            b, t = '🗺️ Türkiye Turu seni bekliyor', f'{seviye or 1}. bölümde kalmıştın. Bugün yeni bir il aç, kartını kazan!'
+        arkadas.bildir(dizin, uid, b, t)
+        gecmis[uid] = time.time(); say += 1
+    d['geri_gecmis'] = gecmis; kaydet(d)
+    import shutil
+    try:   # kuyruğu API de (harfingo kullanıcısı) yazar
+        shutil.chown(dizin / arkadas.KUYRUK, 'harfingo', 'harfingo')
+    except (OSError, LookupError):
+        pass
+    if say:
+        tg(f'📨 Geri çağırma: {say} oyuncuya kişisel bildirim sıraya alındı ({len(oy)} kişi 3-21 gündür girmedi).')
+
+
 def tnd_ozet(d, simdi):
     """23:30-23:59: yarının Türkiye Ne Diyor? sorusuna gelen ama listede olmayan cevaplar (yeni cevap adayları) → Telegram."""
     gun = simdi.date().isoformat()
@@ -496,7 +542,7 @@ def surum_duyur(d, simdi):
 
 def main():
     d = oku(DURUM, {}); simdi = datetime.now(TR)
-    for is_ in (memleket_gece, arena_hafta, yaris_hatirlat, yaris_bitir, yilbasi, memleket_aksam, memleket_pazar, tnd_ozet, kisisel, surum_duyur):
+    for is_ in (memleket_gece, arena_hafta, yaris_hatirlat, yaris_bitir, yilbasi, geri_cagir, memleket_aksam, memleket_pazar, tnd_ozet, kisisel, surum_duyur):
         try:
             is_(d, simdi)
         except Exception as e:
