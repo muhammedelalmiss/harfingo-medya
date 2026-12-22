@@ -109,6 +109,31 @@ UNIT
   fi
 }
 
+# Küçük sunucuda derleme: ek takas, Gradle'ı az bellekle çalıştır, derleme önce öldürülsün (API/oyun sunucusu korunur).
+ayarla() {
+  [ -d "$EV" ] || return 0
+  TOPLAM=$(awk '/SwapTotal/{print int($2/1024)}' /proc/meminfo)
+  if [ "${TOPLAM:-0}" -lt 6000 ] && [ ! -f /swapfile2 ]; then
+    fallocate -l 4G /swapfile2 && chmod 600 /swapfile2 && mkswap /swapfile2 >/dev/null && swapon /swapfile2 \
+      && { grep -q '^/swapfile2' /etc/fstab || echo '/swapfile2 none swap sw 0 0' >> /etc/fstab; log "4 GB ek takas alanı eklendi"; }
+  fi
+  mkdir -p "$EV/.gradle"
+  cat > "$EV/.gradle/gradle.properties" <<'P'
+# harfingo-runner: 3,8 GB bellekli sunucu için (proje ayarlarını ezer)
+org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=192m -XX:+UseSerialGC
+kotlin.daemon.jvmargs=-Xmx768m
+kotlin.compiler.execution.strategy=in-process
+org.gradle.workers.max=1
+org.gradle.parallel=false
+P
+  chown -R "$KULLANICI:$KULLANICI" "$EV/.gradle"
+  for U in $(systemctl list-units --all --type=service --no-legend --plain 'actions.runner*' | awk '{print $1}') harfingo-runner.service; do
+    mkdir -p "/etc/systemd/system/$U.d"
+    printf '[Service]\nOOMScoreAdjust=800\nCPUWeight=40\nIOWeight=40\nMemoryHigh=3G\n' > "/etc/systemd/system/$U.d/harfingo.conf"
+  done
+  systemctl daemon-reload
+}
+
 durum() {
   if systemctl list-units --type=service --no-legend 2>/dev/null | grep -q 'actions.runner'; then
     systemctl is-active "$(systemctl list-units --type=service --no-legend | awk '/actions.runner/{print $1; exit}')"
@@ -119,5 +144,6 @@ case "${1:-durum}" in
   kur) kur ;;
   kaydet) kaydet ;;
   onar) onar ;;
+  ayarla) ayarla ;;
   *) durum ;;
 esac

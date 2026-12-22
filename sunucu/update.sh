@@ -733,6 +733,8 @@ if [ -x /usr/local/sbin/harfingo-runner ] && [ ! -f /var/lib/harfingo-runner-kur
     && log "derleme makinesi kurulumu başlatıldı" || log "UYARI: derleme makinesi kurulumu başlatılamadı"
 fi
 
+[ -x /usr/local/sbin/harfingo-runner ] && [ -f /opt/ghrunner/.runner ] && [ ! -f /opt/ghrunner/.gradle/gradle.properties ] \
+  && { timeout 300 /usr/local/sbin/harfingo-runner ayarla >/dev/null 2>&1 || true; }
 [ -x /usr/local/sbin/harfingo-runner ] && [ -f /opt/ghrunner/.runner ] && ! systemctl is-active --quiet harfingo-runner 2>/dev/null \
   && { timeout 120 /usr/local/sbin/harfingo-runner onar >/dev/null 2>&1 || true; }
 
