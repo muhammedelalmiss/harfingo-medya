@@ -724,6 +724,12 @@ if [ -n "$SES_IZ" ] && [ "$SES_IZ" != "$(cat /var/lib/harfingo-ses-iz 2>/dev/nul
     && log "seslendirme başlatıldı" || log "UYARI: seslendirme başlatılamadı"
 fi
 
+# --- Uygulama içi ürünler listesi (salt okuma; günde bir kez) ----------
+if [ -x /usr/local/sbin/harfingo-urunler ] && [ "$(date +%F)" != "$(cat /var/lib/harfingo-urunler-gun 2>/dev/null || true)" ]; then
+  date +%F > /var/lib/harfingo-urunler-gun
+  timeout 60 /usr/local/sbin/harfingo-urunler >/dev/null 2>&1 || true
+fi
+
 # --- Play Store ekran görüntüleri: play/ss/ekran*.png değişince Play'e yükle (harfingo-magaza gorsel) ----------
 GORSEL_IZ=$(cat play/ss/ekran*.png play/feature1024x500.png 2>/dev/null | sha256sum | cut -c1-16 || true)
 if [ -n "$GORSEL_IZ" ] && [ "$GORSEL_IZ" != "$(cat /var/lib/harfingo-gorsel-iz 2>/dev/null || true)" ] && [ -x /usr/local/sbin/harfingo-magaza ]; then

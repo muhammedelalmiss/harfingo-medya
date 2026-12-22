@@ -1,0 +1,25 @@
+#!/opt/harfingo/venv/bin/python
+"""Play'deki uygulama içi ürünleri listeler → /var/lib/harfingo/urunler.json (kimlik, durum, fiyat). Yalnız okur."""
+import json, time
+from pathlib import Path
+from google.oauth2 import service_account
+from google.auth.transport.requests import AuthorizedSession
+
+PAKET = 'com.harfingo.harfingo'
+s = AuthorizedSession(service_account.Credentials.from_service_account_file(
+    '/etc/harfingo/gcp.json', scopes=['https://www.googleapis.com/auth/androidpublisher']))
+out = {'zaman': int(time.time())}
+r = s.get(f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PAKET}/inappproducts', timeout=30)
+out['http'] = r.status_code
+if r.status_code == 200:
+    out['urunler'] = [{'id': p.get('sku'), 'durum': p.get('status'), 'tur': p.get('purchaseType'),
+                       'fiyat': (p.get('defaultPrice') or {}).get('priceMicros'), 'para': (p.get('defaultPrice') or {}).get('currency')}
+                      for p in r.json().get('inappproduct', [])]
+else:
+    out['hata'] = ' '.join(r.text.split())[:400]
+r2 = s.get(f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PAKET}/oneTimeProducts', timeout=30)
+out['yeni_api_http'] = r2.status_code
+if r2.status_code == 200:
+    out['yeni_api'] = [{'id': p.get('productId'), 'secenek': len(p.get('purchaseOptions', []))} for p in r2.json().get('oneTimeProducts', [])]
+Path('/var/lib/harfingo/urunler.json').write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf-8')
+print(json.dumps(out, ensure_ascii=False))
