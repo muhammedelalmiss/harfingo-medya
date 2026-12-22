@@ -747,6 +747,9 @@ if [ -x /usr/local/sbin/harfingo-runner ] && [ -d /opt/ghrunner ]; then
   fi
 fi
 
+[ -x /usr/local/sbin/harfingo-runner ] && [ -d /opt/ghrunner ] && [ ! -f /var/lib/harfingo-runner-koru-v1 ] \
+  && { timeout 120 /usr/local/sbin/harfingo-runner koru >/dev/null 2>&1 || true; }
+
 # --- Uygulama içi ürünler listesi (salt okuma; günde bir kez) ----------
 if [ -x /usr/local/sbin/harfingo-urunler ] && [ "$(date +%F)" != "$(cat /var/lib/harfingo-urunler-gun 2>/dev/null || true)" ]; then
   date +%F > /var/lib/harfingo-urunler-gun

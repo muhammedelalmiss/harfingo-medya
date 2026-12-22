@@ -146,6 +146,22 @@ temizle() {
   log "temizlik: disk %$(df --output=pcent / | tail -1 | tr -dc 0-9)"
 }
 
+# Oyun sunucusunu derlemeden koru: derleme en çok ~1 çekirdek ve sınırlı bellek kullanır (fazlası takasa),
+# API ve web sunucusu öncelikli. Canlı uygulanır (iş sürerken de), kalıcıdır.
+koru() {
+  for U in harfingo-runner.service $(systemctl list-units --all --type=service --no-legend --plain 'actions.runner*' | awk '{print $1}'); do
+    systemctl set-property "$U" CPUQuota=110% CPUWeight=20 IOWeight=20 MemoryHigh=1800M MemoryMax=2800M >/dev/null 2>&1 || true
+  done
+  for U in harfingo-api.service caddy.service; do
+    systemctl set-property "$U" CPUWeight=400 IOWeight=400 MemoryLow=500M >/dev/null 2>&1 || true
+    mkdir -p "/etc/systemd/system/$U.d"
+    printf '[Service]\nOOMScoreAdjust=-600\n' > "/etc/systemd/system/$U.d/koru.conf"
+  done
+  systemctl daemon-reload
+  touch /var/lib/harfingo-runner-koru-v1
+  log "koruma: derleme 1,1 çekirdek / 1,8-2,8 GB; API ve Caddy öncelikli"
+}
+
 durum() {
   if systemctl list-units --type=service --no-legend 2>/dev/null | grep -q 'actions.runner'; then
     systemctl is-active "$(systemctl list-units --type=service --no-legend | awk '/actions.runner/{print $1; exit}')"
@@ -158,5 +174,6 @@ case "${1:-durum}" in
   onar) onar ;;
   ayarla) ayarla ;;
   temizle) temizle ;;
+  koru) koru ;;
   *) durum ;;
 esac
