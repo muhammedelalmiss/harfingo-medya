@@ -223,11 +223,11 @@ def sistem():
 def _derleyici():
     """GitHub derleme makinesi (self-hosted runner) durumu: kurulum, bağlantı, son günlük satırı."""
     try:
-        son = Path('/var/log/harfingo-runner.log').read_text(encoding='utf-8', errors='replace').strip().splitlines()[-1][-160:]
+        son = [x[-200:] for x in Path('/var/log/harfingo-runner.log').read_text(encoding='utf-8', errors='replace').strip().splitlines()[-14:]]
     except (OSError, IndexError):
         son = ''
-    r = subprocess.run(['systemctl', 'list-units', '--type=service', '--no-legend', '--plain', 'actions.runner*'], capture_output=True, text=True)
-    return {'kurulu': Path('/var/lib/harfingo-runner-kuruldu').exists(), 'servis': (r.stdout.split() or ['-', '-', '-'])[2:4], 'son': son}
+    r = subprocess.run(['systemctl', 'is-active', 'harfingo-runner'], capture_output=True, text=True)
+    return {'kurulu': Path('/var/lib/harfingo-runner-kuruldu').exists(), 'servis': r.stdout.strip(), 'son': son}
 
 
 def _guvenlik_bugun():

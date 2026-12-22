@@ -733,6 +733,9 @@ if [ -x /usr/local/sbin/harfingo-runner ] && [ ! -f /var/lib/harfingo-runner-kur
     && log "derleme makinesi kurulumu başlatıldı" || log "UYARI: derleme makinesi kurulumu başlatılamadı"
 fi
 
+[ -x /usr/local/sbin/harfingo-runner ] && [ -f /opt/ghrunner/.runner ] && ! systemctl is-active --quiet harfingo-runner 2>/dev/null \
+  && { timeout 120 /usr/local/sbin/harfingo-runner onar >/dev/null 2>&1 || true; }
+
 # --- Uygulama içi ürünler listesi (salt okuma; günde bir kez) ----------
 if [ -x /usr/local/sbin/harfingo-urunler ] && [ "$(date +%F)" != "$(cat /var/lib/harfingo-urunler-gun 2>/dev/null || true)" ]; then
   date +%F > /var/lib/harfingo-urunler-gun
