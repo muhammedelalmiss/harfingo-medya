@@ -998,6 +998,7 @@ BOLUM = {
         [_d('⚙️ Instagram otomasyonları', 'm:oto_ig')]]),
     '⚙️ Sistem': ('⚙️ Sunucu ve otomasyonlar', [
         [_d('📟 Sunucu durumu', 'k:durum'), _d('🛡 Güvenlik', 'k:guvenlik')],
+        [_d('📊 Canlı pano (saniyelik)', 'k:canli'), _d('🔁 Pano bağlantısını yenile', 'k:canli:yeni')],
         [_d('🛡 Güvenlik (7 gün)', 'k:guvenlik:7'), _d('⚙️ Otomasyonlar', 'm:oto')],
         [_d('🔐 Satın alma doğrulaması', 'k:dogrulama')],
         [_d('🔑 Gemini anahtarını kaydet', 'g:gemini')],
@@ -1157,6 +1158,26 @@ def k_runner(arg):
     yaz('🔐 Kod alındı (mesajın silindi). Derleme makinesi bağlanıyor; sonuç birazdan buraya gelecek.')
 
 
+def k_canli(arg=''):
+    """Saniyelik canlı sunucu panosunun özel bağlantısını gönderir. 'yeni': eski bağlantıyı geçersiz kılar."""
+    import secrets, pwd
+    yol = Path('/var/lib/harfingo/canli-anahtar')
+    if arg == 'yeni' or not yol.exists():
+        eski = os.umask(0o077)
+        try:
+            yol.write_text(secrets.token_urlsafe(24) + '\n')
+        finally:
+            os.umask(eski)
+        try:
+            u = pwd.getpwnam('harfingo'); os.chown(yol, u.pw_uid, u.pw_gid)
+        except (KeyError, OSError):
+            pass
+    k = yol.read_text().strip()
+    yaz('📊 Canlı pano (her saniye güncellenir: işlemci, bellek, istek, oyuncu, servisler, derleme)\n'
+        f'https://49-12-226-254.sslip.io/v1/canli?k={k}\n\n'
+        'Bağlantı sana özel; paylaşma. Sızdığını düşünürsen ⚙️ Sistem → 🔁 Pano bağlantısını yenile.')
+
+
 def k_yaris(_):
     try:
         import yaris
@@ -1201,7 +1222,7 @@ KOMUTLAR = {'instagram': k_instagram, 'start': k_menu, 'yardim': k_yardim, 'help
             'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon, 'hazirlik': k_hazirlik, 'guvenlik': k_guvenlik, 'oyuncular': k_oyuncular, 'yedek': k_yedek, 'huni': k_huni, 'kod': k_kod, 'kodlar': k_kodlar, 'hatalar': k_hatalar, 'yayin': k_yayin,
             'pano': k_pano, 'bildirimler': k_bildirimler, 'davet': k_davet,
             'zorluk': k_zorluk, 'kelime': k_kelime, 'golge': k_golge, 'oyuncurapor': k_oyuncurapor, 'iller': k_iller, 'vt': k_vt, 'google': k_google,
-            'menu': k_menu, 'panel': k_menu, 'gemini': k_gemini, 'gtts': k_gtts, 'runner': k_runner, 'yaris': k_yaris, 'memleket': k_memleket}
+            'menu': k_menu, 'panel': k_menu, 'gemini': k_gemini, 'gtts': k_gtts, 'runner': k_runner, 'canli': k_canli, 'yaris': k_yaris, 'memleket': k_memleket}
 
 
 def isle(u):

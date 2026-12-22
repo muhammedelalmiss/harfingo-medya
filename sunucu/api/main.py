@@ -14,6 +14,34 @@ import play
 
 ROOT = Path(os.environ.get('HARFINGO_ICERIK', Path(__file__).resolve().parent.parent / 'icerik'))
 app = FastAPI(title='Harfingo', docs_url=None, redoc_url=None, openapi_url=None)
+
+import canli as _canli
+from fastapi.responses import StreamingResponse
+
+
+@app.middleware('http')
+async def _istek_olc(request, call_next):
+    t0 = time.perf_counter()
+    r = await call_next(request)
+    if not request.url.path.startswith('/v1/canli'):
+        _canli.istek_kaydet(r.status_code, (time.perf_counter() - t0) * 1000)
+    return r
+
+
+@app.get('/v1/canli')
+def canli_sayfa(k: str = ''):
+    if not _canli.anahtar_dogru(k):
+        return PlainTextResponse('yetkisiz', status_code=403)
+    return HTMLResponse(_canli.SAYFA, headers={'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex'})
+
+
+@app.get('/v1/canli/akis')
+def canli_akis(k: str = ''):
+    if not _canli.anahtar_dogru(k):
+        return PlainTextResponse('yetkisiz', status_code=403)
+    return StreamingResponse(_canli.akis(), media_type='text/event-stream',
+                             headers={'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no'})
+
 _cache = {}
 
 def load(name):
