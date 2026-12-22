@@ -154,9 +154,9 @@ def rotasiz_harita():
 
 def memleket():
     im = arka()
-    baslik(im, 'Memleketin için', 'savaş!')
+    baslik(im, 'Memleketin için', 'kelime savaşı!')
     d = ImageDraw.Draw(im)
-    alt = 'Her kelimen iline puan yazar'
+    alt = 'Bulduğun her kelime iline puan yazar'
     d.text((W / 2, 280), alt, font=f(36), fill=(220, 230, 245), anchor='ma')
     # harita kartı
     hr = rotasiz_harita().crop((40, 290, 1040, 740)).convert('RGBA')
@@ -212,22 +212,23 @@ def kaydet(im, no):
 
 def main():
     s = []
-    im = arka(); baslik(im, 'Harfleri kaydır,', 'kelimeyi bul!')
-    s.append(telefon(im, eski_cerceve('oyun-ekrani.png'), ust=330))
-    s.append(memleket())
-    im = arka(); baslik(im, '81 ili', 'kelimelerle gez')
-    s.append(telefon(im, telefon_ham('harita.jpg'), ust=330))
-    im = arka(); baslik(im, 'Her gün', 'yeni oyunlar')
+    # Sıra (kullanıcı tercihi 22.12): günlük oyunlar → Memleket Savaşı → tur → yeni modlar → kartlar → oynanış → Günün Kelimesi
+    im = arka(); baslik(im, "Harfingo'da her gün", 'yepyeni oyunlar')
     im = telefon(im, ana_temiz(), ust=330)
     rozet(im, 'Akşam Yarışı her gün 21:00', W / 2, 1790, emj='🏁')
     s.append(im)
-    im = arka(); baslik(im, '50 kişiye sorduk:', 'Türkiye ne diyor?')
+    s.append(memleket())
+    im = arka(); baslik(im, 'Kelime kelime', '81 ili gez')
+    s.append(telefon(im, telefon_ham('harita.jpg'), ust=330))
+    im = arka(); baslik(im, 'Türkiye ne diyor?', 'Tahmin et, bil!')
     s.append(telefon(im, telefon_ham('tnd.jpg', 110, 1900), ust=330))
-    im = arka(); baslik(im, 'Haftanın Şifresi', 'her gün bir harf')
+    im = arka(); baslik(im, 'Haftanın Şifresi', 'harf harf çöz')
     s.append(telefon(im, telefon_ham('sifre.jpg'), ust=330))
-    im = arka(); baslik(im, 'Her il bir kart,', 'her kart bir hikâye')
+    im = arka(); baslik(im, 'Her ilden bir kart', 'albümünü tamamla')
     s.append(telefon(im, telefon_ham('kartlar.jpg'), ust=330))
-    im = arka(); baslik(im, 'Günün Kelimesi:', 'herkese aynı bulmaca')
+    im = arka(); baslik(im, 'Parmağını kaydır,', 'kelimeyi yakala')
+    s.append(telefon(im, eski_cerceve('oyun-ekrani.png'), ust=330))
+    im = arka(); baslik(im, 'Her sabah', 'yeni bir kelime')
     s.append(telefon(im, eski_cerceve('gunun-kelimesi.png'), ust=330))
     for i, im in enumerate(s, 1):
         assert im.size == (W, H)
