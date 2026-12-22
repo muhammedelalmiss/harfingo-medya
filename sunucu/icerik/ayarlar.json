@@ -41,5 +41,11 @@
     "bolum_altin": 12,
     "harf_ipucu": 30,
     "kelime_ipucu": 100
+  },
+  "firsat": {
+    "baslik": "Yılbaşı fırsatı",
+    "bonus_yuzde": 50,
+    "baslangic": "2026-12-30",
+    "bitis": "2027-01-01"
   }
 }
