@@ -127,6 +127,7 @@ org.gradle.workers.max=1
 org.gradle.parallel=false
 P
   chown -R "$KULLANICI:$KULLANICI" "$EV/.gradle"
+  pgrep -u "$KULLANICI" -f 'Runner.Worker' >/dev/null || pkill -u "$KULLANICI" -f 'GradleDaemon|KotlinCompileDaemon' 2>/dev/null || true   # eski ayarlı boşta bekleyen daemonlar
   for U in $(systemctl list-units --all --type=service --no-legend --plain 'actions.runner*' | awk '{print $1}') harfingo-runner.service; do
     mkdir -p "/etc/systemd/system/$U.d"
     printf '[Service]\nOOMScoreAdjust=800\nCPUWeight=40\nIOWeight=40\nMemoryHigh=3G\n' > "/etc/systemd/system/$U.d/harfingo.conf"
