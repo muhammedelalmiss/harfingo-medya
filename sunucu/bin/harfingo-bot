@@ -1002,6 +1002,7 @@ BOLUM = {
         [_d('🔐 Satın alma doğrulaması', 'k:dogrulama')],
         [_d('🔑 Gemini anahtarını kaydet', 'g:gemini')],
         [_d('🎙 Google ses (TTS) anahtarını kaydet', 'g:gtts')],
+        [_d('🛠 Derleme makinesini bağla (GitHub)', 'g:runner')],
         [_d('❓ Tüm komutlar (yazılı)', 'k:yardim')]]),
 }
 
@@ -1015,6 +1016,8 @@ GIRDI_SORU = {
                'Anahtar yalnızca sunucuya kaydedilir; mesajın hemen silinir.'),
     'gtts': ('Google Cloud\'da oluşturduğun Text-to-Speech API anahtarını yapıştır (AIza… ile başlar).\n'
              'Anahtar yalnızca sunucuya kaydedilir; mesajın hemen silinir.'),
+    'runner': ('GitHub → Harfingo-Flutter → Settings → Actions → Runners → New self-hosted runner (Linux) sayfasındaki '
+               'komutta --token\'dan sonra gelen kodu yapıştır.\nKod yalnızca sunucuda kullanılır; mesajın hemen silinir.'),
     'kod': 'Kodu şu biçimde yaz: ALTIN ADET GÜN [ÖNEK]\nÖrnek: 75 5 3 HEDIYE → 5 kişilik, 3 gün geçerli 75 altın',
 }
 
@@ -1132,6 +1135,28 @@ def k_gtts(arg):
     yaz(f'✅ Google ses anahtarı kaydedildi (mesajın silindi).\nTürkçe ses: {len(sesler)} · Chirp 3 HD: {len(chirp)}')
 
 
+def k_runner(arg):
+    """GitHub self-hosted runner kayıt kodunu alır (mesaj silinir), sunucuyu derleme makinesi olarak bağlar."""
+    kod = re.sub(r'\s+', '', (arg or '')).strip('"\'`')
+    kod = re.sub(r'^--token', '', kod)
+    mid = son_mesaj.pop('id', None)
+    if mid:
+        tg('deleteMessage', chat_id=SAHIP, message_id=mid)
+    if not re.fullmatch(r'[A-Z0-9]{20,100}', kod):
+        return yaz('⚠️ Yapıştırılan metin GitHub bağlantı koduna benzemiyor (büyük harf ve rakamlardan oluşur). '
+                   'Mesajın silindi; tekrar dene: ⚙️ Sistem → 🛠 Derleme makinesini bağla')
+    yol = Path('/etc/harfingo/runner-token')
+    eski = os.umask(0o077)
+    try:
+        yol.write_text(kod + '\n', encoding='utf-8')
+    finally:
+        os.umask(eski)
+    import subprocess
+    subprocess.run(['systemd-run', '--unit=harfingo-runner-kaydet', '--collect', '/usr/local/sbin/harfingo-runner', 'kaydet'],
+                   capture_output=True, timeout=30)
+    yaz('🔐 Kod alındı (mesajın silindi). Derleme makinesi bağlanıyor; sonuç birazdan buraya gelecek.')
+
+
 def k_yaris(_):
     try:
         import yaris
@@ -1176,7 +1201,7 @@ KOMUTLAR = {'instagram': k_instagram, 'start': k_menu, 'yardim': k_yardim, 'help
             'cevap': k_cevap, 'yorumlar': k_yorumlar, 'otomasyon': k_otomasyon, 'hazirlik': k_hazirlik, 'guvenlik': k_guvenlik, 'oyuncular': k_oyuncular, 'yedek': k_yedek, 'huni': k_huni, 'kod': k_kod, 'kodlar': k_kodlar, 'hatalar': k_hatalar, 'yayin': k_yayin,
             'pano': k_pano, 'bildirimler': k_bildirimler, 'davet': k_davet,
             'zorluk': k_zorluk, 'kelime': k_kelime, 'golge': k_golge, 'oyuncurapor': k_oyuncurapor, 'iller': k_iller, 'vt': k_vt, 'google': k_google,
-            'menu': k_menu, 'panel': k_menu, 'gemini': k_gemini, 'gtts': k_gtts, 'yaris': k_yaris, 'memleket': k_memleket}
+            'menu': k_menu, 'panel': k_menu, 'gemini': k_gemini, 'gtts': k_gtts, 'runner': k_runner, 'yaris': k_yaris, 'memleket': k_memleket}
 
 
 def isle(u):

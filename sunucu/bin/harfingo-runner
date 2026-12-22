@@ -1,0 +1,83 @@
+#!/bin/bash
+# GitHub Actions için kendi derleme makinemiz (self-hosted runner). GitHub'ın barındırdığı makineler
+# ücretli kotaya takıldığında Harfingo-Flutter derlemeleri bu sunucuda, ücretsiz çalışır.
+#   harfingo-runner kur      → derleme araçları (Java, Android SDK) + runner programı + takas alanı (bir kez; uzun sürer)
+#   harfingo-runner kaydet   → /etc/harfingo/runner-token içindeki tek kullanımlık kodla depoya bağlan, servisi başlat (kod silinir)
+#   harfingo-runner durum    → kısa durum
+# Runner, sudo yetkisi olmayan 'ghrunner' kullanıcısıyla çalışır.
+set -uo pipefail
+KULLANICI=ghrunner
+EV=/opt/ghrunner
+SDK=/opt/android-sdk
+DEPO=https://github.com/muhammedelalmiss/Harfingo-Flutter
+LOG=/var/log/harfingo-runner.log
+tg() { /usr/local/sbin/harfingo-telegram "$1" >/dev/null 2>&1 || true; }
+log() { echo "$(date '+%F %T') $*" | tee -a "$LOG"; }
+
+kur() {
+  log "kurulum başlıyor"
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -qq && apt-get install -y -qq unzip zip xz-utils git curl jq openjdk-17-jdk-headless >>"$LOG" 2>&1 || { log "HATA: apt"; tg "⚠️ Derleme makinesi kurulumu: paketler kurulamadı"; return 1; }
+  id "$KULLANICI" >/dev/null 2>&1 || useradd -m -d "$EV" -s /bin/bash "$KULLANICI"
+  # takas alanı: derleme ~4-5 GB bellek ister
+  if ! swapon --show=NAME --noheadings | grep -q .; then
+    fallocate -l 6G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
+    grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+    log "6 GB takas alanı eklendi"
+  fi
+  # Android SDK (komut satırı araçları + lisanslar + temel paketler; geri kalanını Gradle kendisi indirir)
+  if [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
+    T=$(mktemp -d)
+    curl -fsSL -o "$T/c.zip" https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip || { log "HATA: Android araçları indirilemedi"; return 1; }
+    mkdir -p "$SDK/cmdline-tools" && unzip -q "$T/c.zip" -d "$T" && rm -rf "$SDK/cmdline-tools/latest" && mv "$T/cmdline-tools" "$SDK/cmdline-tools/latest"
+    rm -rf "$T"
+  fi
+  export ANDROID_HOME=$SDK ANDROID_SDK_ROOT=$SDK
+  yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >>"$LOG" 2>&1
+  "$SDK/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0" >>"$LOG" 2>&1 || log "UYARI: sdkmanager paketleri (Gradle tamamlar)"
+  chown -R "$KULLANICI:$KULLANICI" "$SDK"
+  # runner programı (son sürüm)
+  if [ ! -x "$EV/config.sh" ]; then
+    S=$(curl -fsSL https://api.github.com/repos/actions/runner/releases/latest | jq -r .tag_name | sed 's/^v//')
+    [ -n "$S" ] && [ "$S" != null ] || { log "HATA: runner sürümü alınamadı"; return 1; }
+    curl -fsSL -o /tmp/runner.tgz "https://github.com/actions/runner/releases/download/v$S/actions-runner-linux-x64-$S.tar.gz" || { log "HATA: runner indirilemedi"; return 1; }
+    tar xzf /tmp/runner.tgz -C "$EV" && rm -f /tmp/runner.tgz
+    "$EV/bin/installdependencies.sh" >>"$LOG" 2>&1 || true
+    log "runner $S indirildi"
+  fi
+  printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\nLANG=C.UTF-8\n' "$SDK" "$SDK" > "$EV/.env"
+  chown -R "$KULLANICI:$KULLANICI" "$EV"
+  touch /var/lib/harfingo-runner-kuruldu
+  log "kurulum tamam"
+  if [ -s /etc/harfingo/runner-token ]; then kaydet; else
+    tg "🛠 Derleme makinesi hazır. Şimdi GitHub'dan bağlantı kodunu al ve Telegram'da ⚙️ Sistem → 🛠 Derleme makinesini bağla ile yapıştır."
+  fi
+}
+
+kaydet() {
+  [ -f /var/lib/harfingo-runner-kuruldu ] || { log "kurulum bitmeden kod geldi; kurulum bitince bağlanacak"; tg "⏳ Kod alındı; derleme makinesi kurulumu bitince otomatik bağlanacak (kod 1 saat geçerli)."; return 0; }
+  TOKEN=$(tr -d ' \r\n' < /etc/harfingo/runner-token 2>/dev/null); rm -f /etc/harfingo/runner-token
+  [ -n "$TOKEN" ] || { log "kod yok"; return 1; }
+  cd "$EV" || return 1
+  if [ -f "$EV/.runner" ]; then ./svc.sh stop >/dev/null 2>&1; ./svc.sh uninstall >/dev/null 2>&1; runuser -u "$KULLANICI" -- ./config.sh remove --token "$TOKEN" >>"$LOG" 2>&1 || rm -f "$EV/.runner" "$EV/.credentials" "$EV/.credentials_rsaparams"; fi
+  if runuser -u "$KULLANICI" -- ./config.sh --unattended --url "$DEPO" --token "$TOKEN" --name hetzner-harfingo --labels harfingo --replace >>"$LOG" 2>&1; then
+    ./svc.sh install "$KULLANICI" >>"$LOG" 2>&1 && ./svc.sh start >>"$LOG" 2>&1
+    log "runner bağlandı"
+    tg "✅ Derleme makinesi GitHub'a bağlandı. Bundan sonra Harfingo derlemeleri bu sunucuda ücretsiz çalışacak."
+  else
+    log "HATA: config.sh"
+    tg "⚠️ Derleme makinesi bağlanamadı (kod süresi dolmuş ya da yanlış olabilir). GitHub'dan yeni kod alıp tekrar yapıştır."
+  fi
+}
+
+durum() {
+  if systemctl list-units --type=service --no-legend 2>/dev/null | grep -q 'actions.runner'; then
+    systemctl is-active "$(systemctl list-units --type=service --no-legend | awk '/actions.runner/{print $1; exit}')"
+  elif [ -f /var/lib/harfingo-runner-kuruldu ]; then echo "kurulu, bağlı değil"; else echo "kurulu değil"; fi
+}
+
+case "${1:-durum}" in
+  kur) kur ;;
+  kaydet) kaydet ;;
+  *) durum ;;
+esac

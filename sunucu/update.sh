@@ -724,6 +724,15 @@ if [ -n "$SES_IZ" ] && [ "$SES_IZ" != "$(cat /var/lib/harfingo-ses-iz 2>/dev/nul
     && log "seslendirme başlatıldı" || log "UYARI: seslendirme başlatılamadı"
 fi
 
+# --- GitHub derleme makinesi (self-hosted runner) kurulumu: arka planda, günde en çok bir deneme ----------
+if [ -x /usr/local/sbin/harfingo-runner ] && [ ! -f /var/lib/harfingo-runner-kuruldu ] \
+   && [ "$(date +%F)" != "$(cat /var/lib/harfingo-runner-deneme 2>/dev/null || true)" ] \
+   && ! systemctl is-active --quiet harfingo-runner-kur 2>/dev/null; then
+  date +%F > /var/lib/harfingo-runner-deneme
+  systemd-run --unit=harfingo-runner-kur --collect -p RuntimeMaxSec=7200 /usr/local/sbin/harfingo-runner kur >/dev/null 2>&1 \
+    && log "derleme makinesi kurulumu başlatıldı" || log "UYARI: derleme makinesi kurulumu başlatılamadı"
+fi
+
 # --- Uygulama içi ürünler listesi (salt okuma; günde bir kez) ----------
 if [ -x /usr/local/sbin/harfingo-urunler ] && [ "$(date +%F)" != "$(cat /var/lib/harfingo-urunler-gun 2>/dev/null || true)" ]; then
   date +%F > /var/lib/harfingo-urunler-gun
