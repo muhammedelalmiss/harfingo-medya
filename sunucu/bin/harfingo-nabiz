@@ -500,13 +500,15 @@ def kontrol(c, u, sis):
             'Sunucu hata oranı normale döndü')
     u.durum('yavas', istek >= 10 and p95 > 2000, f'Sunucu yavaşladı: yanıt süresi {p95 / 1000:.1f} sn (normali 0,1 sn altı).',
             'Sunucu yanıt süresi normale döndü')
-    u.durum('bellek', sis['bellek'] >= 92, f'Bellek %{sis["bellek"]} dolu.', 'Bellek kullanımı normale döndü')
+    # Uygulama derlemesi (GitHub derleme makinesi) sürerken bellek/işlemci geçici olarak dolar: uyarma.
+    derleniyor = subprocess.run(['pgrep', '-u', 'ghrunner', '-f', 'Runner.Worker'], capture_output=True).returncode == 0
+    u.durum('bellek', sis['bellek'] >= 92 and not derleniyor, f'Bellek %{sis["bellek"]} dolu.', 'Bellek kullanımı normale döndü')
     u.durum('disk', sis['disk'] >= 85, f'Disk %{sis["disk"]} dolu. Eski kayıt ve yedekler temizlenmeli (söylersen hallederim).',
             'Disk kullanımı normale döndü')
     if sis.get('sertifika_gun') is not None:
         u.durum('sertifika', sis['sertifika_gun'] < 14, f'HTTPS sertifikasının bitmesine {sis["sertifika_gun"]} gün kaldı ve yenilenmedi '
                 '(normalde Caddy 30 gün kala kendisi yeniler). Oyun sunucuya bağlanamayabilir.', 'HTTPS sertifikası yenilendi')
-    u.durum('yuk', sis['yuk'][2] > sis['cekirdek'] * 2, f'İşlemci aşırı yüklü (15 dk ortalama yük {sis["yuk"][2]}).', 'İşlemci yükü normale döndü')
+    u.durum('yuk', sis['yuk'][2] > sis['cekirdek'] * 2 and not derleniyor, f'İşlemci aşırı yüklü (15 dk ortalama yük {sis["yuk"][2]}).', 'İşlemci yükü normale döndü')
     for ad, v in sis['servis'].items():
         if ad in ('harfingo-api', 'harfingo-update', 'caddy', 'fail2ban'):
             continue  # bunlar harfingo-izle tarafından zaten izleniyor
