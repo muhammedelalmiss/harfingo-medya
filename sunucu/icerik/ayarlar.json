@@ -14,10 +14,10 @@
   },
   "reklam": {
     "gecis_kapali": false,
-    "gecis_ilk_seviye": 15,
+    "gecis_ilk_seviye": 9,
     "gecis_seviye_arasi": 3,
     "gecis_saniye": 180,
-    "odullu_gunluk": 6
+    "odullu_gunluk": 5
   },
   "satin_alma": {
     "dogrulama": true
