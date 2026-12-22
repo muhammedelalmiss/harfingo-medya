@@ -135,6 +135,17 @@ P
   systemctl daemon-reload
 }
 
+# Haftalık temizlik: 14 günden eski Gradle önbellekleri, eski iş alanı derleme çıktıları, günlükler.
+temizle() {
+  [ -d "$EV" ] || return 0
+  pgrep -u "$KULLANICI" -f 'Runner.Worker' >/dev/null && return 0   # derleme sürüyorsa dokunma
+  find "$EV/.gradle/caches" -mindepth 2 -maxdepth 3 -type d -atime +14 -exec rm -rf {} + 2>/dev/null || true
+  rm -rf "$EV/.gradle/daemon"/*/daemon-*.out.log 2>/dev/null || true
+  find "$EV/_work" -maxdepth 6 -type d -name build -path '*harfingo/build' -exec rm -rf {} + 2>/dev/null || true
+  journalctl --vacuum-size=300M >/dev/null 2>&1 || true
+  log "temizlik: disk %$(df --output=pcent / | tail -1 | tr -dc 0-9)"
+}
+
 durum() {
   if systemctl list-units --type=service --no-legend 2>/dev/null | grep -q 'actions.runner'; then
     systemctl is-active "$(systemctl list-units --type=service --no-legend | awk '/actions.runner/{print $1; exit}')"
@@ -146,5 +157,6 @@ case "${1:-durum}" in
   kaydet) kaydet ;;
   onar) onar ;;
   ayarla) ayarla ;;
+  temizle) temizle ;;
   *) durum ;;
 esac

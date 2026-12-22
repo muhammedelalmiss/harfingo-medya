@@ -738,6 +738,15 @@ fi
 [ -x /usr/local/sbin/harfingo-runner ] && [ -f /opt/ghrunner/.runner ] && ! systemctl is-active --quiet harfingo-runner 2>/dev/null \
   && { timeout 120 /usr/local/sbin/harfingo-runner onar >/dev/null 2>&1 || true; }
 
+# derleme makinesi haftalık temizlik (pazartesi) ya da disk %80'i geçince
+if [ -x /usr/local/sbin/harfingo-runner ] && [ -d /opt/ghrunner ]; then
+  D=$(df --output=pcent / | tail -1 | tr -dc 0-9)
+  if [ "${D:-0}" -ge 80 ] || { [ "$(date +%u)" = 1 ] && [ "$(date +%F)" != "$(cat /var/lib/harfingo-runner-temiz 2>/dev/null || true)" ]; }; then
+    date +%F > /var/lib/harfingo-runner-temiz
+    timeout 300 /usr/local/sbin/harfingo-runner temizle >/dev/null 2>&1 || true
+  fi
+fi
+
 # --- Uygulama içi ürünler listesi (salt okuma; günde bir kez) ----------
 if [ -x /usr/local/sbin/harfingo-urunler ] && [ "$(date +%F)" != "$(cat /var/lib/harfingo-urunler-gun 2>/dev/null || true)" ]; then
   date +%F > /var/lib/harfingo-urunler-gun
