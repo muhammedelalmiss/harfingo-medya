@@ -17,7 +17,7 @@
     "gecis_ilk_seviye": 15,
     "gecis_seviye_arasi": 3,
     "gecis_saniye": 180,
-    "odullu_gunluk": 10
+    "odullu_gunluk": 6
   },
   "satin_alma": {
     "dogrulama": true
@@ -38,8 +38,8 @@
     "kapali": false
   },
   "ekonomi": {
-    "bolum_altin": 25,
-    "harf_ipucu": 20,
-    "kelime_ipucu": 60
+    "bolum_altin": 12,
+    "harf_ipucu": 30,
+    "kelime_ipucu": 100
   }
 }

@@ -15,7 +15,7 @@ GUNLUK_UST = 2500
 HAFTALIK_UST = 12000
 KATKI_ESIK = 30                      # ödül için en az bu kadar katkı
 GUN_ODUL = (50, 30, 20)              # günün 1., 2., 3. ili
-HAFTA_ODUL = (300, 200, 100)         # Memleket Savaşı: haftanın 1., 2., 3. ili
+HAFTA_ODUL = (150, 100, 50)         # Memleket Savaşı: haftanın 1., 2., 3. ili
 ILLER = json.load(open(Path(__file__).resolve().parent.parent / 'tools' / 'iller.json', encoding='utf-8'))
 
 

@@ -3,7 +3,7 @@
  - Bulmaca gün için sabittir (içerikteki uygun bölümlerden tarihe göre seçilir) ve yalnızca 21:00-21:15 arası verilir.
  - Süre SUNUCU saatiyle ölçülür (bulmaca alındığı an → bitirme bildirimi); her ipucu +15 sn.
  - Bitirme bildiriminde bulunan kelimeler ızgarayla karşılaştırılır; hepsi yoksa sıralamaya girilmez.
- - 21:20'den sonra (harfingo-pushla) sonuç kesinleşir: ilk 3'e 100/60/40, bitiren herkese 15 altın;
+ - 21:20'den sonra (harfingo-pushla) sonuç kesinleşir: ilk 3'e 60/40/20, bitiren herkese 8 altın;
    ilk 100 memleketine bonus puan (1. 100, 2. 99 … en az 10) yazar.
 """
 import hashlib
@@ -17,8 +17,8 @@ BASLA_SA, BASLA_DK = 21, 0
 SURE_DK = 15          # katılım penceresi
 TESLIM_DK = 20        # bu dakikaya kadar bitirme kabul edilir (15'te başlayan da bitirebilsin)
 IPUCU_SN = 15
-ODUL = (100, 60, 40)
-BITIREN_ODUL = 15
+ODUL = (60, 40, 20)
+BITIREN_ODUL = 8
 
 # Özel günler: o gün normal 21:00 yarışının yerine geçer (saat, ad, ödül, rozet). Uygulama bunları /v1/yaris'ten okur.
 OZEL = {
