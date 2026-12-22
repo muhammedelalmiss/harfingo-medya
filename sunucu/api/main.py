@@ -277,6 +277,27 @@ def guvenlik_denetimi(k: str = ''):
         return JSONResponse({'hata': 'denetim henüz yapılmadı'}, status_code=503)
 
 
+@app.get('/v1/ic/aliskanlik')
+async def ic_aliskanlik(request: Request):
+    """Yalnız sunucu içinden: her oyuncunun en çok oynadığı saat (son 30 gün, İstanbul). Kişisel bildirim zamanlaması için."""
+    if (request.client is None or request.client.host not in ('127.0.0.1', '::1')) or request.headers.get('x-forwarded-for'):
+        return JSONResponse({'hata': 'yalnız yerel'}, status_code=403)
+    def oku():
+        import sys
+        if '/opt/harfingo/repo/sunucu' not in sys.path:
+            sys.path.insert(0, '/opt/harfingo/repo/sunucu')
+        from harfingo import ayar as h_ayar, db as h_db
+        with h_db.baglan(h_ayar.DB_DSN + ' connect_timeout=3') as c:
+            rows = c.execute("""
+              SELECT uid, mode() WITHIN GROUP (ORDER BY extract(hour FROM an AT TIME ZONE 'Europe/Istanbul')::int) AS saat
+              FROM oyun.bolum_olay WHERE an > now() - interval '30 days' GROUP BY uid""").fetchall()
+        return {(r['uid'] if isinstance(r, dict) else r[0]): int(r['saat'] if isinstance(r, dict) else r[1]) for r in rows}
+    try:
+        return JSONResponse(await run_in_threadpool(oku))
+    except Exception as e:
+        return JSONResponse({'hata': f'{type(e).__name__}'}, status_code=500)
+
+
 @app.get('/v1/urunler')
 def urunler(k: str = ''):
     """Play'deki uygulama içi ürünler (harfingo-urunler çıktısı; anahtarlı)."""

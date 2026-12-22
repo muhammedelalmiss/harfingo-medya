@@ -370,12 +370,25 @@ def kisisel(d, simdi):
 
 
 def geri_cagir(d, simdi):
-    """19:00-19:15: 3-21 gündür girmeyen oyunculara kişisel geri çağırma bildirimi (kişi başı haftada en çok 1).
-    Kişisel konusu (k_<KOD>) olan, yani yeni sürümdeki oyunculara gider; kuyruk 'kisisel' işiyle gönderilir."""
+    """Her saat başı (10:00-22:00): 3-21 gündür girmeyen oyunculara, en çok oynadıkları saatte kişisel geri çağırma
+    bildirimi (alışkanlığı bilinmeyene 19:00); kişi başı haftada en çok 1. Kişisel konusu (k_<KOD>) olan, yani yeni
+    sürümdeki oyunculara gider; kuyruk 'kisisel' işiyle gönderilir."""
     gun = simdi.date().isoformat()
-    if not acik('geri_cagir') or simdi.hour != 19 or simdi.minute >= 15 or d.get('geri_cagir') == gun:
+    anahtar = f'{gun}-{simdi.hour}'
+    if not acik('geri_cagir') or not 10 <= simdi.hour <= 22 or simdi.minute >= 15 or d.get('geri_cagir') == anahtar:
         return
-    d['geri_cagir'] = gun; kaydet(d)
+    d['geri_cagir'] = anahtar; kaydet(d)
+    try:
+        import urllib.request
+        with urllib.request.urlopen('http://127.0.0.1:8080/v1/ic/aliskanlik', timeout=20) as r:
+            aliskanlik = json.loads(r.read().decode())
+        if not isinstance(aliskanlik, dict) or 'hata' in aliskanlik:
+            aliskanlik = {}
+    except Exception:
+        aliskanlik = {}
+    def hedef_saat(uid):
+        h = aliskanlik.get(uid)
+        return h if isinstance(h, int) and 10 <= h <= 22 else 19
     import sqlite3
     dizin = Path('/var/lib/harfingo')
     try:
@@ -393,7 +406,7 @@ def geri_cagir(d, simdi):
     gecmis = {u: t for u, t in d.get('geri_gecmis', {}).items() if time.time() - t < 30 * 86400}
     say = 0
     for uid, il, seviye, son in oy:
-        if time.time() - gecmis.get(uid, 0) < 7 * 86400:
+        if time.time() - gecmis.get(uid, 0) < 7 * 86400 or hedef_saat(uid) != simdi.hour:
             continue
         ad = m.ILLER.get(str(il or 0))
         gunler = int((time.time() - son) // 86400)
@@ -411,8 +424,9 @@ def geri_cagir(d, simdi):
         shutil.chown(dizin / arkadas.KUYRUK, 'harfingo', 'harfingo')
     except (OSError, LookupError):
         pass
-    if say:
-        tg(f'📨 Geri çağırma: {say} oyuncuya kişisel bildirim sıraya alındı ({len(oy)} kişi 3-21 gündür girmedi).')
+    d['geri_say'] = {gun: d.get('geri_say', {}).get(gun, 0) + say}; kaydet(d)
+    if simdi.hour == 22 and d['geri_say'][gun]:   # günde tek özet
+        tg(f'📨 Geri çağırma: bugün {d["geri_say"][gun]} oyuncuya kendi oynama saatinde kişisel bildirim gönderildi.')
 
 
 def tnd_ozet(d, simdi):
