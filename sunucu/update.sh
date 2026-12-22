@@ -724,6 +724,13 @@ if [ -n "$SES_IZ" ] && [ "$SES_IZ" != "$(cat /var/lib/harfingo-ses-iz 2>/dev/nul
     && log "seslendirme başlatıldı" || log "UYARI: seslendirme başlatılamadı"
 fi
 
+# --- Play Store ekran görüntüleri: play/ss/ekran*.png değişince Play'e yükle (harfingo-magaza gorsel) ----------
+GORSEL_IZ=$(cat play/ss/ekran*.png 2>/dev/null | sha256sum | cut -c1-16 || true)
+if [ -n "$GORSEL_IZ" ] && [ "$GORSEL_IZ" != "$(cat /var/lib/harfingo-gorsel-iz 2>/dev/null || true)" ] && [ -x /usr/local/sbin/harfingo-magaza ]; then
+  echo "$GORSEL_IZ" > /var/lib/harfingo-gorsel-iz
+  timeout 600 /usr/local/sbin/harfingo-magaza gorsel >/dev/null 2>&1 && log "mağaza görüntüleri yüklendi" || log "UYARI: mağaza görüntüleri yüklenemedi (ses.log)"
+fi
+
 # --- Play Store mağaza metni: play/magaza.json değişince Play'e uygula (harfingo-magaza) ----------
 MAGAZA_IZ=$(sha256sum play/magaza.json 2>/dev/null | cut -c1-16 || true)
 if [ -n "$MAGAZA_IZ" ] && [ "$MAGAZA_IZ" != "$(cat /var/lib/harfingo-magaza-iz 2>/dev/null || true)" ] && [ -x /usr/local/sbin/harfingo-magaza ]; then

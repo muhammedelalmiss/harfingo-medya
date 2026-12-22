@@ -28,6 +28,48 @@ def tg(m):
         pass
 
 
+def gorseller():
+    """play/ss/ekran*.png → telefon ekran görüntüleri: hepsini sil, sırayla yükle, onayla."""
+    from google.oauth2 import service_account
+    from google.auth.transport.requests import AuthorizedSession
+    d = json.loads(KAYNAK.read_text(encoding='utf-8'))
+    dil = d.get('dil', 'tr-TR')
+    dosyalar = sorted(KAYNAK.parent.joinpath('ss').glob('ekran*.png'), key=lambda p: int(''.join(c for c in p.stem if c.isdigit()) or 0))
+    if not 2 <= len(dosyalar) <= 8:
+        log(f'HATA: {len(dosyalar)} ekran görüntüsü (2-8 olmalı)'); return 1
+    s = AuthorizedSession(service_account.Credentials.from_service_account_file(
+        '/etc/harfingo/gcp.json', scopes=['https://www.googleapis.com/auth/androidpublisher']))
+    base = f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PAKET}/edits'
+    up = f'https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/{PAKET}/edits'
+    e = s.post(base, json={}, timeout=30)
+    if e.status_code != 200:
+        log(f'HATA: düzenleme açılamadı HTTP {e.status_code}: {e.text[:300]}'); return 1
+    eid = e.json()['id']
+    try:
+        r = s.delete(f'{base}/{eid}/listings/{dil}/phoneScreenshots', timeout=60)
+        if r.status_code not in (200, 204):
+            log(f'HATA: eski görüntüler silinemedi HTTP {r.status_code}: {r.text[:300]}'); return 1
+        for f in dosyalar:
+            r = s.post(f'{up}/{eid}/listings/{dil}/phoneScreenshots', params={'uploadType': 'media'},
+                       data=f.read_bytes(), headers={'Content-Type': 'image/png'}, timeout=120)
+            if r.status_code != 200:
+                log(f'HATA: {f.name} yüklenemedi HTTP {r.status_code}: {r.text[:300]}'); return 1
+        c = s.post(f'{base}/{eid}:commit', timeout=60)
+        if c.status_code != 200:
+            log(f'onay denemesi 1 HTTP {c.status_code}: {" ".join(c.text.split())[:400]}')
+            c = s.post(f'{base}/{eid}:commit', params={'changesNotSentForReview': 'true'}, timeout=60)
+            if c.status_code != 200:
+                log(f'HATA: görüntüler onaylanamadı HTTP {c.status_code}: {" ".join(c.text.split())[:400]}'); return 1
+            log('görüntüler kaydedildi ama incelemeye gönderilmedi: Play Console > "İncelemeye gönder" gerekebilir')
+        eid = None
+        log(f'{len(dosyalar)} telefon ekran görüntüsü yüklendi ({dil})')
+        tg(f'🖼️ Play Store ekran görüntüleri güncellendi ({len(dosyalar)} adet)')
+        return 0
+    finally:
+        if eid:
+            s.delete(f'{base}/{eid}', timeout=30)
+
+
 def main():
     from google.oauth2 import service_account
     from google.auth.transport.requests import AuthorizedSession
@@ -72,4 +114,4 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(gorseller() if sys.argv[1:] == ['gorsel'] else main())
