@@ -212,6 +212,8 @@ async def tutma(k: str = '', zor: int = 0, saat: int = 0, yeni: int = 0):
                          round(avg(o.sure_sn)) AS sn, round(avg(o.bulunan), 1) AS bulunan, max(o.toplam) AS toplam,
                          round(avg(o.ipucu), 1) AS ipucu, round(avg(o.yanlis), 1) AS yanlis
                   FROM oyun.bolum_olay o JOIN ilk USING (uid) GROUP BY 1, 2, 3 ORDER BY 5 DESC, 4 DESC LIMIT 40""").fetchall()
+                import akis as _akis
+                sat.append(_akis.rapor(Path('/var/lib/harfingo')))
                 sat.append('== SON 5 GÜNÜN YENİLERİ: tür | bölüm | olay | adet | kişi | ort sn | bulunan | toplam | ipucu | yanlış')
                 sat += [' | '.join(str(v) for v in (r.values() if isinstance(r, dict) else r)) for r in rows]
                 return '\n'.join(sat)
@@ -296,6 +298,17 @@ async def ic_aliskanlik(request: Request):
         return JSONResponse(await run_in_threadpool(oku))
     except Exception as e:
         return JSONResponse({'hata': f'{type(e).__name__}'}, status_code=500)
+
+
+@app.post('/v1/akis')
+async def akis_kaydet(request: Request):
+    import akis as _akis
+    try:
+        g = await request.json()
+    except Exception:
+        return JSONResponse({'ok': False}, status_code=400)
+    ok = await run_in_threadpool(_akis.kaydet, Path('/var/lib/harfingo'), g.get('uid'), g.get('adimlar'))
+    return JSONResponse({'ok': ok}, status_code=200 if ok else 400)
 
 
 @app.get('/v1/urunler')
