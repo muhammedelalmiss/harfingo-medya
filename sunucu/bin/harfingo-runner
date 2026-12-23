@@ -146,20 +146,22 @@ temizle() {
   log "temizlik: disk %$(df --output=pcent / | tail -1 | tr -dc 0-9)"
 }
 
-# Oyun sunucusunu derlemeden koru: derleme en çok ~1 çekirdek ve sınırlı bellek kullanır (fazlası takasa),
-# API ve web sunucusu öncelikli. Canlı uygulanır (iş sürerken de), kalıcıdır.
+# Oyun sunucusunu derlemeden koru: sert çekirdek sınırı yok; öncelik ağırlığıyla API, Caddy ve veritabanı her zaman
+# önde (istek gelince derleme anında geri çekilir), sunucu boştayken derleme tüm işlemciyi kullanır.
+# Bellek sınırı sürer: derleme API/veritabanı belleğine dokunamaz. Canlı uygulanır (iş sürerken de), kalıcıdır.
 koru() {
   for U in harfingo-runner.service $(systemctl list-units --all --type=service --no-legend --plain 'actions.runner*' | awk '{print $1}'); do
-    systemctl set-property "$U" CPUQuota=110% CPUWeight=20 IOWeight=20 MemoryHigh=1800M MemoryMax=2800M >/dev/null 2>&1 || true
+    systemctl set-property "$U" CPUQuota= CPUWeight=5 IOWeight=10 MemoryHigh=1800M MemoryMax=2800M >/dev/null 2>&1 || true
   done
-  for U in harfingo-api.service caddy.service; do
-    systemctl set-property "$U" CPUWeight=400 IOWeight=400 MemoryLow=500M >/dev/null 2>&1 || true
+  for U in harfingo-api.service caddy.service postgresql.service; do
+    systemctl list-unit-files "$U" >/dev/null 2>&1 || continue
+    systemctl set-property "$U" CPUWeight=1000 IOWeight=1000 MemoryLow=500M >/dev/null 2>&1 || true
     mkdir -p "/etc/systemd/system/$U.d"
     printf '[Service]\nOOMScoreAdjust=-600\n' > "/etc/systemd/system/$U.d/koru.conf"
   done
   systemctl daemon-reload
-  touch /var/lib/harfingo-runner-koru-v1
-  log "koruma: derleme 1,1 çekirdek / 1,8-2,8 GB; API ve Caddy öncelikli"
+  touch /var/lib/harfingo-runner-koru-v1 /var/lib/harfingo-runner-koru-v2
+  log "koruma v2: derleme boşta tam hız, API/Caddy/veritabanı öncelikli; derleme belleği 1,8-2,8 GB"
 }
 
 durum() {
