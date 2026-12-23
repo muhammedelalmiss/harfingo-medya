@@ -50,6 +50,7 @@
     "bitis": "2027-01-01"
   },
   "arayuz": {
-    "ana_ekran": "yeni"
+    "ana_ekran": "yeni",
+    "hizli_baslangic": true
   }
 }
