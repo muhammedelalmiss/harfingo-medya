@@ -214,6 +214,7 @@ async def tutma(k: str = '', zor: int = 0, saat: int = 0, yeni: int = 0):
                   FROM oyun.bolum_olay o JOIN ilk USING (uid) GROUP BY 1, 2, 3 ORDER BY 5 DESC, 4 DESC LIMIT 40""").fetchall()
                 import akis as _akis
                 sat.append(_akis.rapor(Path('/var/lib/harfingo')))
+                sat.append(_akis.satis_rapor(Path('/var/lib/harfingo')))
                 sat.append('== SON 5 GÜNÜN YENİLERİ: tür | bölüm | olay | adet | kişi | ort sn | bulunan | toplam | ipucu | yanlış')
                 sat += [' | '.join(str(v) for v in (r.values() if isinstance(r, dict) else r)) for r in rows]
                 return '\n'.join(sat)
