@@ -29,7 +29,7 @@
   },
   "degerlendirme": {
     "acik": true,
-    "seviye": 15
+    "seviye": 8
   },
   "takvim": {
     "bas": "2026-12-20",
@@ -40,7 +40,8 @@
   "ekonomi": {
     "bolum_altin": 12,
     "harf_ipucu": 30,
-    "kelime_ipucu": 100
+    "kelime_ipucu": 100,
+    "ilk_alim_2x": true
   },
   "firsat": {
     "baslik": "Yılbaşı fırsatı",

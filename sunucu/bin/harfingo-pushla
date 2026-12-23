@@ -429,6 +429,56 @@ def geri_cagir(d, simdi):
         tg(f'📨 Geri çağırma: bugün {d["geri_say"][gun]} oyuncuya kendi oynama saatinde kişisel bildirim gönderildi.')
 
 
+def yarin_hediye(d, simdi):
+    """Ertesi gün hediyesi: dün ilk kez oynayıp bugün henüz girmeyen oyunculara, kendi oynama saatlerinde
+    (bilinmiyorsa 19:00) "hediye kutun hazır" bildirimi. Oyunda ertesi gün açılan hediye kutusuyla eşleşir. Kişi başı bir kez."""
+    gun = simdi.date().isoformat()
+    anahtar = f'{gun}-{simdi.hour}'
+    if not acik('yarin_hediye') or not 11 <= simdi.hour <= 21 or simdi.minute >= 15 or d.get('yarin_hediye') == anahtar:
+        return
+    d['yarin_hediye'] = anahtar; kaydet(d)
+    import sqlite3
+    dizin = Path('/var/lib/harfingo')
+    bugun0 = simdi.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    dun0 = bugun0 - 86400
+    try:
+        c = sqlite3.connect(f'file:{dizin / "oyuncu_durum.db"}?mode=ro', uri=True, timeout=10)
+        oy = c.execute('SELECT i.uid FROM ilk i JOIN durum d ON d.uid = i.uid WHERE i.zaman >= ? AND i.zaman < ? AND d.son < ?',
+                       (dun0, bugun0, bugun0)).fetchall()
+        c.close()
+    except sqlite3.Error:
+        return
+    if not oy:
+        return
+    try:
+        import urllib.request
+        with urllib.request.urlopen('http://127.0.0.1:8080/v1/ic/aliskanlik', timeout=20) as r:
+            aliskanlik = json.loads(r.read().decode())
+        if not isinstance(aliskanlik, dict):
+            aliskanlik = {}
+    except Exception:
+        aliskanlik = {}
+    sys.path.insert(0, '/opt/harfingo/repo/sunucu/api'); import arkadas
+    gonderilen = {u: t for u, t in d.get('yarin_gonderilen', {}).items() if time.time() - t < 7 * 86400}
+    say = 0
+    for (uid,) in oy:
+        h = aliskanlik.get(uid)
+        saat = h if isinstance(h, int) and 11 <= h <= 21 else 19
+        if uid in gonderilen or saat != simdi.hour:
+            continue
+        arkadas.bildir(dizin, uid, '🎁 Hediye kutun hazır!',
+                       'Dün Harfingo\'ya başladın, sözünü verdiğimiz hediye kutusu seni bekliyor. Gir, aç, altınını al!')
+        gonderilen[uid] = time.time(); say += 1
+    d['yarin_gonderilen'] = gonderilen; kaydet(d)
+    import shutil
+    try:
+        shutil.chown(dizin / arkadas.KUYRUK, 'harfingo', 'harfingo')
+    except (OSError, LookupError):
+        pass
+    if say:
+        d['yarin_say'] = {gun: d.get('yarin_say', {}).get(gun, 0) + say}; kaydet(d)
+
+
 def tnd_ozet(d, simdi):
     """23:30-23:59: yarının Türkiye Ne Diyor? sorusuna gelen ama listede olmayan cevaplar (yeni cevap adayları) → Telegram."""
     gun = simdi.date().isoformat()
@@ -556,7 +606,7 @@ def surum_duyur(d, simdi):
 
 def main():
     d = oku(DURUM, {}); simdi = datetime.now(TR)
-    for is_ in (memleket_gece, arena_hafta, yaris_hatirlat, yaris_bitir, yilbasi, geri_cagir, memleket_aksam, memleket_pazar, tnd_ozet, kisisel, surum_duyur):
+    for is_ in (memleket_gece, arena_hafta, yaris_hatirlat, yaris_bitir, yilbasi, geri_cagir, yarin_hediye, memleket_aksam, memleket_pazar, tnd_ozet, kisisel, surum_duyur):
         try:
             is_(d, simdi)
         except Exception as e:

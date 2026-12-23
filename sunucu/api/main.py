@@ -517,6 +517,11 @@ _gorus_say = {}
 def _odb():
     c = _sqlite3.connect(_DURUM_DIR / 'oyuncu_durum.db', timeout=10)
     c.execute('CREATE TABLE IF NOT EXISTS durum(uid TEXT PRIMARY KEY, ad TEXT, il INT, seviye INT, kelime INT, puan INT, surum TEXT, son REAL)')
+    # ilk görülme (ertesi gün hediyesi bildirimi için); tablo ilk kez kurulurken eski oyuncular 0 ile işaretlenir
+    if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ilk'").fetchone():
+        c.execute('CREATE TABLE IF NOT EXISTS ilk(uid TEXT PRIMARY KEY, zaman REAL)')
+        c.execute('INSERT OR IGNORE INTO ilk SELECT uid, 0 FROM durum')
+        c.commit()
     return c
 
 
@@ -577,7 +582,8 @@ async def oyuncu_nabiz(request: Request):
     satir = (uid, str(g.get('ad', ''))[:16], _sayi(g.get('il'), 81), _sayi(g.get('seviye'), 100000), _sayi(g.get('kelime'), 10**7),
              _sayi(g.get('puan'), 10**9), str(g.get('surum', ''))[:24], time.time())
     def yaz():
-        c = _odb(); c.execute('INSERT OR REPLACE INTO durum VALUES(?,?,?,?,?,?,?,?)', satir); c.commit(); c.close()
+        c = _odb(); c.execute('INSERT OR REPLACE INTO durum VALUES(?,?,?,?,?,?,?,?)', satir)
+        c.execute('INSERT OR IGNORE INTO ilk VALUES(?,?)', (uid, satir[7])); c.commit(); c.close()
     await run_in_threadpool(yaz)
     # Memleket yarışı: yalnızca kimliği doğrulanmış nabızlar sayılır
     yetki = request.headers.get('authorization', '')
