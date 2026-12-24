@@ -1,0 +1,48 @@
+{
+ "id": "tanitim-orus-reels",
+ "ses": "google chirp3-hd",
+ "satirlar": [
+  {
+   "dosya": "00.wav",
+   "sure": 2.198,
+   "metin": "Türkiye'nin en zeki ili hangisi?",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "01.wav",
+   "sure": 2.513,
+   "metin": "Bulduğun her kelime, iline puan yazar.",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "02.wav",
+   "sure": 2.576,
+   "metin": "Şu an Bilecik önde, Van peşinde!",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "03.wav",
+   "sure": 2.765,
+   "metin": "Her akşam dokuzda, tüm Türkiye aynı bulmacada.",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "04.wav",
+   "sure": 1.253,
+   "metin": "Peki senin ilin kaçıncı?",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "05.wav",
+   "sure": 2.324,
+   "metin": "İlini yorumlara yaz, memleketin için oyna!",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  }
+ ]
+}
