@@ -1,0 +1,69 @@
+{
+ "id": "tanitim-orus-1",
+ "ses": "google chirp3-hd",
+ "satirlar": [
+  {
+   "dosya": "00.wav",
+   "sure": 1.735,
+   "metin": "Senin ilin kaçıncı?",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "01.wav",
+   "sure": 2.874,
+   "metin": "Harfleri kaydır, kelimeleri bul.",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "02.wav",
+   "sure": 2.673,
+   "metin": "Bulduğun her kelime, memleketine puan yazar.",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "03.wav",
+   "sure": 2.137,
+   "metin": "Bölümü bitir, altını kap!",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "04.wav",
+   "sure": 2.74,
+   "metin": "Her akşam dokuzda, tüm Türkiye yarışta!",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "05.wav",
+   "sure": 1.936,
+   "metin": "Türkiye ne diyor? Sen bil!",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "06.wav",
+   "sure": 1.869,
+   "metin": "Her sabah, yeni bir kelime.",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "07.wav",
+   "sure": 2.606,
+   "metin": "Seksen bir il, seksen bir kart.",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "08.wav",
+   "sure": 2.874,
+   "metin": "Harfingo. Memleketin için oyna!",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  }
+ ]
+}
