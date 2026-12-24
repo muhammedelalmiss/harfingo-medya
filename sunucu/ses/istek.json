@@ -1,48 +1,36 @@
 {
-"id": "tanitim-orus-1",
+"id": "tanitim-orus-reels",
 "motor": "chirp",
 "sesler": {
 "orus": {
 "ses": "Orus",
-"hiz": 1.05
+"hiz": 1.12
 }
 },
 "satirlar": [
 {
 "kim": "orus",
-"metin": "Senin ilin kaçıncı?"
+"metin": "Türkiye'nin en zeki ili hangisi?"
 },
 {
 "kim": "orus",
-"metin": "Harfleri kaydır, kelimeleri bul."
+"metin": "Bulduğun her kelime, iline puan yazar."
 },
 {
 "kim": "orus",
-"metin": "Bulduğun her kelime, memleketine puan yazar."
+"metin": "Şu an Bilecik önde, Van peşinde!"
 },
 {
 "kim": "orus",
-"metin": "Bölümü bitir, altını kap!"
+"metin": "Her akşam dokuzda, tüm Türkiye aynı bulmacada."
 },
 {
 "kim": "orus",
-"metin": "Her akşam dokuzda, tüm Türkiye yarışta!"
+"metin": "Peki senin ilin kaçıncı?"
 },
 {
 "kim": "orus",
-"metin": "Türkiye ne diyor? Sen bil!"
-},
-{
-"kim": "orus",
-"metin": "Her sabah, yeni bir kelime."
-},
-{
-"kim": "orus",
-"metin": "Seksen bir il, seksen bir kart."
-},
-{
-"kim": "orus",
-"metin": "Harfingo. Memleketin için oyna!"
+"metin": "İlini yorumlara yaz, memleketin için oyna!"
 }
 ]
 }
