@@ -1,0 +1,48 @@
+{
+ "id": "tanitim-ses-deneme",
+ "ses": "google chirp3-hd",
+ "satirlar": [
+  {
+   "dosya": "00.wav",
+   "sure": 12.16,
+   "metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!",
+   "kim": "e1",
+   "ses": "tr-TR-Chirp3-HD-Enceladus"
+  },
+  {
+   "dosya": "01.wav",
+   "sure": 11.68,
+   "metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!",
+   "kim": "e2",
+   "ses": "tr-TR-Chirp3-HD-Charon"
+  },
+  {
+   "dosya": "02.wav",
+   "sure": 11.517,
+   "metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!",
+   "kim": "e3",
+   "ses": "tr-TR-Chirp3-HD-Puck"
+  },
+  {
+   "dosya": "03.wav",
+   "sure": 10.96,
+   "metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!",
+   "kim": "k1",
+   "ses": "tr-TR-Chirp3-HD-Kore"
+  },
+  {
+   "dosya": "04.wav",
+   "sure": 11.12,
+   "metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!",
+   "kim": "k2",
+   "ses": "tr-TR-Chirp3-HD-Aoede"
+  },
+  {
+   "dosya": "05.wav",
+   "sure": 9.775,
+   "metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!",
+   "kim": "k3",
+   "ses": "tr-TR-Chirp3-HD-Leda"
+  }
+ ]
+}
