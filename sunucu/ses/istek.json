@@ -1,6 +1,56 @@
-{"id":"acilis-1","motor":"chirp","sesler":{"harfo":{"ses":"Achird","hiz":1.05},"anlatici":{"ses":"Enceladus","hiz":1.0}},"satirlar":[
-{"kim":"harfo","metin":"Harfingo!"},
-{"kim":"harfo","metin":"Hoş geldin! Hadi, Türkiye'yi kelime kelime gezelim!"},
-{"kim":"anlatici","metin":"Harfingo!"},
-{"kim":"anlatici","metin":"Hoş geldin! Hadi, Türkiye'yi kelime kelime gezelim!"}
-]}
+{
+"id": "tanitim-ses-deneme",
+"motor": "chirp",
+"sesler": {
+"e1": {
+"ses": "Enceladus",
+"hiz": 1.0
+},
+"e2": {
+"ses": "Charon",
+"hiz": 1.0
+},
+"e3": {
+"ses": "Puck",
+"hiz": 1.05
+},
+"k1": {
+"ses": "Kore",
+"hiz": 1.0
+},
+"k2": {
+"ses": "Aoede",
+"hiz": 1.0
+},
+"k3": {
+"ses": "Leda",
+"hiz": 1.05
+}
+},
+"satirlar": [
+{
+"kim": "e1",
+"metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!"
+},
+{
+"kim": "e2",
+"metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!"
+},
+{
+"kim": "e3",
+"metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!"
+},
+{
+"kim": "k1",
+"metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!"
+},
+{
+"kim": "k2",
+"metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!"
+},
+{
+"kim": "k3",
+"metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!"
+}
+]
+}
