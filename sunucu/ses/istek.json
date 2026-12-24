@@ -1,56 +1,48 @@
 {
-"id": "tanitim-ses-deneme-2",
+"id": "tanitim-orus-1",
 "motor": "chirp",
 "sesler": {
-"e0": {
-"ses": "Fenrir",
-"hiz": 1.05
-},
-"e1": {
-"ses": "Sadachbia",
-"hiz": 1.05
-},
-"e2": {
-"ses": "Algieba",
-"hiz": 1.0
-},
-"e3": {
+"orus": {
 "ses": "Orus",
-"hiz": 1.0
-},
-"e4": {
-"ses": "Achird",
-"hiz": 1.05
-},
-"e5": {
-"ses": "Zubenelgenubi",
 "hiz": 1.05
 }
 },
 "satirlar": [
 {
-"kim": "e0",
-"metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!"
+"kim": "orus",
+"metin": "Senin ilin kaçıncı?"
 },
 {
-"kim": "e1",
-"metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!"
+"kim": "orus",
+"metin": "Harfleri kaydır, kelimeleri bul."
 },
 {
-"kim": "e2",
-"metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!"
+"kim": "orus",
+"metin": "Bulduğun her kelime, memleketine puan yazar."
 },
 {
-"kim": "e3",
-"metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!"
+"kim": "orus",
+"metin": "Bölümü bitir, altını kap!"
 },
 {
-"kim": "e4",
-"metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!"
+"kim": "orus",
+"metin": "Her akşam dokuzda, tüm Türkiye yarışta!"
 },
 {
-"kim": "e5",
-"metin": "Senin ilin kaçıncı? Harfingo'da bulduğun her kelime, memleketine puan yazar. Her akşam saat dokuzda, tüm Türkiye aynı bulmacada. Harfingo: memleketin için oyna!"
+"kim": "orus",
+"metin": "Türkiye ne diyor? Sen bil!"
+},
+{
+"kim": "orus",
+"metin": "Her sabah, yeni bir kelime."
+},
+{
+"kim": "orus",
+"metin": "Seksen bir il, seksen bir kart."
+},
+{
+"kim": "orus",
+"metin": "Harfingo. Memleketin için oyna!"
 }
 ]
 }
