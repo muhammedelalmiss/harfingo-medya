@@ -154,7 +154,7 @@ def rotasiz_harita():
 
 def memleket():
     im = arka()
-    baslik(im, 'Memleketin için', 'kelime savaşı!')
+    baslik(im, 'Memleketin için oyna', 'Senin ilin kaçıncı?')
     d = ImageDraw.Draw(im)
     alt = 'Bulduğun her kelime iline puan yazar'
     d.text((W / 2, 280), alt, font=f(36), fill=(220, 230, 245), anchor='ma')
@@ -212,12 +212,13 @@ def kaydet(im, no):
 
 def main():
     s = []
-    # Sıra (kullanıcı tercihi 22.12): günlük oyunlar → Memleket Savaşı → tur → yeni modlar → kartlar → oynanış → Günün Kelimesi
+    # Sıra (24.12, kullanıcı onayı: konumlandırma "Memleketin için oyna"): Memleket Savaşı → günlük oyunlar →
+    # tur → yeni modlar → kartlar → oynanış → Günün Kelimesi
+    s.append(memleket())
     im = arka(); baslik(im, "Harfingo'da her gün", 'yepyeni oyunlar')
     im = telefon(im, ana_temiz(), ust=330)
     rozet(im, 'Akşam Yarışı her gün 21:00', W / 2, 1790, emj='🏁')
     s.append(im)
-    s.append(memleket())
     im = arka(); baslik(im, 'Kelime kelime', '81 ili gez')
     s.append(telefon(im, telefon_ham('harita.jpg'), ust=330))
     im = arka(); baslik(im, 'Türkiye ne diyor?', 'Tahmin et, bil!')
