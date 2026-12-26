@@ -40,7 +40,7 @@ def harf_karo(im, harfler, y, boy=110, bosluk=16):
         d.text((x0 + boy / 2, yy + boy / 2 + 4), h, font=f(int(boy * 0.62)), fill=mg.TILEINK, anchor='mm')
 
 
-def cta(im, y, metin="Google Play'de hemen oyna", alt='“Harfingo” diye arat · Ücretsiz'):
+def cta(im, y, metin="Google Play'de hemen oyna", alt='Profildeki linkten indir · Ücretsiz'):
     d = ImageDraw.Draw(im)
     w = d.textlength(metin, font=f(44)) + 130
     cx = im.width / 2
