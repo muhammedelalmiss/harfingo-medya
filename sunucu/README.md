@@ -39,6 +39,12 @@ Sırlar (şifre, anahtar) bu depoda **tutulmaz**; sunucuda `/etc/systemd/system/
 - Telegram'dan verilen ayarlar `/var/lib/harfingo-icerik/ayarlar_ek.json` içinde tutulur ve GitHub'daki `ayarlar.json`'ın üstüne yazılır.
 - Çökme oranı ve hata kümeleri (Play Developer Reporting API) günlük özete eklenir; gece yedeği Telegram'a belge olarak da gönderilir.
 
+## Kubbits botu (ayrı servis)
+- `bin/kubbits-bot`: Kubbits (`com.pusulagames.kubbits`) için ayrı Telegram botu; Harfingo'nun verisine ve servislerine dokunmaz.
+- Kurulum (bir kez, sunucuda): `sudo kubbits-kur` — ayrı bir BotFather token'ı ister, `/etc/kubbits/telegram.env` (yalnızca root) içine yazar. Kaldırma: `sudo kubbits-kur kaldir`.
+- Yetkisiz kullanıcıyla çalışır; dosya GitHub'dan güncellenince kendini yeniler. Durumu: `systemctl status kubbits-bot`.
+- `gcp.json` hesabının Play'de Kubbits izinleri: bilgi ve kalite görüntüleme (salt okunur), yorumlara yanıt.
+
 ## Yedekten geri yükleme
 Yedekler iki yerde durur: sunucuda `/var/backups/harfingo/` (şifresiz, yalnızca root) ve sunucu dışında Telegram sohbetinde
 **şifreli** belge olarak (`.hfy`). Şifreleme açık anahtarla yapılır (`sunucu/yedek-acik-anahtar.pem`); açma (özel) anahtarı

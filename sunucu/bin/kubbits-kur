@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Kubbits Telegram botunu kurar. Belirteç yalnızca bu sunucuda, root'a özel dosyada saklanır.
+# Harfingo'nun ayarlarına ve servislerine dokunmaz. Kaldırmak için: sudo kubbits-kur kaldir
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "Şöyle çalıştır: sudo kubbits-kur"; exit 1; }
+DIZIN=/etc/kubbits; ENV=$DIZIN/telegram.env; BIRIM=/etc/systemd/system/kubbits-bot.service
+if [ "${1:-}" = kaldir ]; then
+  systemctl disable --now kubbits-bot 2>/dev/null || true
+  rm -f "$BIRIM" "$ENV"; systemctl daemon-reload; echo "Kubbits botu kaldırıldı."; exit 0
+fi
+[ -r /etc/harfingo/gcp.json ] || { echo "Google anahtarı (/etc/harfingo/gcp.json) bulunamadı."; exit 1; }
+api() { printf 'url = "https://api.telegram.org/bot%s/%s"\n' "$T" "$1" | curl -fsS -m 20 -K - "${@:2}"; }
+
+read -rsp "BotFather'ın verdiği token'ı yapıştır (ekranda görünmez) ve Enter'a bas: " T </dev/tty; echo
+T=$(printf '%s' "$T" | tr -d '[:space:]')
+[[ "$T" =~ ^[0-9]+:[A-Za-z0-9_-]+$ ]] || { echo "Bu bir bot token'ına benzemiyor. Tekrar kopyalayıp yeniden dene."; exit 1; }
+if [ -r /etc/harfingo/telegram.env ] && grep -qxF "TELEGRAM_TOKEN=$T" /etc/harfingo/telegram.env; then
+  echo "Bu, Harfingo botunun token'ı. Kubbits için BotFather'da /newbot ile yeni bir bot aç."; exit 1
+fi
+BOT=$(api getMe 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["username"])' 2>/dev/null) \
+  || { echo "Token geçersiz görünüyor. Tekrar kopyalayıp yeniden dene."; exit 1; }
+systemctl stop kubbits-bot 2>/dev/null || true
+KOD=$(( RANDOM % 9000 + 1000 ))
+echo "Bot bulundu: @$BOT"
+echo "Şimdi Telegram'da @$BOT sohbetine şu sayıyı yaz: $KOD   (bekleniyor...)"
+CHAT=""
+for i in $(seq 1 60); do
+  CHAT=$(api getUpdates 2>/dev/null | KOD=$KOD python3 -c '
+import json,os,sys
+r=json.load(sys.stdin).get("result",[])
+ids=[m["chat"]["id"] for m in (u.get("message",{}) for u in r) if m.get("chat",{}).get("type")=="private" and (m.get("text") or "").strip()==os.environ["KOD"]]
+print(ids[-1] if ids else "")' 2>/dev/null || true)
+  [ -n "$CHAT" ] && break
+  sleep 3
+done
+[ -n "$CHAT" ] || { echo "Sayı gelmedi. Komutu yeniden çalıştır."; exit 1; }
+install -d -m 700 "$DIZIN"
+( umask 077; printf 'TELEGRAM_TOKEN=%s\nTELEGRAM_CHAT=%s\n' "$T" "$CHAT" > "$ENV" ); chmod 600 "$ENV"; unset T
+cat > "$BIRIM" <<'UNIT'
+[Unit]
+Description=Kubbits Telegram kontrol botu
+After=network-online.target
+Wants=network-online.target
+[Service]
+DynamicUser=yes
+StateDirectory=kubbits
+StateDirectoryMode=0700
+EnvironmentFile=/etc/kubbits/telegram.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+LoadCredential=gcp:/etc/harfingo/gcp.json
+ExecStart=/opt/harfingo/venv/bin/python -u /usr/local/sbin/kubbits-bot
+Restart=always
+RestartSec=10
+Nice=10
+MemoryMax=200M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable kubbits-bot >/dev/null 2>&1
+systemctl restart kubbits-bot
+sleep 6
+if systemctl is-active --quiet kubbits-bot; then
+  echo "Tamam. Kubbits botu çalışıyor; Telegram'da panel mesajı gelmiş olmalı."
+else
+  echo "Bot başlamadı. Son kayıtlar:"; journalctl -u kubbits-bot -n 15 --no-pager -o cat; exit 1
+fi

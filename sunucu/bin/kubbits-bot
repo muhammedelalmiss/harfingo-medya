@@ -1,0 +1,410 @@
+#!/opt/harfingo/venv/bin/python
+"""Kubbits Telegram kontrol botu (Harfingo'dan bağımsız servis: kubbits-bot).
+
+Yalnızca kendi sohbetinden gelen komutları kabul eder. Google Play'i okur; yazdığı tek şey yorum cevabıdır
+ve o da "✅" düğmesine basılmadan gönderilmez. Kabuk komutu çalıştırmaz, yetkisiz bir kullanıcıyla çalışır.
+Kurulum (bir kez): sudo kubbits-kur
+"""
+import io, json, os, sys, time, traceback
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+import requests
+
+PAKET = 'com.pusulagames.kubbits'
+GRUP = 'https://groups.google.com/g/harfingo-test'
+KATIL = f'https://play.google.com/apps/testing/{PAKET}'
+MAGAZA = f'https://play.google.com/store/apps/details?id={PAKET}'
+KONSOL = 'https://play.google.com/console/u/0/developers/5295425003290684931/app/4973003741339916144'
+EPOSTA = 'pusulagames.studio@gmail.com'
+PUB = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications'
+REP = 'https://playdeveloperreporting.googleapis.com/v1beta1'
+TR = timezone(timedelta(hours=3))
+KANAL = {'alpha': 'Kapalı test', 'production': 'Herkese açık yayın'}
+EVRE = {'DRAFT': '📝 taslak', 'NOT_SENT_FOR_REVIEW': '📤 incelemeye gönderilmeyi bekliyor', 'IN_REVIEW': '🔎 Google incelemesinde',
+        'APPROVED_NOT_PUBLISHED': '✅ onaylandı, yayınlanmayı bekliyor', 'NOT_APPROVED': '⛔ reddedildi', 'PUBLISHED': '🟢 yayında'}
+TEST_GUN, TEST_KISI = 14, 12
+
+DURUM = Path(os.environ.get('STATE_DIRECTORY', '/var/lib/kubbits').split(':')[0]) / 'durum.json'
+ANAHTAR = Path(os.environ.get('CREDENTIALS_DIRECTORY', '/etc/harfingo')) / ('gcp' if 'CREDENTIALS_DIRECTORY' in os.environ else 'gcp.json')
+TOKEN, SAHIP = os.environ.get('TELEGRAM_TOKEN', ''), os.environ.get('TELEGRAM_CHAT', '')
+API = f'https://api.telegram.org/bot{TOKEN}'
+bekleyen = {}
+_ot = None
+
+
+# ---------------- temel ----------------
+def oku():
+    try:
+        return json.loads(DURUM.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+def kaydet(d):
+    t = DURUM.with_suffix('.tmp')
+    t.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding='utf-8')
+    t.replace(DURUM)
+
+
+def tg(yontem, **v):
+    return requests.post(f'{API}/{yontem}', json=v, timeout=60).json()
+
+
+def yaz(metin, **v):
+    r = tg('sendMessage', chat_id=SAHIP, text=metin[:4000], disable_web_page_preview=True, **v)
+    if not r.get('ok'):
+        raise RuntimeError('Telegram: ' + str(r.get('description')))
+    return r
+
+
+def dugme(*satirlar):
+    return {'inline_keyboard': [[{'text': t, ('url' if v.startswith('http') else 'callback_data'): v} for t, v in s] for s in satirlar]}
+
+
+def google():
+    global _ot
+    if _ot is None:
+        from google.oauth2 import service_account
+        from google.auth.transport.requests import AuthorizedSession
+        _ot = AuthorizedSession(service_account.Credentials.from_service_account_file(str(ANAHTAR), scopes=[
+            'https://www.googleapis.com/auth/androidpublisher', 'https://www.googleapis.com/auth/playdeveloperreporting']))
+    return _ot
+
+
+class PlayHata(Exception):
+    pass
+
+
+def play(yontem, url, **v):
+    r = google().request(yontem, url, timeout=30, **v)
+    if r.status_code != 200:
+        if r.status_code in (401, 403):
+            raise PlayHata('Google izin vermedi. Yeni verilen izinler birkaç saat içinde etkinleşebilir.')
+        raise PlayHata(f'Google Play HTTP {r.status_code}')
+    return r.json()
+
+
+# ---------------- sürüm durumu ve test sayacı ----------------
+def surumler():
+    """{kanal: [(ad, evre)]}; hiç sürüm olmayan kanal boş liste."""
+    s = {}
+    for k in KANAL:
+        try:
+            v = play('GET', f'{PUB}/{PAKET}/tracks/{k}/releases')
+        except PlayHata as e:
+            if k == 'alpha' or '404' not in str(e):
+                raise
+            v = {}
+        s[k] = [(r.get('releaseName') or 'sürüm', r.get('releaseLifecycleState', '').replace('RELEASE_LIFECYCLE_STATE_', ''))
+                for r in v.get('releases', [])]
+    return s
+
+
+def surum_metni(s):
+    return '\n'.join(f'{ad}: ' + (', '.join(f'{n} · {EVRE.get(e, e or "bilinmiyor")}' for n, e in s.get(k, [])) or 'henüz sürüm yok')
+                     for k, ad in KANAL.items())
+
+
+def test_metni(d):
+    b = d.get('test_basi')
+    if not b:
+        return (f'⏳ 14 günlük sayaç henüz başlamadı.\nGoogle onaylayınca en az {TEST_KISI} kişi katılmalı. '
+                f'{TEST_KISI}. kişi katıldığı gün bana /testbasladi yaz.')
+    bas = date.fromisoformat(b); gun = (datetime.now(TR).date() - bas).days; bit = bas + timedelta(days=TEST_GUN)
+    if gun >= TEST_GUN:
+        return (f'🏁 14 gün doldu ({bas:%d.%m} – {bit:%d.%m}). Play Console\'da "Üretime başvur" düğmesi açıldıysa başvurabilirsin.\n'
+                'Düğme kapalıysa kesintisiz 12 kişi şartı eksik kalmıştır.')
+    return (f'🧪 Test {gun}. günü tamamladı, {TEST_GUN - gun} gün kaldı.\n{"▓" * gun}{"░" * (TEST_GUN - gun)}\n'
+            f'Bitiş: {bit:%d.%m.%Y} (en az {TEST_KISI} kişi testte kalırsa)')
+
+
+# ---------------- çökme oranı ----------------
+def _g(g):
+    return {'year': g.year, 'month': g.month, 'day': g.day}
+
+
+def oran(kume, metrik):
+    bugun = datetime.now(TR).date()
+    v = play('POST', f'{REP}/apps/{PAKET}/{kume}:query', json={
+        'timelineSpec': {'aggregationPeriod': 'DAILY', 'startTime': _g(bugun - timedelta(days=5)), 'endTime': _g(bugun - timedelta(days=1))},
+        'metrics': [metrik]})
+    son = None
+    for s in v.get('rows', []):
+        for m in s.get('metrics', []):
+            x = m.get('decimalValue', {}).get('value')
+            if m.get('metric') == metrik and x is not None:
+                t = s.get('startTime', {}); son = max(son or (0, 0, 0, 0), (t.get('year', 0), t.get('month', 0), t.get('day', 0), float(x)))
+    return son
+
+
+def saglik_metni():
+    c, a = oran('crashRateMetricSet', 'crashRate'), oran('anrRateMetricSet', 'anrRate')
+    if not c and not a:
+        return '🩺 Çökme verisi henüz yok. Google bunu yeterli oyuncu olunca gösteriyor.'
+    f = lambda x: f'%{x[3] * 100:.2f}'.replace('.', ',') if x else 'veri yok'
+    return f'🩺 Çökme: {f(c)} · Donma: {f(a)}'
+
+
+# ---------------- yorumlar ----------------
+def taslak(yildiz):
+    # Oyun İngilizce ve global: cevaplar da İngilizce.
+    if yildiz >= 4:
+        return "Thank you so much! We're really happy you're enjoying Kubbits. Have fun growing your island!"
+    if yildiz == 3:
+        return f"Thanks for your feedback! We'd love to make Kubbits better. What should we improve? Write to us: {EPOSTA}"
+    return f"We're sorry Kubbits let you down. Please tell us what went wrong at {EPOSTA} and we'll look into it."
+
+
+def yorum_kontrol(d, zorla=False):
+    v = play('GET', f'{PUB}/{PAKET}/reviews', params={'maxResults': 100, 'translationLanguage': 'tr'})
+    y = d.setdefault('yorum', {'no': 0, 'liste': {}}); yeni = 0
+    for r in v.get('reviews', []):
+        rid, c = r['reviewId'], r.get('comments', [])
+        k = next((x['userComment'] for x in c if 'userComment' in x), None)
+        if not k:
+            continue
+        iz = str(k.get('lastModified', {}).get('seconds', ''))
+        if y['liste'].get(rid, {}).get('iz') == iz:
+            continue
+        if rid not in y['liste'] and any('developerComment' in x for x in c):
+            y['liste'][rid] = {'iz': iz, 'no': 0}
+            continue
+        no, yildiz = y['no'] + 1, int(k.get('starRating', 0)); t = taslak(yildiz)
+        asil = (k.get('originalText') or '').strip()
+        yaz(f'💬 Yeni yorum #{no} · {"⭐" * yildiz}{"☆" * (5 - yildiz)}\n{r.get("authorName") or "Bir oyuncu"} · {k.get("appVersionName", "")}\n\n'
+            f'“{k.get("text", "").strip()[:1500]}”' + (f'\n(Aslı: {asil[:600]})' if asil else '')
+            + f'\n\n✍️ Hazır cevap:\n{t}\n\nKendi cevabın için: /cevap {no} metin',
+            reply_markup=dugme([('✅ Bu cevabı gönder', f'ycev:{no}'), ('🙈 Cevaplama', f'ygec:{no}')]))
+        y['no'] = no; y['liste'][rid] = {'iz': iz, 'no': no, 'taslak': t}; yeni += 1
+        kaydet(d)   # mesaj gittiyse hemen kaydet: aynı yorum ikinci kez gelmesin
+    kaydet(d)
+    if zorla and not yeni:
+        yaz('Yeni yorum yok. Kapalı testteki özel geri bildirimler buraya gelmez; Play Console\'da "Test geri bildirimleri"nde görünür.')
+
+
+def yorum_bul(no):
+    return next(((r, v) for r, v in oku().get('yorum', {}).get('liste', {}).items() if no and v.get('no') == no), (None, None))
+
+
+def yanitla(rid, metin):
+    play('POST', f'{PUB}/{PAKET}/reviews/{rid}:reply', json={'replyText': metin[:350]})
+    return '✅ Cevap Google Play\'de yayınlandı.'
+
+
+# ---------------- komutlar ----------------
+MENU = dugme([('📊 Durum', 'k:durum'), ('🧪 Test sayacı', 'k:test')], [('📲 Davet mesajı', 'k:davet'), ('💬 Yorumlar', 'k:yorumlar')],
+             [('🩺 Çökme oranı', 'k:hatalar'), ('🔗 Bağlantılar', 'k:baglanti')])
+
+
+def k_menu(_=''):
+    yaz('🐰 Kubbits paneli\nBir düğmeye dokun ya da /yardim yaz.', reply_markup=MENU)
+
+
+def k_yardim(_=''):
+    yaz('🐰 Kubbits komutları\n\n/durum – sürüm ve inceleme durumu\n/test – 14 günlük test sayacı\n'
+        '/testbasladi – 12. kişi katılınca sayacı bugünden başlat (ya da /testbasladi 2027-01-05)\n/testsifirla – sayacı sıfırla\n'
+        '/davet [ad] – iletilecek hazır davet mesajı ve QR kod\n/yorumlar – Google Play yorumlarını kontrol et\n'
+        '/cevap 3 metin – 3 numaralı yoruma kendi cevabın (onay ister)\n/hatalar – çökme ve donma oranı\n/baglanti – bağlantılar\n/menu – düğmeli panel\n\n'
+        'Kendiliğinden: inceleme bitince ve yeni yorum gelince haber veririm, her sabah 09:15\'te kısa özet yollarım.')
+
+
+def k_durum(_=''):
+    yaz('📊 Kubbits\n\n' + surum_metni(surumler()) + '\n\n' + test_metni(oku()))
+
+
+def k_test(_=''):
+    yaz(test_metni(oku()))
+
+
+def k_testbasladi(arg=''):
+    bugun = datetime.now(TR).date()
+    try:
+        g = date.fromisoformat(arg) if arg else bugun
+        if not bugun - timedelta(days=60) <= g <= bugun:
+            raise ValueError
+    except ValueError:
+        return yaz('Tarih geçmiş 60 gün içinde ve şöyle olmalı: /testbasladi 2027-01-05')
+    d = oku(); d['test_basi'] = g.isoformat(); kaydet(d)
+    yaz('✅ Sayaç kuruldu.\n\n' + test_metni(d))
+
+
+def k_testsifirla(_=''):
+    d = oku(); d.pop('test_basi', None); kaydet(d); yaz('Sayaç sıfırlandı.')
+
+
+def k_davet(arg=''):
+    ad = arg.strip()[:40]
+    try:
+        import segno
+        b = io.BytesIO(); segno.make(KATIL, error='m').save(b, kind='png', scale=12, border=3, dark='#0a5c66'); b.seek(0)
+        requests.post(f'{API}/sendPhoto', data={'chat_id': SAHIP, 'caption': '📲 QR kod: test sayfasını açar (önce gruba katılmak gerekir).'},
+                      files={'photo': ('kubbits-test.png', b, 'image/png')}, timeout=60)
+    except Exception as e:
+        print('qr:', type(e).__name__, flush=True)
+    yaz('👇 Bu mesajı basılı tutup "İlet" ile gönder:')
+    yaz(f'{"Selam " + ad + "! " if ad else ""}🐰 Yeni oyunumuz Kubbits\'i herkesten önce oynamak ister misin? '
+        f'Küpleri patlatıp Kubbit\'leri kurtarıyor, birleştirip kendi adanı büyütüyorsun.\n\n'
+        f'1) Gruba katıl: {GRUP}\n2) Test kullanıcısı ol ve oyunu yükle: {KATIL}\n\n'
+        f'Yalnızca Android. İki adımda da aynı Google hesabını kullan. Yayına çıkabilmemiz için {TEST_GUN} gün testte kalman çok önemli 🙏')
+
+
+def k_yorumlar(_=''):
+    yorum_kontrol(oku(), True)
+
+
+def k_cevap(arg=''):
+    no, _, metin = arg.partition(' '); metin = metin.strip()[:350]
+    if not no.isdigit() or not metin:
+        return yaz('Kullanım: /cevap 3 Thank you! We fixed it.')
+    rid, _v = yorum_bul(int(no))
+    if not rid:
+        return yaz('Bu numarada yorum yok.')
+    kimlik = str(int(time.time() * 1000))[-9:]; bekleyen[kimlik] = (time.time(), rid, metin)
+    yaz(f'💬 #{no} numaralı yoruma şu cevap herkese açık yayınlansın mı?\n\n{metin}', reply_markup=dugme([('✅ Yayınla', f'ok:{kimlik}'), ('✖️ İptal', f'no:{kimlik}')]))
+
+
+def k_hatalar(_=''):
+    yaz(saglik_metni() + '\nGoogle sınırı: çökme %1,09 · donma %0,47')
+
+
+def k_baglanti(_=''):
+    yaz('🔗 Kubbits bağlantıları', reply_markup=dugme([('Test sayfası', KATIL), ('Test grubu', GRUP)], [('Mağaza sayfası', MAGAZA), ('Play Console', KONSOL)]))
+
+
+KOMUT = {'start': k_menu, 'menu': k_menu, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'test': k_test, 'testbasladi': k_testbasladi,
+         'testsifirla': k_testsifirla, 'davet': k_davet, 'yorumlar': k_yorumlar, 'cevap': k_cevap, 'hatalar': k_hatalar, 'baglanti': k_baglanti}
+
+
+def calistir(f, *a):
+    try:
+        f(*a)
+    except PlayHata as e:
+        yaz(f'⚠️ {e}')
+    except Exception as e:
+        print('hata:', type(e).__name__, flush=True)   # adres (belirteç) kayda düşmesin diye ayrıntı yazılmaz
+        try:
+            yaz('⚠️ Bir şey ters gitti, biraz sonra yeniden dene.')
+        except Exception:
+            pass
+
+
+def basildi(c):
+    tur, _, v = c.get('data', '').partition(':'); mid = c['message']['message_id']
+    if tur == 'k':
+        return KOMUT.get(v, k_menu)()
+    tg('editMessageReplyMarkup', chat_id=SAHIP, message_id=mid, reply_markup={'inline_keyboard': []})
+    if tur in ('ok', 'no'):
+        i = bekleyen.pop(v, None)
+        if tur == 'no':
+            return yaz('İptal edildi.')
+        if not i or time.time() - i[0] > 900:
+            return yaz('⌛ Bu onayın süresi doldu.')
+        return yaz(yanitla(i[1], i[2]))
+    if tur in ('ycev', 'ygec') and v.isdigit():
+        rid, y = yorum_bul(int(v))
+        if not rid:
+            return yaz('Bu yorum bulunamadı.')
+        yaz(f'#{v}: ' + (yanitla(rid, y['taslak']) if tur == 'ycev' else 'cevaplanmadı.'))
+
+
+def isle(u):
+    c = u.get('callback_query')
+    if c:
+        if str(c.get('message', {}).get('chat', {}).get('id')) != SAHIP or str(c.get('from', {}).get('id')) != SAHIP:
+            return
+        tg('answerCallbackQuery', callback_query_id=c['id'])
+        return calistir(basildi, c)
+    m = u.get('message') or {}
+    if str(m.get('chat', {}).get('id')) != SAHIP:
+        return
+    metin = (m.get('text') or '').strip()
+    if not metin.startswith('/'):
+        return calistir(k_menu) if metin else None
+    ad, _, arg = metin[1:].partition(' ')
+    ad = ad.split('@')[0].lower().translate(str.maketrans('ışğüöç', 'isguoc'))
+    calistir(KOMUT.get(ad, lambda _='': yaz('Bu komutu bilmiyorum. /yardim yaz.')), arg.strip())
+
+
+# ---------------- kendiliğinden işler ----------------
+def surum_kontrol():
+    d, s = oku(), surumler()
+    eski = d.get('surum'); yeni = {k: [list(x) for x in v] for k, v in s.items()}
+    if yeni == eski:
+        return
+    if eski is not None:
+        onceki = {(k, n): e for k, v in eski.items() for n, e in v}
+        for k, v in yeni.items():
+            for n, e in v:
+                if onceki.get((k, n)) == e:
+                    continue
+                m = f'🔔 {KANAL[k]} · {n}: {EVRE.get(e, e)}'
+                if e == 'PUBLISHED':
+                    m += (f'\n\n🎉 Kapalı test açıldı! /davet yazıp mesajı gruba gönder. {TEST_KISI}. kişi katılınca /testbasladi yaz.' if k == 'alpha'
+                          else f'\n\n🎉🎉 Kubbits herkese açık yayında!\n{MAGAZA}')
+                elif e == 'NOT_APPROVED':
+                    m += f'\n\nNedeni e-postana ve Play Console\'a yazılır: {KONSOL}/publishing'
+                yaz(m)
+    d = oku(); d['surum'] = yeni; kaydet(d)
+
+
+def sabah():
+    n = datetime.now(TR); d = oku(); bugun = n.date().isoformat()
+    if d.get('sabah') == bugun or not (9, 15) <= (n.hour, n.minute) < (12, 0):
+        return
+    parca = [f'☀️ Kubbits · {n:%d.%m.%Y}']
+    for f in (lambda: surum_metni(surumler()), lambda: test_metni(d), saglik_metni):
+        try:
+            parca.append(f())
+        except PlayHata as e:
+            parca.append(f'⚠️ {e}')
+        except Exception as e:
+            parca.append('⚠️ Google Play\'e ulaşılamadı.')
+            print('sabah:', type(e).__name__, flush=True)
+    yaz('\n\n'.join(dict.fromkeys(parca)))
+    d = oku(); d['sabah'] = bugun; kaydet(d)
+
+
+ISLER = [(sabah, 60), (surum_kontrol, 900), (lambda: yorum_kontrol(oku()), 1800)]
+
+
+def main():
+    if not TOKEN or not SAHIP:
+        sys.exit('TELEGRAM_TOKEN / TELEGRAM_CHAT yok: sudo kubbits-kur')
+    ben = Path(__file__); surum = ben.stat().st_mtime
+    tg('setMyCommands', commands=[{'command': c, 'description': a} for c, a in [
+        ('menu', 'Düğmeli panel'), ('durum', 'Sürüm ve inceleme durumu'), ('test', '14 günlük test sayacı'), ('davet', 'Hazır davet mesajı'),
+        ('yorumlar', 'Google Play yorumları'), ('hatalar', 'Çökme oranı'), ('baglanti', 'Bağlantılar'), ('yardim', 'Tüm komutlar')]])
+    d = oku()
+    if not d.get('merhaba'):
+        k_menu(); d = oku(); d['merhaba'] = True; kaydet(d)
+    ofs, son = None, {}
+    while True:
+        try:
+            r = requests.get(f'{API}/getUpdates', params={'timeout': 50, **({'offset': ofs} if ofs else {})}, timeout=70).json()
+            if not r.get('ok'):
+                raise RuntimeError('getUpdates')
+            for u in r['result']:
+                ofs = u['update_id'] + 1
+                isle(u)
+        except Exception as e:
+            print('dongu:', type(e).__name__, flush=True)
+            time.sleep(10)
+        for i, (f, ara) in enumerate(ISLER):
+            if time.time() - son.get(i, 0) >= ara:
+                son[i] = time.time()
+                try:
+                    f()
+                except Exception as e:
+                    print('is', i, type(e).__name__, str(e) if isinstance(e, PlayHata) else '', flush=True)
+        try:
+            if ben.stat().st_mtime != surum:   # GitHub'dan yeni sürüm geldi: systemd yeniden başlatır
+                if ofs:
+                    requests.get(f'{API}/getUpdates', params={'timeout': 0, 'offset': ofs}, timeout=20)
+                return
+        except (OSError, requests.RequestException):
+            pass
+
+
+if __name__ == '__main__':
+    main()
