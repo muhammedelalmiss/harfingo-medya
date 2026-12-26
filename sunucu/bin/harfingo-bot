@@ -326,7 +326,7 @@ def k_yayin(arg):
             f'1) Oyun içi duyuru ({plan["duyuru"]["gun"]} gün): {plan["duyuru"]["baslik"]} → "{plan["duyuru"]["buton"]}" Play sayfasını açar\n'
             f'2) Hediye kodu {k["kod"]}: +{k["altin"]} altın, {k["gun"]} gün geçerli\n'
             f'3) Tüm oyunculara bildirim (şimdi): {b["baslik"]}\n'
-            f'4) Instagram Reels (birkaç dakika içinde): "Şimdi Google Play\'de" videosu\n'
+            f'4) Instagram: yayın gönderisi ve 2 hikâye (uygun saatlerde)\n'
             f'5) Yarın 19:00: "{plan["bildirim2"]["baslik"]}" bildirimi\n'
             f'6) Sana testçilere iletebileceğin teşekkür mesajı ve kademeli dağıtım listesi\n\n'
             'Bu işlemler herkese açık ve geri alınamaz (bildirim ve Instagram paylaşımı).')
@@ -356,13 +356,13 @@ def yayin_baslat(plan):
     sonuc.append('Duyuru: ' + r)
     # 3) Bildirim
     sonuc.append('Bildirim: ' + bildirim_gonder(plan['bildirim']['baslik'], plan['bildirim']['metin']))
-    sonuc.append('📸 Instagram Reels birkaç dakika içinde sunucudan paylaşılacak.')
+    sonuc.append('📸 Instagram gönderisi ve hikâyeler uygun saatlerde sunucudan paylaşılacak.')
     sonuc.append('⭐ Yarın 19:00\'da "puan ver" bildirimi gidecek.')
     yaz(plan['tesekkur'])
     yaz('📋 Yayın sonrası takip:\n'
         '• /hatalar ile çökme oranına bak; %1\'i geçerse Claude\'a yaz.\n'
         '• Mağaza yorumlarına 24 saat içinde cevap ver (bot yorum taslaklarını zaten gönderiyor).\n'
-        '• Instagram: Reels, ardından hikâye ve gönderi uygun saatlerde sunucudan kendiliğinden paylaşılır.')
+        '• Instagram: gönderi, ardından iki hikâye uygun saatlerde sunucudan kendiliğinden paylaşılır.')
     return '🚀 Yayın günü paketi başladı:\n' + '\n'.join(sonuc) + '\n\nYukarıdaki teşekkür mesajını testçilere iletebilirsin.'
 
 
