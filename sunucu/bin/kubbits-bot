@@ -14,6 +14,7 @@ import requests
 PAKET = 'com.pusulagames.kubbits'
 GRUP = 'https://groups.google.com/g/harfingo-test'
 KATIL = f'https://play.google.com/apps/testing/{PAKET}'
+DAVET = 'https://muhammedelalmiss.github.io/harfingo-medya/kubbits/'
 MAGAZA = f'https://play.google.com/store/apps/details?id={PAKET}'
 KONSOL = 'https://play.google.com/console/u/0/developers/5295425003290684931/app/4973003741339916144'
 EPOSTA = 'pusulagames.studio@gmail.com'
@@ -237,16 +238,16 @@ def k_davet(arg=''):
     ad = arg.strip()[:40]
     try:
         import segno
-        b = io.BytesIO(); segno.make(KATIL, error='m').save(b, kind='png', scale=12, border=3, dark='#0a5c66'); b.seek(0)
-        requests.post(f'{API}/sendPhoto', data={'chat_id': SAHIP, 'caption': '📲 QR kod: test sayfasını açar (önce gruba katılmak gerekir).'},
+        b = io.BytesIO(); segno.make(DAVET, error='m').save(b, kind='png', scale=12, border=3, dark='#0a5c66'); b.seek(0)
+        requests.post(f'{API}/sendPhoto', data={'chat_id': SAHIP, 'caption': '📲 QR kod: davet sayfasını açar.'},
                       files={'photo': ('kubbits-test.png', b, 'image/png')}, timeout=60)
     except Exception as e:
         print('qr:', type(e).__name__, flush=True)
     yaz('👇 Bu mesajı basılı tutup "İlet" ile gönder:')
     yaz(f'{"Selam " + ad + "! " if ad else ""}🐰 Yeni oyunumuz Kubbits\'i herkesten önce oynamak ister misin? '
         f'Küpleri patlatıp Kubbit\'leri kurtarıyor, birleştirip kendi adanı büyütüyorsun.\n\n'
-        f'1) Gruba katıl: {GRUP}\n2) Test kullanıcısı ol ve oyunu yükle: {KATIL}\n\n'
-        f'Yalnızca Android. İki adımda da aynı Google hesabını kullan. Yayına çıkabilmemiz için {TEST_GUN} gün testte kalman çok önemli 🙏')
+        f'Bu sayfadaki 3 adımla katılıp yükleyebilirsin: {DAVET}\n\n'
+        f'Yalnızca Android, 1 dakika sürüyor. Yayına çıkabilmemiz için {TEST_GUN} gün testte kalman çok önemli 🙏')
 
 
 def k_yorumlar(_=''):
@@ -269,7 +270,7 @@ def k_hatalar(_=''):
 
 
 def k_baglanti(_=''):
-    yaz('🔗 Kubbits bağlantıları', reply_markup=dugme([('Test sayfası', KATIL), ('Test grubu', GRUP)], [('Mağaza sayfası', MAGAZA), ('Play Console', KONSOL)]))
+    yaz('🔗 Kubbits bağlantıları', reply_markup=dugme([('Davet sayfası', DAVET)], [('Test sayfası', KATIL), ('Test grubu', GRUP)], [('Mağaza sayfası', MAGAZA), ('Play Console', KONSOL)]))
 
 
 KOMUT = {'start': k_menu, 'menu': k_menu, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'test': k_test, 'testbasladi': k_testbasladi,
@@ -332,15 +333,15 @@ def surum_kontrol():
     eski = d.get('surum'); yeni = {k: [list(x) for x in v] for k, v in s.items()}
     if yeni == eski:
         return
-    if eski is not None:
-        onceki = {(k, n): e for k, v in eski.items() for n, e in v}
+    if eski is not None or any(e == 'PUBLISHED' for v in yeni.values() for _, e in v):
+        onceki = {(k, n): e for k, v in (eski or {}).items() for n, e in v}
         for k, v in yeni.items():
             for n, e in v:
                 if onceki.get((k, n)) == e:
                     continue
                 m = f'🔔 {KANAL[k]} · {n}: {EVRE.get(e, e)}'
                 if e == 'PUBLISHED':
-                    m += (f'\n\n🎉 Kapalı test açıldı! /davet yazıp mesajı gruba gönder. {TEST_KISI}. kişi katılınca /testbasladi yaz.' if k == 'alpha'
+                    m += (f'\n\n🎉 Kapalı test açıldı! /davet yazıp mesajı arkadaşlarına ilet. {TEST_KISI}. kişi katılınca /testbasladi yaz.' if k == 'alpha'
                           else f'\n\n🎉🎉 Kubbits herkese açık yayında!\n{MAGAZA}')
                 elif e == 'NOT_APPROVED':
                     m += f'\n\nNedeni e-postana ve Play Console\'a yazılır: {KONSOL}/publishing'
