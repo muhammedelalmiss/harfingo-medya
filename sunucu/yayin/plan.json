@@ -1,10 +1,15 @@
 {
-  "_aciklama": "Yayın günü paketi. Telegram'da /yayin → onay ile başlar (yalnızca Play'de üretim sürümü yayındaysa). Metinleri buradan değiştirebilirsin.",
+  "_aciklama": "Yayın günü paketi. Oyun Play'de herkese açıldığında (üretim sürümü yayında + mağaza sayfası açık) harfingo-lansman otomatik başlatır (kullanıcı 27.12'de önceden onayladı); Telegram'dan /yayin ile elle de başlatılabilir.",
   "play_link": "https://play.google.com/store/apps/details?id=com.harfingo.harfingo",
-  "kod": {"kod": "YAYIN", "altin": 100, "adet": 0, "gun": 14},
+  "kod": {
+    "kod": "YAYIN",
+    "altin": 100,
+    "adet": 0,
+    "gun": 14
+  },
   "bildirim": {
     "baslik": "🎉 Harfingo artık Google Play'de!",
-    "metin": "Testteki desteğin için teşekkürler! 🎁 Ayarlar → Kod gir: YAYIN (+100 altın). Arkadaşlarını davet et, ikiniz de kazanın 🤝"
+    "metin": "Memleketin için oyna, ilini zirveye taşı! 🎁 Ayarlar → Kod gir: YAYIN (+100 altın)"
   },
   "bildirim2": {
     "baslik": "⭐ Harfingo'yu sevdin mi?",
@@ -19,9 +24,28 @@
   },
   "instagram": {
     "tur": "reel",
-    "yol": "play/video/tanitim-yayinda.mp4",
-    "alt": "Harfingo tanıtım videosu: 81 il, 600 bölüm, her gün yeni bulmaca. Şimdi Google Play'de.",
-    "metin": "🎉 HARFİNGO ARTIK GOOGLE PLAY'DE!\n\n81 il · 600 bölüm · her gün yeni bulmaca 🧩\nTürkiye'yi kelimelerle gezmeye hazır mısın?\n\n📲 Google Play'de \"Harfingo\" diye ara ya da profildeki bağlantıya dokun.\n🎁 Oyunda Ayarlar → Kod gir: YAYIN yaz, 100 altın senin!\n\nTest sürecinde yanımızda olan herkese kocaman teşekkürler 💛\n\n#harfingo #kelimeoyunu #bulmaca #mobiloyun #yerlioyun #81il #googleplay"
+    "yol": "instagram/reels/harfingo-yayinda-30sn.mp4",
+    "alt": "Harfingo tanıtım videosu: 81 il kelimelerle yarışıyor, her akşam 21:00 canlı yarış. Şimdi Google Play'de.",
+    "metin": "🎉 HARFİNGO ARTIK GOOGLE PLAY'DE!\n\nMemleketin için oyna 🇹🇷\nBulduğun her kelime iline puan yazar. 81 il yarışıyor, senin ilin kaçıncı?\n\n🏁 Her akşam 21:00'de iller arası canlı yarış\n🧩 Her gün yeni bulmaca, haftanın şifresi, il kartları\n\n📲 Google Play'de \"Harfingo\" diye arat ya da profildeki bağlantıya dokun. Ücretsiz!\n🎁 Oyunda Ayarlar → Kod gir: YAYIN yaz, 100 altın senin.\n\nYorumlara ilini yaz, bakalım hangi il kalabalık 👇\n\n#harfingo #kelimeoyunu #bulmaca #memleket #81il #mobiloyun #yerlioyun #googleplay #türkçe"
   },
-  "tesekkur": "🎉 Harfingo bugün Google Play'de herkese açıldı!\n\nTest sürecinde gösterdiğin destek için çok teşekkür ederim; sen olmasaydın bu gün gelmezdi 🙏\n\nİki küçük ricam var:\n⭐ Google Play'de Harfingo'ya 5 yıldız ve kısa bir yorum yazar mısın?\n🤝 Oyunda Ayarlar → Arkadaşını davet et: kodunu paylaş, ikiniz de altın kazanın.\n\n🎁 Hediye kodun: YAYIN (Ayarlar → Kod gir, +100 altın)\n\nhttps://play.google.com/store/apps/details?id=com.harfingo.harfingo"
+  "tesekkur": "🎉 Harfingo bugün Google Play'de herkese açıldı!\n\nTest sürecinde gösterdiğin destek için çok teşekkür ederim; sen olmasaydın bu gün gelmezdi 🙏\n\nİki küçük ricam var:\n⭐ Google Play'de Harfingo'ya 5 yıldız ve kısa bir yorum yazar mısın?\n🤝 Oyunda Ayarlar → Arkadaşını davet et: kodunu paylaş, ikiniz de altın kazanın.\n\n🎁 Hediye kodun: YAYIN (Ayarlar → Kod gir, +100 altın)\n\nhttps://play.google.com/store/apps/details?id=com.harfingo.harfingo",
+  "instagram_ek": [
+    {
+      "tur": "story",
+      "yol": "instagram/yayin/story-yayindayiz.png",
+      "gecikme_dk": 5
+    },
+    {
+      "tur": "post",
+      "yol": "instagram/yayin/gonderi-yayindayiz.png",
+      "gecikme_dk": 90,
+      "alt": "Harfingo Google Play'de yayında: 81 ili kelimelerle gez, puanların memleketine yazılsın, her akşam 21:00 canlı yarış.",
+      "metin": "Bekleyiş bitti: Harfingo Google Play'de! 🎉\n\n🗺️ 81 ili kelimelerle gez\n⚔️ Puanların memleketine yazılsın\n🏁 Her akşam 21:00 iller arası canlı yarış\n🧩 Günlük bulmaca ve haftanın şifresi\n\n📲 \"Harfingo\" diye arat, hemen oyna. Ücretsiz.\n🎁 Kod: YAYIN → +100 altın\n\nSen hangi il için oynayacaksın? 👇\n\n#harfingo #kelimeoyunu #bulmaca #memleket #81il #googleplay"
+    },
+    {
+      "tur": "story",
+      "yol": "instagram/yayin/story-ilin-kacinci.png",
+      "gecikme_dk": 240
+    }
+  ]
 }

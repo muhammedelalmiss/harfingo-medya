@@ -372,6 +372,25 @@ NoNewPrivileges=true
 [Install]
 WantedBy=multi-user.target
 UNIT
+yaz /etc/systemd/system/harfingo-lansman.service 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo yayin gunu paketi (Play'de herkese acilinca otomatik)
+After=network-online.target
+ConditionPathExists=/etc/harfingo/telegram.env
+[Service]
+Type=oneshot
+TimeoutStartSec=5min
+ExecStart=/opt/harfingo/venv/bin/python -u /usr/local/sbin/harfingo-bot oto-yayin
+UNIT
+yaz /etc/systemd/system/harfingo-lansman.timer 644 <<'UNIT' && UNITS=1 || true
+[Unit]
+Description=Harfingo yayin gunu kontrolu (10 dakikada bir)
+[Timer]
+OnBootSec=4min
+OnUnitActiveSec=10min
+[Install]
+WantedBy=timers.target
+UNIT
 if [ "$UNITS" = 1 ]; then systemctl daemon-reload; log "systemd birimleri güncellendi"; fi
 if [ -f /etc/harfingo/telegram.env ]; then
   if ! systemctl is-enabled --quiet harfingo-bot 2>/dev/null; then
@@ -398,7 +417,7 @@ elif [ "${GUVENLIK_UNIT:-0}" = 1 ] || ! cmp -s sunucu/bin/harfingo-guvenlik "$VE
   systemctl restart --no-block harfingo-guvenlik && log "güvenlik nöbetçisi yeniden başlatıldı"
 fi
 cp sunucu/bin/harfingo-guvenlik "$VENV/.guvenlik"
-for t in harfingo-izle.timer harfingo-ozet.timer harfingo-yedek.timer harfingo-oto-haftasonu.timer harfingo-oto-lig.timer harfingo-oto-ozelgun.timer harfingo-oto-sezon.timer harfingo-rapor.timer harfingo-igyayin.timer harfingo-pushla.timer; do
+for t in harfingo-izle.timer harfingo-ozet.timer harfingo-yedek.timer harfingo-oto-haftasonu.timer harfingo-oto-lig.timer harfingo-oto-ozelgun.timer harfingo-oto-sezon.timer harfingo-rapor.timer harfingo-igyayin.timer harfingo-pushla.timer harfingo-lansman.timer; do
   systemctl is-enabled --quiet "$t" 2>/dev/null || { systemctl enable --now "$t" >/dev/null 2>&1 && log "$t etkinleştirildi"; }
 done
 

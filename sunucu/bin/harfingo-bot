@@ -359,11 +359,10 @@ def yayin_baslat(plan):
     sonuc.append('📸 Instagram Reels birkaç dakika içinde sunucudan paylaşılacak.')
     sonuc.append('⭐ Yarın 19:00\'da "puan ver" bildirimi gidecek.')
     yaz(plan['tesekkur'])
-    yaz('📋 Kademeli dağıtım listesi (Play Console → Üretim):\n'
-        '• 1. gün: %20 ile başla. /hatalar ile çökme oranına bak.\n'
-        '• 2-3. gün: sorun yoksa %50, sonra %100.\n'
-        '• Çökme %1\'i geçerse dağıtımı durdur (Play Console → Kullanıma sunmayı durdur) ve Claude\'a yaz.\n'
-        '• Mağaza yorumlarına 24 saat içinde cevap ver (bot yorum taslaklarını zaten gönderiyor).')
+    yaz('📋 Yayın sonrası takip:\n'
+        '• /hatalar ile çökme oranına bak; %1\'i geçerse Claude\'a yaz.\n'
+        '• Mağaza yorumlarına 24 saat içinde cevap ver (bot yorum taslaklarını zaten gönderiyor).\n'
+        '• Instagram: Reels, ardından hikâye ve gönderi uygun saatlerde sunucudan kendiliğinden paylaşılır.')
     return '🚀 Yayın günü paketi başladı:\n' + '\n'.join(sonuc) + '\n\nYukarıdaki teşekkür mesajını testçilere iletebilirsin.'
 
 
@@ -1298,5 +1297,38 @@ def main():
             time.sleep(10)
 
 
+def magaza_acik():
+    """Play mağaza sayfası herkese açık mı (yayın incelemesi bitip uygulama listelendi mi)."""
+    try:
+        r = requests.get(f'https://play.google.com/store/apps/details?id={PAKET}&hl=tr&gl=TR', timeout=30,
+                         headers={'User-Agent': 'Mozilla/5.0', 'Accept-Language': 'tr'})
+        return r.status_code == 200 and PAKET in r.text
+    except requests.RequestException:
+        return False
+
+
+def oto_yayin():
+    """Zamanlayıcıdan (10 dk): üretim sürümü yayında ve mağaza sayfası açıksa yayın günü paketini kendiliğinden başlatır.
+    Kullanıcı 27.12.2026'da yayın anında paylaşımların otomatik başlamasını önceden onayladı."""
+    try:
+        if json.loads(LANS_DURUM.read_text(encoding='utf-8')).get('basladi'):
+            return
+    except (OSError, ValueError):
+        pass
+    try:
+        rel = uretim_durumu()
+    except Exception as e:
+        print('üretim durumu:', e, flush=True); return
+    if not rel or not magaza_acik():
+        return
+    plan = json.loads(LANS_PLAN.read_text(encoding='utf-8'))
+    yaz('🎉🎉 HARFİNGO GOOGLE PLAY\'DE YAYINDA! Yayın günü paketi kendiliğinden başlıyor (önceden onaylıydı).\n'
+        + plan['play_link'])
+    yaz(yayin_baslat(plan))
+
+
 if __name__ == '__main__':
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == 'oto-yayin':
+        oto_yayin()
+    else:
+        main()

@@ -236,10 +236,47 @@ def test_konteyner(d, gun):
                 pass
 
 
+def lansman_uygun(simdi):
+    """Yayın günü paylaşımları gece ve diğer sabit paylaşım/yarış saatlerinde gitmez."""
+    dk = simdi.hour * 60 + simdi.minute
+    return 9 * 60 <= dk < 23 * 60 and not (18 * 60 + 45 <= dk < 19 * 60 + 15) and not (21 * 60 <= dk < 21 * 60 + 45)
+
+
+def lansman_ek(d):
+    """Reels'ten sonra planlanan ek paylaşımlar (hikâye, gönderi): reel yayın zamanından gecikme_dk sonra, sırayla, birer kez."""
+    k = d.get('lansman', {})
+    if k.get('durum') != 'yayinda' or not lansman_uygun(datetime.now(TR)):
+        return
+    ekler = oku(REPO / 'sunucu' / 'yayin' / 'plan.json', {}).get('instagram_ek', [])
+    bas = k.get('ts_yayin') or time.time()
+    ek = d.setdefault('lansman_ek', {})
+    for i, e in enumerate(ekler):
+        a = str(i); durum = ek.get(a, {})
+        if durum.get('durum') in ('yayinda', 'iptal'):
+            continue
+        if time.time() < bas + e.get('gecikme_dk', 0) * 60:
+            return
+        if durum.get('deneme', 0) >= 3 or (durum.get('durum') == 'hata' and time.time() - durum.get('ts', 0) < 300):
+            return
+        p = {'saat': 'yayın', 'tur': e['tur'], 'yol': e['yol'], 'alt': e.get('alt', ''), 'metin': e.get('metin', ''), 'kosulsuz': True}
+        ek[a] = {'durum': 'deneniyor', 'deneme': durum.get('deneme', 0) + 1, 'ts': time.time()}; kaydet(d)
+        try:
+            mid, link = paylas(p)
+            ek[a] = {'durum': 'yayinda', 'id': mid, 'link': link}; kaydet(d)
+            tg(f'🚀 Yayın günü paylaşımı ({e["tur"]}) Instagram\'da.' + (f'\n{link}' if link else ''))
+        except Exception as ex:
+            h = str(ex)[:300]
+            ek[a] = {'durum': 'iptal' if 'media_publish' in h else 'hata', 'deneme': ek[a]['deneme'], 'hata': h, 'ts': time.time()}; kaydet(d)
+            tg(f'⚠️ Yayın günü paylaşımı ({e["tur"]}) gitmedi: {h}')
+        return   # her çalışmada en fazla bir paylaşım
+
+
 def lansman(d):
-    """/yayin ile başlatılan yayın günü paketinin Instagram Reels'i (bir kez; onay /yayin'deki onaydır)."""
+    """Yayın günü paketinin Instagram Reels'i (bir kez; onay /yayin'deki ya da önceden verilmiş otomatik onaydır)."""
     l = oku(Path('/var/lib/harfingo-icerik/lansman.json'), {})
     if not l.get('basladi') or d.get('lansman', {}).get('durum') in ('yayinda', 'iptal', 'deneniyor'):
+        return
+    if not lansman_uygun(datetime.now(TR)):
         return
     k = d.get('lansman', {})
     if k.get('durum') == 'hata' and (time.time() - k.get('ts', 0) < 300 or k.get('deneme', 0) >= 3):
@@ -251,7 +288,7 @@ def lansman(d):
     d['lansman'] = {'durum': 'deneniyor', 'deneme': k.get('deneme', 0) + 1, 'zaman': datetime.now(TR).isoformat(timespec='seconds')}; kaydet(d)
     try:
         mid, link = paylas(p)
-        d['lansman'] = {'durum': 'yayinda', 'id': mid, 'link': link}; kaydet(d)
+        d['lansman'] = {'durum': 'yayinda', 'id': mid, 'link': link, 'ts_yayin': time.time()}; kaydet(d)
         tg('🚀 Yayın günü Reels\'i Instagram\'da paylaşıldı.' + (f'\n{link}' if link else ''))
     except Exception as e:
         hata = str(e)[:300]
@@ -273,6 +310,7 @@ def main():
     simdi = datetime.now(TR); gun = simdi.date().isoformat()
     test_konteyner(oku(DURUM, {}), gun)
     lansman(oku(DURUM, {}))
+    lansman_ek(oku(DURUM, {}))
     if gun < BASLANGIC:
         return
     # Buffer'a geri devredilen günler (ör. Meta paylaşım iznini engellediğinde): sunucu bu günleri paylaşmaz
