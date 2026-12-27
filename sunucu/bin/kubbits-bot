@@ -1,8 +1,8 @@
 #!/opt/harfingo/venv/bin/python
 """Kubbits Telegram kontrol botu (Harfingo'dan bağımsız servis: kubbits-bot).
 
-Yalnızca kendi sohbetinden gelen komutları kabul eder. Google Play'i okur; yazdığı tek şey yorum cevabıdır
-ve o da "✅" düğmesine basılmadan gönderilmez. Kabuk komutu çalıştırmaz, yetkisiz bir kullanıcıyla çalışır.
+Yalnızca kendi sohbetinden gelen komutları kabul eder. Google Play'i okur; oraya yazdığı tek şey yorum cevabıdır
+ve o da "✅" düğmesine basılmadan gönderilmez. Bot bir Telegram kanalına yönetici yapılırsa oraya paylaşım gönderir. Kabuk komutu çalıştırmaz, yetkisiz bir kullanıcıyla çalışır.
 Kurulum (bir kez): sudo kubbits-kur
 """
 import io, json, os, sys, time, traceback
@@ -31,6 +31,9 @@ ANAHTAR = Path(os.environ.get('CREDENTIALS_DIRECTORY', '/etc/harfingo')) / ('gcp
 TOKEN, SAHIP = os.environ.get('TELEGRAM_TOKEN', ''), os.environ.get('TELEGRAM_CHAT', '')
 API = f'https://api.telegram.org/bot{TOKEN}'
 bekleyen = {}
+yazim = {}   # düğmeyle istenen, sahibin bir sonraki mesajıyla gelecek metin: {'tur', 'an', 'no'}
+BEN = {'ad': ''}
+RESIM = 'https://muhammedelalmiss.github.io/harfingo-medya/kubbits/paylas/'
 _ot = None
 
 
@@ -107,11 +110,15 @@ def surum_metni(s):
                      for k, ad in KANAL.items())
 
 
+def kisi_metni(d):
+    n = d.get('kisi', 0)
+    return f'👥 Testçi: {n} / {TEST_KISI}  ' + '🟩' * min(n, TEST_KISI) + '⬜' * max(0, TEST_KISI - n)
+
+
 def test_metni(d):
     b = d.get('test_basi')
     if not b:
-        return (f'⏳ 14 günlük sayaç henüz başlamadı.\nGoogle onaylayınca en az {TEST_KISI} kişi katılmalı. '
-                f'{TEST_KISI}. kişi katıldığı gün bana /testbasladi yaz.')
+        return f'⏳ {TEST_GUN} günlük sayaç bekliyor: {TEST_KISI}. kişi katılınca kendiliğinden başlar.'
     bas = date.fromisoformat(b); gun = (datetime.now(TR).date() - bas).days; bit = bas + timedelta(days=TEST_GUN)
     if gun >= TEST_GUN:
         return (f'🏁 14 gün doldu ({bas:%d.%m} – {bit:%d.%m}). Play Console\'da "Üretime başvur" düğmesi açıldıysa başvurabilirsin.\n'
@@ -148,8 +155,14 @@ def saglik_metni():
 
 
 # ---------------- yorumlar ----------------
-def taslak(yildiz):
-    # Oyun İngilizce ve global: cevaplar da İngilizce.
+def taslak(yildiz, dil=''):
+    # Oyuncu Türkçe yazdıysa Türkçe, yoksa İngilizce cevap.
+    if dil.lower().startswith('tr'):
+        if yildiz >= 4:
+            return "Çok teşekkür ederiz! Kubbits'i sevmene çok sevindik. Adanı büyütürken iyi eğlenceler!"
+        if yildiz == 3:
+            return f"Yorumun için teşekkürler! Kubbits'i daha iyi yapmak istiyoruz. Neyi geliştirelim? Bize yaz: {EPOSTA}"
+        return f"Kubbits seni üzdüyse özür dileriz. Neyin ters gittiğini {EPOSTA} adresine yazarsan hemen bakarız."
     if yildiz >= 4:
         return "Thank you so much! We're really happy you're enjoying Kubbits. Have fun growing your island!"
     if yildiz == 3:
@@ -171,13 +184,13 @@ def yorum_kontrol(d, zorla=False):
         if rid not in y['liste'] and any('developerComment' in x for x in c):
             y['liste'][rid] = {'iz': iz, 'no': 0}
             continue
-        no, yildiz = y['no'] + 1, int(k.get('starRating', 0)); t = taslak(yildiz)
+        no, yildiz = y['no'] + 1, int(k.get('starRating', 0)); t = taslak(yildiz, k.get('reviewerLanguage', ''))
         asil = (k.get('originalText') or '').strip()
         yaz(f'💬 Yeni yorum #{no} · {"⭐" * yildiz}{"☆" * (5 - yildiz)}\n{r.get("authorName") or "Bir oyuncu"} · {k.get("appVersionName", "")}\n\n'
             f'“{k.get("text", "").strip()[:1500]}”' + (f'\n(Aslı: {asil[:600]})' if asil else '')
-            + f'\n\n✍️ Hazır cevap:\n{t}\n\nKendi cevabın için: /cevap {no} metin',
-            reply_markup=dugme([('✅ Bu cevabı gönder', f'ycev:{no}'), ('🙈 Cevaplama', f'ygec:{no}')]))
-        y['no'] = no; y['liste'][rid] = {'iz': iz, 'no': no, 'taslak': t}; yeni += 1
+            + f'\n\n✍️ Hazır cevap:\n{t}',
+            reply_markup=dugme([('✅ Bu cevabı gönder', f'ycev:{no}')], [('✍️ Kendim yazayım', f'yyaz:{no}'), ('🙈 Cevaplama', f'ygec:{no}')]))
+        y['no'] = no; y['liste'][rid] = {'iz': iz, 'no': no, 'taslak': t, 'yildiz': yildiz, 'metin': k.get('text', '').strip()[:120], 'acik': True}; yeni += 1
         kaydet(d)   # mesaj gittiyse hemen kaydet: aynı yorum ikinci kez gelmesin
     kaydet(d)
     if zorla and not yeni:
@@ -188,34 +201,175 @@ def yorum_bul(no):
     return next(((r, v) for r, v in oku().get('yorum', {}).get('liste', {}).items() if no and v.get('no') == no), (None, None))
 
 
+def yorum_kapat(rid):
+    d = oku(); v = d.get('yorum', {}).get('liste', {}).get(rid)
+    if v:
+        v['acik'] = False; kaydet(d)
+
+
 def yanitla(rid, metin):
     play('POST', f'{PUB}/{PAKET}/reviews/{rid}:reply', json={'replyText': metin[:350]})
+    yorum_kapat(rid)
     return '✅ Cevap Google Play\'de yayınlandı.'
 
 
 # ---------------- komutlar ----------------
-MENU = dugme([('📊 Durum', 'k:durum'), ('🧪 Test sayacı', 'k:test')], [('📲 Davet mesajı', 'k:davet'), ('💬 Yorumlar', 'k:yorumlar')],
-             [('🩺 Çökme oranı', 'k:hatalar'), ('🔗 Bağlantılar', 'k:baglanti')])
+GERI = ('⬅️ Panel', 'p:panel')
+
+
+def panel(_=''):
+    d = oku(); s = d.get('surum'); hata = ''
+    try:
+        s = surumler()
+    except Exception as e:
+        hata = '\n⚠️ ' + (str(e) if isinstance(e, PlayHata) else 'Google Play\'e ulaşılamadı') + ' Son bilinen durum gösteriliyor.'
+    acik = sum(1 for v in d.get('yorum', {}).get('liste', {}).values() if v.get('acik'))
+    k = d.get('kanal'); pay = d.get('paylas', {})
+    m = ('🐰 KUBBITS\n\n' + (surum_metni({x: v for x, v in s.items()}) if s else 'Sürüm bilgisi henüz yok.') + hata + '\n\n' + kisi_metni(d) + '\n' + test_metni(d)
+         + f'\n\n💬 Cevap bekleyen yorum: {acik}\n📢 Kanal: ' + (f'{k["ad"]} · günlük paylaşım {"açık" if pay.get("oto") else "kapalı"}' if k else 'henüz bağlı değil')
+         + f'\n\n🕒 {datetime.now(TR):%d.%m %H:%M}')
+    return m, dugme([('👥 Testçiler', 'p:kisi'), ('📲 Davet et', 'k:davet')], [('📢 Kanal', 'p:kanal'), ('📸 Hazır paylaşımlar', 'pay:0')],
+                    [(f'💬 Yorumlar{f" ({acik})" if acik else ""}', 'p:yorum'), ('🩺 Sağlık', 'p:saglik')], [('🔗 Bağlantılar', 'k:baglanti'), ('🔄 Yenile', 'p:panel')])
+
+
+def p_kisi(_=''):
+    d = oku()
+    return (kisi_metni(d) + '\n' + test_metni(d) + '\n\nGoogle katılan sayısını bota vermiyor. Sayıyı Play Console\'da gör, buradan ＋ ve － ile güncelle; 12 olunca sayaç kendiliğinden başlar.',
+            dugme([('➖ 1', 'kisi:-1'), ('➕ 1', 'kisi:1'), ('➕ 5', 'kisi:5')], [('📊 Sayıyı Play\'de gör', KONSOL + '/app-dashboard')], [('📲 Davet et', 'k:davet'), GERI]))
+
+
+def p_saglik(_=''):
+    return saglik_metni() + '\nGoogle sınırı: çökme %1,09 · donma %0,47', dugme([('🔄 Yenile', 'p:saglik'), GERI])
+
+
+def p_yorum(_=''):
+    try:
+        yorum_kontrol(oku())
+    except PlayHata as e:
+        return f'⚠️ {e}', dugme([GERI])
+    a = sorted((v for v in oku().get('yorum', {}).get('liste', {}).values() if v.get('acik')), key=lambda v: -v['no'])[:6]
+    if not a:
+        return ('💬 Cevap bekleyen yorum yok. Yenisi gelince hemen yazarım.\n\nKapalı testteki özel geri bildirimler Google\'dan bota gelmez; Play Console\'da görünür.',
+                dugme([('Play Console', KONSOL + '/app-dashboard')], [GERI]))
+    return ('💬 Cevap bekleyenler\n\n' + '\n\n'.join(f'#{v["no"]} {"⭐" * v.get("yildiz", 0)}\n{v.get("metin", "")}' for v in a),
+            dugme(*[[(f'✅ #{v["no"]} hazır cevap', f'ycev:{v["no"]}'), ('✍️ Yaz', f'yyaz:{v["no"]}'), ('🙈', f'ygec:{v["no"]}')] for v in a], [GERI]))
+
+
+# ---------------- kanal ----------------
+OYNA = dugme([('🎮 Teste katıl', DAVET)])
+PAYLAS = [
+    ('1-title', "🐰 Kubbits ile tanış!\n\nBir zamanlar hayat dolu bir ada, geriye kalan tek bir filiz. Küpleri patlat, Kubbit'leri kurtar, adanı yeniden canlandır.\n\nŞimdi kapalı testte: ilk oynayanlardan ol 👇"),
+    ('3-pop', "💥 Bir iksire dokun, küpler yağsın!\n\nHer iksir kendi rengindeki açık küpleri patlatır. Turuncu mu lazım? Kırmızı ile sarıyı karıştır, kendin yap. 🧪"),
+    ('2-island', "🏝️ Bu ada senin.\n\nKurtardığın her Kubbit adana taşınır. Puan kazandıkça ada büyür: gölet, yel değirmeni, deniz feneri, gökkuşağı…\n\nSen kaçıncı seviyeye çıkarsın?"),
+    ('5-rescue', "🐇 Her heykelin içinde biri saklanıyor.\n\nSon küpü de patlat, Kubbit dışarı fırlasın! Üç yıldız için geri almadan, ipucusuz bitirmen gerek. ⭐⭐⭐"),
+    ('4-spin', "🔄 Heykeli çevir, baş aşağı bile!\n\nHer bölümde üç yıldız tozu saklı. Hepsini bulursan bir gökkuşağı damlası kazanırsın."),
+    ('6-collection', "📖 8 tür, 5 boy, 40 Kubbit.\n\nAynı iki Kubbit'i yan yana getir, birleşip büyüsünler. Minik Zıpzıp'tan Efsane Dino'ya hepsini toplayabilir misin?"),
+    ('afis', "📅 Her gün yeni bir heykel.\n\nSüre sınırı yok, reklam yok, internet gerekmiyor. Geri almak ve ipucu da ücretsiz. Kahveni al, birkaç küp patlat. ☕"),
+    ('1-title', "🇹🇷🇬🇧 Kubbits artık Türkçe ve İngilizce!\n\nYeni giriş ekranı, küp küp bir deniz ve daha sevimli Kubbit'ler de 1.1.0 sürümüyle geliyor."),
+    ('2-island', "🙏 Yayına çıkmak için desteğine ihtiyacımız var.\n\nOyunu herkese açabilmemiz için 12 kişinin 14 gün testte kalması gerekiyor. Android telefonun varsa üç adımda katılabilirsin."),
+    ('3-pop', "💬 Sıra sende: en sevdiğin Kubbit hangisi, hangi bölümde takıldın?\n\nDüşünceni " + EPOSTA + " adresine yaz, sonraki sürümü birlikte yapalım."),
+]
+
+
+def ekle_url():
+    return f'https://t.me/{BEN["ad"]}?startchannel&admin=post_messages+edit_messages' if BEN['ad'] else 'https://t.me'
+
+
+def p_kanal(_=''):
+    d = oku(); k = d.get('kanal'); p = d.get('paylas', {})
+    if not k:
+        return ('📢 Kubbits kanalı henüz bağlı değil.\n\n1. Telegram\'da kanalın yoksa aç: kalem simgesi → Yeni Kanal → adı "Kubbits".\n'
+                '2. Aşağıdaki düğmeye dokun, kanalı seç ve botu yönetici yap.\n\nBağlanınca ben haber veririm; sonrası düğmelerle.',
+                dugme([('➕ Botu kanala ekle', ekle_url())], [('📸 Hazır paylaşımlara bak', 'pay:0')], [GERI]))
+    kalan = len(PAYLAS) - p.get('sira', 0)
+    return (f'📢 {k["ad"]}' + (f' · t.me/{k["kadi"]}' if k.get('kadi') else '') + f'\n\nGünlük paylaşım: {"✅ açık, her gün 18:30" if p.get("oto") else "⏸ kapalı"}\nSırada {max(0, kalan)} hazır paylaşım var.',
+            dugme([('✍️ Duyuru yaz', 'duyur:'), ('📸 Hazır paylaşım', 'pay:' + str(min(p.get('sira', 0), len(PAYLAS) - 1)))],
+                  [('⏸ Günlük paylaşımı kapat' if p.get('oto') else '▶️ Her gün kendiliğinden paylaş', 'oto:')], [GERI]))
+
+
+def kanala(yontem, **v):
+    k = oku().get('kanal')
+    if not k:
+        yaz(*p_kanal()[:1], reply_markup=p_kanal()[1]); return None
+    r = tg(yontem, chat_id=k['id'], **v)
+    if not r.get('ok'):
+        yaz('⚠️ Kanala gönderemedim. Botun kanalda "Mesaj gönder" izni olan bir yönetici olduğundan emin ol.', reply_markup=dugme([('➕ Botu yeniden ekle', ekle_url())]))
+        return None
+    n = r['result']['message_id']
+    return f'https://t.me/{k["kadi"]}/{n}' if k.get('kadi') else f'https://t.me/c/{str(k["id"])[4:]}/{n}'
+
+
+def paylas(i):
+    ad, metin = PAYLAS[i]
+    adres = kanala('sendPhoto', photo=RESIM + ad + '.jpg', caption=metin, reply_markup=OYNA)
+    if adres:
+        d = oku(); p = d.setdefault('paylas', {}); p['sira'] = max(p.get('sira', 0), i + 1); p['son'] = datetime.now(TR).date().isoformat(); kaydet(d)
+    return adres
+
+
+def onizle(i):
+    i %= len(PAYLAS); ad, metin = PAYLAS[i]
+    r = tg('sendPhoto', chat_id=SAHIP, photo=RESIM + ad + '.jpg', caption=f'{metin}\n\n— {i + 1} / {len(PAYLAS)} (bu satır kanala gitmez)',
+           reply_markup=dugme([('📢 Kanalda paylaş', f'yolla:{i}')], [('◀️ Önceki', f'pay:{(i - 1) % len(PAYLAS)}'), ('Sonraki ▶️', f'pay:{(i + 1) % len(PAYLAS)}')], [GERI]))
+    if not r.get('ok'):
+        yaz('⚠️ Görsel yüklenemedi, birazdan yeniden dene.')
+
+
+def uyelik(u):   # bot bir kanala eklendi ya da çıkarıldı; yalnızca sahibin yaptığı ekleme geçerli
+    c, y = u.get('chat', {}), u.get('new_chat_member', {}); d = oku()
+    if c.get('type') != 'channel':
+        return
+    if y.get('status') == 'administrator' and y.get('can_post_messages') and str(u.get('from', {}).get('id')) == SAHIP:
+        yeni = (d.get('kanal') or {}).get('id') != c['id']
+        d['kanal'] = {'id': c['id'], 'ad': c.get('title', 'Kanal')[:60], 'kadi': c.get('username', '')}; kaydet(d)
+        if yeni:
+            m, t = p_kanal(); yaz('🎉 Kanal bağlandı!\n\n' + m, reply_markup=t)
+    elif (d.get('kanal') or {}).get('id') == c.get('id'):
+        d.pop('kanal'); d.setdefault('paylas', {})['oto'] = False; kaydet(d); yaz('📢 Kanal bağlantısı kesildi: botun gönderme izni kalmadı.')
+
+
+# ---------------- panel ----------------
+GORUNUM = {'panel': panel, 'kisi': p_kisi, 'saglik': p_saglik, 'yorum': p_yorum, 'kanal': p_kanal}
+
+
+def goster(ad, mid=None):
+    metin, tus = GORUNUM[ad]()
+    if mid:
+        r = tg('editMessageText', chat_id=SAHIP, message_id=mid, text=metin[:4000], reply_markup=tus, disable_web_page_preview=True)
+        if r.get('ok') or 'not modified' in str(r.get('description')):
+            return mid
+    return yaz(metin, reply_markup=tus).get('result', {}).get('message_id')
 
 
 def k_menu(_=''):
-    yaz('🐰 Kubbits paneli\nBir düğmeye dokun ya da /yardim yaz.', reply_markup=MENU)
+    mid = goster('panel'); d = oku(); eski = d.get('panel')
+    if mid:
+        if eski:
+            tg('unpinChatMessage', chat_id=SAHIP, message_id=eski)
+        tg('pinChatMessage', chat_id=SAHIP, message_id=mid, disable_notification=True)
+        d['panel'] = mid; kaydet(d)
+
+
+def panel_tazele():   # sabitlenen panel kendini günceller
+    mid = oku().get('panel')
+    if mid:
+        m, t = panel(); tg('editMessageText', chat_id=SAHIP, message_id=mid, text=m[:4000], reply_markup=t, disable_web_page_preview=True)
 
 
 def k_yardim(_=''):
-    yaz('🐰 Kubbits komutları\n\n/durum – sürüm ve inceleme durumu\n/test – 14 günlük test sayacı\n'
-        '/testbasladi – 12. kişi katılınca sayacı bugünden başlat (ya da /testbasladi 2027-01-05)\n/testsifirla – sayacı sıfırla\n'
-        '/davet [ad] – iletilecek hazır davet mesajı ve QR kod\n/yorumlar – Google Play yorumlarını kontrol et\n'
-        '/cevap 3 metin – 3 numaralı yoruma kendi cevabın (onay ister)\n/hatalar – çökme ve donma oranı\n/baglanti – bağlantılar\n/menu – düğmeli panel\n\n'
-        'Kendiliğinden: inceleme bitince ve yeni yorum gelince haber veririm, her sabah 09:15\'te kısa özet yollarım.')
+    yaz('🐰 Kubbits botu\n\nHer şey panelde: /menu yaz ya da sabitlenen mesajı aç.\n\n'
+        '👥 Testçiler: sayıyı ＋ － ile güncelle, 12 olunca 14 gün başlar\n📲 Davet et: iletilecek mesaj ve QR kod (/davet Ayşe dersen adıyla yazarım)\n'
+        '📢 Kanal: duyuru yaz, hazır paylaşım gönder, günlük paylaşımı aç\n💬 Yorumlar: tek dokunuşla cevapla\n🩺 Sağlık: çökme ve donma oranı\n\n'
+        'Bana yazdığın metni ya da gönderdiğin fotoğrafı da istersen kanala koyarım.\n\n'
+        'Kendiliğinden: inceleme bitince ve yorum gelince haber veririm, her sabah 09:15\'te özet yollarım.\n\n/testbasladi 2027-01-05 sayacın gününü elle düzeltir, /testsifirla sıfırlar.')
 
 
 def k_durum(_=''):
-    yaz('📊 Kubbits\n\n' + surum_metni(surumler()) + '\n\n' + test_metni(oku()))
+    goster('panel')
 
 
 def k_test(_=''):
-    yaz(test_metni(oku()))
+    goster('kisi')
 
 
 def k_testbasladi(arg=''):
@@ -246,12 +400,12 @@ def k_davet(arg=''):
     yaz('👇 Bu mesajı basılı tutup "İlet" ile gönder:')
     yaz(f'{"Selam " + ad + "! " if ad else ""}🐰 Yeni oyunumuz Kubbits\'i herkesten önce oynamak ister misin? '
         f'Küpleri patlatıp Kubbit\'leri kurtarıyor, birleştirip kendi adanı büyütüyorsun.\n\n'
-        f'Bu sayfadaki 3 adımla katılıp yükleyebilirsin: {DAVET}\n\n'
-        f'Yalnızca Android, 1 dakika sürüyor. Yayına çıkabilmemiz için {TEST_GUN} gün testte kalman çok önemli 🙏')
+        f'Bu sayfadaki 3 adımla katılıp yükleyebilirsin: {DAVET}\n\nTürkçe ve İngilizce, reklamsız, internetsiz oynanıyor. '
+        f'Yalnızca Android. Yayına çıkabilmemiz için {TEST_GUN} gün testte kalman çok önemli 🙏')
 
 
 def k_yorumlar(_=''):
-    yorum_kontrol(oku(), True)
+    goster('yorum')
 
 
 def k_cevap(arg=''):
@@ -266,15 +420,31 @@ def k_cevap(arg=''):
 
 
 def k_hatalar(_=''):
-    yaz(saglik_metni() + '\nGoogle sınırı: çökme %1,09 · donma %0,47')
+    goster('saglik')
+
+
+def k_kanal(_=''):
+    goster('kanal')
+
+
+def k_paylas(_=''):
+    onizle(oku().get('paylas', {}).get('sira', 0))
+
+
+def k_duyuru(arg=''):
+    if arg:
+        return yaz('Duyuruyu komutsuz, düz mesaj olarak yaz; önce sana gösteririm.')
+    yazim.clear(); yazim.update(tur='duyuru', an=time.time())
+    yaz('✍️ Duyuru metnini ya da fotoğrafını gönder. Önce sorarım, sonra yayınlarım.')
 
 
 def k_baglanti(_=''):
-    yaz('🔗 Kubbits bağlantıları', reply_markup=dugme([('Davet sayfası', DAVET)], [('Test sayfası', KATIL), ('Test grubu', GRUP)], [('Mağaza sayfası', MAGAZA), ('Play Console', KONSOL)]))
+    yaz('🔗 Kubbits bağlantıları', reply_markup=dugme([('Davet sayfası', DAVET)], [('Test sayfası', KATIL), ('Test grubu', GRUP)], [('Mağaza sayfası', MAGAZA), ('Play Console', KONSOL)], [GERI]))
 
 
 KOMUT = {'start': k_menu, 'menu': k_menu, 'yardim': k_yardim, 'help': k_yardim, 'durum': k_durum, 'test': k_test, 'testbasladi': k_testbasladi,
-         'testsifirla': k_testsifirla, 'davet': k_davet, 'yorumlar': k_yorumlar, 'cevap': k_cevap, 'hatalar': k_hatalar, 'baglanti': k_baglanti}
+         'testsifirla': k_testsifirla, 'davet': k_davet, 'yorumlar': k_yorumlar, 'cevap': k_cevap, 'hatalar': k_hatalar, 'baglanti': k_baglanti,
+         'panel': k_menu, 'kanal': k_kanal, 'paylas': k_paylas, 'duyuru': k_duyuru}
 
 
 def calistir(f, *a):
@@ -294,6 +464,29 @@ def basildi(c):
     tur, _, v = c.get('data', '').partition(':'); mid = c['message']['message_id']
     if tur == 'k':
         return KOMUT.get(v, k_menu)()
+    if tur == 'p' and v in GORUNUM:
+        return goster(v, mid if 'text' in c['message'] else None)
+    if tur == 'pay' and v.isdigit():
+        tg('deleteMessage', chat_id=SAHIP, message_id=mid) if 'photo' in c['message'] else None
+        return onizle(int(v))
+    if tur == 'kisi' and v in ('-1', '1', '5'):
+        d = oku(); once = d.get('kisi', 0); d['kisi'] = n = max(0, min(999, once + int(v)))
+        basla = once < TEST_KISI <= n and not d.get('test_basi')
+        if basla:
+            d['test_basi'] = datetime.now(TR).date().isoformat()
+        kaydet(d); goster('kisi', mid)
+        if basla:
+            yaz(f'🎉 {TEST_KISI} testçi tamam! {TEST_GUN} günlük sayaç bugün başladı. Kimse testten ayrılmasın.')
+        elif n < TEST_KISI <= once and d.get('test_basi'):
+            yaz(f'⚠️ Testçi sayısı {TEST_KISI}\'nin altına indi. Google kesintisiz {TEST_GUN} gün istiyor; yeni birini davet et. Sayacı baştan almak için /testsifirla yaz.')
+        return
+    if tur == 'duyur':
+        return k_duyuru()
+    if tur == 'oto':
+        d = oku(); p = d.setdefault('paylas', {}); p['oto'] = not p.get('oto')
+        if p['oto'] and p.get('sira', 0) >= len(PAYLAS):
+            p['sira'] = 0
+        kaydet(d); return goster('kanal', mid)
     tg('editMessageReplyMarkup', chat_id=SAHIP, message_id=mid, reply_markup={'inline_keyboard': []})
     if tur in ('ok', 'no'):
         i = bekleyen.pop(v, None)
@@ -301,12 +494,35 @@ def basildi(c):
             return yaz('İptal edildi.')
         if not i or time.time() - i[0] > 900:
             return yaz('⌛ Bu onayın süresi doldu.')
+        if i[1] == 'kanal':
+            adres = kanala('copyMessage', from_chat_id=SAHIP, message_id=i[2], reply_markup=OYNA)
+            return yaz('✅ Kanalda yayında.', reply_markup=dugme([('Gönderiyi aç', adres)], [GERI])) if adres else None
         return yaz(yanitla(i[1], i[2]))
+    if tur == 'yolla' and v.isdigit() and int(v) < len(PAYLAS):
+        adres = paylas(int(v))
+        return yaz('✅ Kanalda yayında.', reply_markup=dugme([('Gönderiyi aç', adres), ('Sonraki paylaşım', f'pay:{(int(v) + 1) % len(PAYLAS)}')], [GERI])) if adres else None
+    if tur == 'yyaz' and v.isdigit():
+        yazim.clear(); yazim.update(tur='cevap', an=time.time(), no=v)
+        return yaz(f'✍️ #{v} numaralı yoruma cevabını yaz (en çok 350 harf).')
     if tur in ('ycev', 'ygec') and v.isdigit():
         rid, y = yorum_bul(int(v))
         if not rid:
             return yaz('Bu yorum bulunamadı.')
+        if tur == 'ygec':
+            yorum_kapat(rid)
         yaz(f'#{v}: ' + (yanitla(rid, y['taslak']) if tur == 'ycev' else 'cevaplanmadı.'))
+
+
+def serbest(m, metin):   # komut olmayan mesaj: beklenen cevap ya da kanala konabilecek içerik
+    y = dict(yazim) if time.time() - yazim.get('an', 0) < 900 else {}; yazim.clear()
+    if y.get('tur') == 'cevap' and metin:
+        return k_cevap(f'{y["no"]} {metin}')
+    if not metin and not m.get('photo') and not m.get('video'):
+        return
+    if y.get('tur') != 'duyuru' and not oku().get('kanal'):
+        return k_menu()
+    kimlik = str(int(time.time() * 1000))[-9:]; bekleyen[kimlik] = (time.time(), 'kanal', m['message_id'])
+    yaz('📢 Bunu kanalda yayınlayayım mı?', reply_markup=dugme([('✅ Yayınla', f'ok:{kimlik}'), ('✖️ Vazgeç', f'no:{kimlik}')], [GERI]), reply_to_message_id=m['message_id'])
 
 
 def isle(u):
@@ -316,12 +532,15 @@ def isle(u):
             return
         tg('answerCallbackQuery', callback_query_id=c['id'])
         return calistir(basildi, c)
+    if u.get('my_chat_member'):
+        return calistir(uyelik, u['my_chat_member'])
     m = u.get('message') or {}
     if str(m.get('chat', {}).get('id')) != SAHIP:
         return
     metin = (m.get('text') or '').strip()
     if not metin.startswith('/'):
-        return calistir(k_menu) if metin else None
+        return calistir(serbest, m, metin)
+    yazim.clear()
     ad, _, arg = metin[1:].partition(' ')
     ad = ad.split('@')[0].lower().translate(str.maketrans('ışğüöç', 'isguoc'))
     calistir(KOMUT.get(ad, lambda _='': yaz('Bu komutu bilmiyorum. /yardim yaz.')), arg.strip())
@@ -341,11 +560,11 @@ def surum_kontrol():
                     continue
                 m = f'🔔 {KANAL[k]} · {n}: {EVRE.get(e, e)}'
                 if e == 'PUBLISHED':
-                    m += (f'\n\n🎉 Kapalı test açıldı! /davet yazıp mesajı arkadaşlarına ilet. {TEST_KISI}. kişi katılınca /testbasladi yaz.' if k == 'alpha'
+                    m += (f'\n\n🎉 Testçiler bu sürümü indirebilir. Yeni testçi için panelden 📲 Davet et.' if k == 'alpha'
                           else f'\n\n🎉🎉 Kubbits herkese açık yayında!\n{MAGAZA}')
                 elif e == 'NOT_APPROVED':
                     m += f'\n\nNedeni e-postana ve Play Console\'a yazılır: {KONSOL}/publishing'
-                yaz(m)
+                yaz(m, reply_markup=dugme([('🐰 Panel', 'p:panel')]))
     d = oku(); d['surum'] = yeni; kaydet(d)
 
 
@@ -353,7 +572,7 @@ def sabah():
     n = datetime.now(TR); d = oku(); bugun = n.date().isoformat()
     if d.get('sabah') == bugun or not (9, 15) <= (n.hour, n.minute) < (12, 0):
         return
-    parca = [f'☀️ Kubbits · {n:%d.%m.%Y}']
+    parca = [f'☀️ Kubbits · {n:%d.%m.%Y}', kisi_metni(d)]
     for f in (lambda: surum_metni(surumler()), lambda: test_metni(d), saglik_metni):
         try:
             parca.append(f())
@@ -366,7 +585,19 @@ def sabah():
     d = oku(); d['sabah'] = bugun; kaydet(d)
 
 
-ISLER = [(sabah, 60), (surum_kontrol, 900), (lambda: yorum_kontrol(oku()), 1800)]
+def gunluk_paylas():
+    n = datetime.now(TR); d = oku(); p = d.get('paylas', {}); bugun = n.date().isoformat()
+    if not p.get('oto') or not d.get('kanal') or p.get('son') == bugun or p.get('denendi') == bugun or not (18, 30) <= (n.hour, n.minute) < (22, 0):
+        return
+    d.setdefault('paylas', {})['denendi'] = bugun; kaydet(d)   # hata olursa gün içinde yinelemesin
+    i = p.get('sira', 0); adres = paylas(i) if i < len(PAYLAS) else None
+    if adres:
+        yaz('📢 Bugünün paylaşımı kanalda.', reply_markup=dugme([('Gönderiyi aç', adres)]))
+    if i >= len(PAYLAS) or (adres and i + 1 >= len(PAYLAS)):
+        d = oku(); d['paylas']['oto'] = False; kaydet(d); yaz('📸 Hazır paylaşımların hepsi yayınlandı, günlük paylaşımı kapattım.')
+
+
+ISLER = [(sabah, 60), (gunluk_paylas, 60), (panel_tazele, 900), (surum_kontrol, 900), (lambda: yorum_kontrol(oku()), 1800)]
 
 
 def main():
@@ -374,11 +605,13 @@ def main():
         sys.exit('TELEGRAM_TOKEN / TELEGRAM_CHAT yok: sudo kubbits-kur')
     ben = Path(__file__); surum = ben.stat().st_mtime
     tg('setMyCommands', commands=[{'command': c, 'description': a} for c, a in [
-        ('menu', 'Düğmeli panel'), ('durum', 'Sürüm ve inceleme durumu'), ('test', '14 günlük test sayacı'), ('davet', 'Hazır davet mesajı'),
-        ('yorumlar', 'Google Play yorumları'), ('hatalar', 'Çökme oranı'), ('baglanti', 'Bağlantılar'), ('yardim', 'Tüm komutlar')]])
+        ('menu', '🐰 Panel'), ('davet', '📲 Davet mesajı ve QR'), ('test', '👥 Testçiler ve 14 gün'), ('kanal', '📢 Kanal yönetimi'), ('paylas', '📸 Hazır paylaşımlar'),
+        ('duyuru', '✍️ Kanala duyuru'), ('yorumlar', '💬 Yorumlar'), ('baglanti', '🔗 Bağlantılar'), ('yardim', '❓ Yardım')]])
+    BEN['ad'] = (tg('getMe').get('result') or {}).get('username', '')
     d = oku()
-    if not d.get('merhaba'):
-        k_menu(); d = oku(); d['merhaba'] = True; kaydet(d)
+    if d.get('merhaba') != 2:
+        yaz('🐰 Kubbits botu yenilendi! Sabitlenen panel kendini günceller; testçileri, kanalı ve yorumları oradan yönetebilirsin.')
+        k_menu(); d = oku(); d['merhaba'] = 2; kaydet(d)
     ofs, son = None, {}
     while True:
         try:

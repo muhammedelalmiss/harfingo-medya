@@ -42,6 +42,7 @@ Sırlar (şifre, anahtar) bu depoda **tutulmaz**; sunucuda `/etc/systemd/system/
 ## Kubbits botu (ayrı servis)
 - `bin/kubbits-bot`: Kubbits (`com.pusulagames.kubbits`) için ayrı Telegram botu; Harfingo'nun verisine ve servislerine dokunmaz.
 - Kurulum (bir kez, sunucuda): `sudo kubbits-kur` — ayrı bir BotFather token'ı ister, `/etc/kubbits/telegram.env` (yalnızca root) içine yazar. Kaldırma: `sudo kubbits-kur kaldir`.
+- Kullanım: sabitlenen canlı panel (`/menu`): testçi sayacı, davet, yorumlar, sağlık. Bot bir Telegram kanalına sahibi tarafından yönetici yapılırsa duyuru ve `kubbits/paylas/` görselleriyle hazır paylaşım gönderir.
 - Yetkisiz kullanıcıyla çalışır; dosya GitHub'dan güncellenince kendini yeniler. Durumu: `systemctl status kubbits-bot`.
 - `gcp.json` hesabının Play'de Kubbits izinleri: bilgi ve kalite görüntüleme (salt okunur), yorumlara yanıt.
 
