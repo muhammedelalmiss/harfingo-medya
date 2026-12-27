@@ -1,0 +1,53 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "SAPANCA",
+    "plate": 54,
+    "label": "Story sorusu",
+    "fact": "Sakarya'da, İzmit Körfezi ile Sakarya Nehri arasındaki tatlı su gölü ve ilçe."
+   }
+  ],
+  "next": "Bugün 15:00'te zor soru · 21:00'de Akşam Yarışı",
+  "test": false
+ },
+ "reel1": {
+  "kind": "bb_harf",
+  "answer": "OLTUTAŞI",
+  "letters": "ŞATIOLUT",
+  "hint": "Doğu Anadolu'ya özgü bir süs taşı · 8 harf",
+  "no": 31,
+  "dun": {
+   "no": 30,
+   "answer": "ETEKLERİ ZİL ÇALMAK"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 65,
+  "title": "Van",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "AKDAMAR",
+  "clues": [
+   "Van Gölü'ndeki bu adada 10. yüzyıldan kalma Kutsal Haç Kilisesi var: ______ Adası.",
+   "Gevaş açıklarında; iskeleden tekneyle 20 dakika kadar.",
+   "Kilisenin dış duvarları İncil sahneleri kabartmalarıyla kaplı."
+  ]
+ },
+ "reel": {
+  "kind": "bb_emoji",
+  "answer": "GÖZÜ YOLDA KALMAK",
+  "emojis": [
+   "👀",
+   "🛣️",
+   "⏳"
+  ],
+  "hint": "Bir deyim · 3 kelime",
+  "no": 32,
+  "dun": {
+   "no": 31,
+   "answer": "OLTUTAŞI"
+  }
+ }
+}

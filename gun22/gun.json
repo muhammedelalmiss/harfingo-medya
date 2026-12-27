@@ -1,0 +1,61 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "AKDAMAR",
+    "plate": 65,
+    "label": "Story sorusu",
+    "fact": "Van Gölü'ndeki ada; 10. yüzyıldan kalma Kutsal Haç Kilisesi burada."
+   }
+  ],
+  "next": "Bugün 15:00'te zor soru · 21:00'de Akşam Yarışı",
+  "test": false
+ },
+ "reel1": {
+  "kind": "bb_sehir",
+  "plate": 55,
+  "odak": [
+   0.42,
+   0.52
+  ],
+  "answer": "SAMSUN",
+  "hint": "Bir il · 6 harf",
+  "clues": [
+   "Bir vapurun yolculuğu burada bitti, bir başkası başladı.",
+   "Kızılırmak da Yeşilırmak da bu ilde denize dökülür."
+  ],
+  "no": 33,
+  "dun": {
+   "no": 32,
+   "answer": "GÖZÜ YOLDA KALMAK"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 31,
+  "title": "Hatay",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "KÜNEFE",
+  "clues": [
+   "Hatay'ın tel kadayıf ve tuzsuz peynirle yapılan meşhur sıcak tatlısı.",
+   "Bakır tepside, odun ya da kömür ateşinde pişirilir.",
+   "Üstüne genellikle Antep fıstığı serpilir, sıcak yenir."
+  ]
+ },
+ "reel": {
+  "kind": "bb_emoji",
+  "answer": "KAYSERİ",
+  "emojis": [
+   "🥟",
+   "⛷️",
+   "🥩"
+  ],
+  "hint": "Bir il · 7 harf",
+  "no": 34,
+  "dun": {
+   "no": 33,
+   "answer": "SAMSUN"
+  }
+ }
+}

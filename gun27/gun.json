@@ -1,0 +1,61 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "İĞNEADA",
+    "plate": 39,
+    "label": "Story sorusu",
+    "fact": "Demirköy'de, longoz ormanları millî park olan sahil beldesi."
+   }
+  ],
+  "next": "Bugün 15:00'te zor soru · 21:00'de Akşam Yarışı",
+  "test": false
+ },
+ "reel1": {
+  "kind": "bb_sehir",
+  "plate": 81,
+  "odak": [
+   0.5,
+   0.55
+  ],
+  "answer": "DÜZCE",
+  "hint": "Bir il · 5 harf",
+  "clues": [
+   "Güzeldere Şelalesi bu ilin sınırları içinde.",
+   "1999'daki büyük depremden kısa süre sonra il oldu."
+  ],
+  "no": 43,
+  "dun": {
+   "no": 42,
+   "answer": "ÇİFTETELLİ"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 30,
+  "title": "Hakkari",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "CİLO",
+  "clues": [
+   "Hakkari'nin buzullarıyla ünlü sıradağları: ______ Dağları.",
+   "En yüksek zirvesi Uludoruk (Reşko), 4.000 metreyi aşar.",
+   "Yanındaki Sat Dağları'yla birlikte anılır."
+  ]
+ },
+ "reel": {
+  "kind": "bb_emoji",
+  "answer": "KONYA",
+  "emojis": [
+   "🌀",
+   "🫓",
+   "🌾"
+  ],
+  "hint": "İç Anadolu'da bir il · 5 harf",
+  "no": 44,
+  "dun": {
+   "no": 43,
+   "answer": "DÜZCE"
+  }
+ }
+}

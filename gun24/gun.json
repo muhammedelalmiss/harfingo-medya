@@ -1,0 +1,53 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "HEVSEL",
+    "plate": 21,
+    "label": "Story sorusu",
+    "fact": "Surların dibinde, Dicle kıyısındaki bahçeler; 2015'ten beri UNESCO listesinde."
+   }
+  ],
+  "next": "Bugün 15:00'te zor soru · 21:00'de Akşam Yarışı",
+  "test": false
+ },
+ "reel1": {
+  "kind": "bb_harf",
+  "answer": "BEYPAZARI",
+  "letters": "ZAYRIBEPA",
+  "hint": "İç Anadolu'da bir ilçe · 9 harf",
+  "no": 37,
+  "dun": {
+   "no": 36,
+   "answer": "ŞAHMERAN"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 53,
+  "title": "Rize",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "AYDER",
+  "clues": [
+   "Rize'de, Kaçkar Dağları eteğindeki ünlü yayla ve kaplıca: ______ Yaylası.",
+   "Çamlıhemşin ilçesine bağlı; şelaleleri ve ahşap evleriyle bilinir.",
+   "Yaz şenliklerinde horon ve tulum eksik olmaz."
+  ]
+ },
+ "reel": {
+  "kind": "bb_emoji",
+  "answer": "MİLLİ PİYANGO",
+  "emojis": [
+   "🎫",
+   "🍀",
+   "💰"
+  ],
+  "hint": "Yılbaşı gecesinin klasiği · 2 kelime",
+  "no": 38,
+  "dun": {
+   "no": 37,
+   "answer": "BEYPAZARI"
+  }
+ }
+}

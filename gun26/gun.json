@@ -1,0 +1,55 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "AMASRA",
+    "plate": 74,
+    "label": "Story sorusu",
+    "fact": "Bartın'ın kalesi, Kemere Köprüsü ve balığıyla ünlü sahil ilçesi."
+   }
+  ],
+  "next": "Bugün 15:00'te zor soru · 21:00'de Akşam Yarışı",
+  "test": false
+ },
+ "reel1": {
+  "kind": "bb_eksik",
+  "answer": "KEL ÖLÜR SIRMA SAÇLI OLUR",
+  "acik": [
+   0,
+   5,
+   11,
+   16,
+   21
+  ],
+  "hint": "Bir atasözü · 5 kelime",
+  "no": 41,
+  "dun": {
+   "no": 40,
+   "answer": "DİL DÖKMEK"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 39,
+  "title": "Kırklareli",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "İĞNEADA",
+  "clues": [
+   "Kırklareli'nde, longoz ormanlarıyla ünlü Karadeniz kıyısındaki belde.",
+   "Bulgaristan sınırına yakın; Demirköy ilçesine bağlı.",
+   "Su basan ormanları 2007'de millî park ilan edildi."
+  ]
+ },
+ "reel": {
+  "kind": "bb_harf",
+  "answer": "ÇİFTETELLİ",
+  "letters": "LETİÇEFTİL",
+  "hint": "Bir oyun havası · 10 harf",
+  "no": 42,
+  "dun": {
+   "no": 41,
+   "answer": "KEL ÖLÜR SIRMA SAÇLI OLUR"
+  }
+ }
+}

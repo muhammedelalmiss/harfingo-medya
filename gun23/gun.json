@@ -1,0 +1,55 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "KÜNEFE",
+    "plate": 31,
+    "label": "Story sorusu",
+    "fact": "Tel kadayıf ve tuzsuz Hatay peyniriyle yapılan, sıcak yenen tatlı."
+   }
+  ],
+  "next": "Bugün 15:00'te zor soru · 21:00'de Akşam Yarışı",
+  "test": false
+ },
+ "reel1": {
+  "kind": "bb_eksik",
+  "answer": "ÇAM SAKIZI ÇOBAN ARMAĞANI",
+  "acik": [
+   0,
+   4,
+   8,
+   13,
+   19
+  ],
+  "hint": "Bir deyim · 4 kelime",
+  "no": 35,
+  "dun": {
+   "no": 34,
+   "answer": "KAYSERİ"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 21,
+  "title": "Diyarbakır",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "HEVSEL",
+  "clues": [
+   "Diyarbakır surlarının dibinde, Dicle kıyısındaki tarihi bahçeler: ______ Bahçeleri.",
+   "2015'te surlarla birlikte UNESCO Dünya Mirası Listesi'ne girdi.",
+   "Binlerce yıldır kentin sebze-meyve bahçesi olarak kullanılıyor."
+  ]
+ },
+ "reel": {
+  "kind": "bb_harf",
+  "answer": "ŞAHMERAN",
+  "letters": "HANERŞAM",
+  "hint": "Anadolu efsanelerinden bir figür · 8 harf",
+  "no": 36,
+  "dun": {
+   "no": 35,
+   "answer": "ÇAM SAKIZI ÇOBAN ARMAĞANI"
+  }
+ }
+}

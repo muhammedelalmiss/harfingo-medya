@@ -137,3 +137,29 @@ tools/tekrar_azalt.py (tavan 6): 505/1800 bölüm yeniden üretildi; kimlik, sı
 - 2026-12-26 gun19 (Niğde): sabah TARSUS · BB #27 bb_sehir HATAY (31) · story Elazığ (23) HARPUT · BB #28 bb_harf LÜLEBURGAZ (GALZÜBERUL)
 - 2026-12-27 gun20 (Çankırı): sabah HARPUT · BB #29 bb_eksik DEVEYE HENDEK ATLATMAK · story Sakarya (54) SAPANCA · BB #30 bb_emoji ETEKLERİ ZİL ÇALMAK (👗🔔🥳)
 → 28 Aralık sabah story'si: SAPANCA (54). Sonraki BUL BAKALIM #31, "dun": {"no": 30, "answer": "ETEKLERİ ZİL ÇALMAK"}. Yılbaşı notu (31 Ara / 1 Oca) yukarıda.
+
+## 2026-12-27 — Hafta planı 28 Aralık–3 Ocak (plan-2026-12-28.json, Telegram onayı bekliyor)
+### Geçen hafta performansı (21–27 Ara; şifreli istatistik, olusturuldu 27.12 20:30)
+- BUL BAKALIM ort. yorum/beğeni: bb_emoji 2.8/4.0 (#17, #20, #23, #26, #30) · bb_harf 2.0/5.0 (#18, #21, #25, #28) · bb_sehir 1.5/2.0 (#22, #27) · bb_eksik 1.3/3.0 (#19, #24, #29). Önceki haftaya göre yorumlar belirgin düştü (BB ortalaması ~5.4 → ~2.1). Kaydetme/paylaşım/izlenme hâlâ null.
+- En iyi: #17 KULAK MİSAFİRİ (5 yorum, 6 beğeni), #28 LÜLEBURGAZ (4/5). En zayıf: #22 ARTVİN ve #24 TATLI DİL YILANI... (0 yorum, 2 beğeni); #20 BURSA 6 beğeni ama 0 yorum. (#29/#30 27.12'de, veri birkaç saatlik.)
+- Sunucu/diğer (bilgi): "Senin ilin kaçıncı?" Reels 5 beğeni/2 yorum; Play yayın gönderisi (Buffer) 2 beğeni.
+- Takipçi: 45 (20.12) → 49 (27.12), +4.
+- Bilme oranı (28 gün): bb_eksik 13/13 %100 · bb_sehir 7/7 %100 · bb_harf 16/20 %80 · bb_emoji 17/26 %65 → hepsi "zorlaştır"; story sorusu 0/63 %0 → "kolaylaştır". En çok bilinen: #2 ISPARTA (8/7), #7 ÜZÜM ÜZÜME BAKA BAKA KARARIR (7/7); en az: #23 ELİ AYAĞINA DOLAŞMAK (1 deneyen, 0 bilen), #20 BURSA (0 deneyen); 28 günün en düşük oranlısı #6 GİRESUN (4/2).
+### Bu hafta değişenler
+- Format dağılımı (14 bölüm): bb_emoji 5, bb_harf 4, bb_sehir 3, bb_eksik 2 (eksik en zayıf → 3'ten 2'ye).
+- Zorluk ayarı: bb_eksik açık harf ~%23 (5 harf; önce %27–30); bb_harf 8–10 harf, ipucu daha genel ("Bir oyun havası", "Anadolu efsanelerinden bir figür"); bb_emoji daha dolaylı (👀🛣️⏳, 👅🫗🗣️, 🌀🫓🌾); bb_sehir ipuçları "Bir il · N harf" ve dolaylı. Story sorusu bir kademe daha kolay: 1. ipucu cevabın türünü söylüyor ve çoğunda "______ Adası/Bahçeleri/Yaylası/Dağları" boşluklu kalıp; bilinen yerler. Not: story 28 günde 63 deneme, 0 bilen — kolaylaştırmaya rağmen hiç bilen yoksa sunucunun story cevabını yorumlarda tanıması kontrol edilmeli.
+- Not: emoji bölümlerinde 3 satıra taşan uzun cevap (ör. 4 kelimelik atasözü) kutuları ipucu etiketine biniyor; emoji cevapları en fazla 2 satır (her satır ≤11 karakter) olmalı.
+- Deney (bb_eksik, en zayıf): açıklamaya tek değişiklik olarak "Bu sözü en son kimden duydun? 👵 Cevabınla birlikte yaz!" sorusu (#35, #41). Gelecek hafta yorumlarını bb_eksik ortalaması 1.3 ile karşılaştır.
+- Geçen haftanın bb_sehir deneyi ("arkadaşını etiketle"): #22 0, #27 3 yorum (ort. 1.5 < 3.3) → işe yaramadı, kaldırıldı.
+- Hashtag: setler korundu (hashtag bazında veri yok).
+- Oyun 27.12'de Google Play'de herkese açıldığı için sabah story'lerinde test oyuncusu şeridi kapatıldı ("test": false).
+- Yılbaşı: #38 MİLLİ PİYANGO yılbaşı bölümü; 31 Ara/1 Oca "Yılbaşında oyunda 3x altın! 🎆", 2–3 Oca "Hafta sonu oyunda 2x altın!".
+### Günler
+- 2026-12-28 gun21 (oyun: Uşak): sabah SAPANCA (54) · BB #31 bb_harf OLTUTAŞI (ŞATIOLUT) · story Van (65) AKDAMAR · BB #32 bb_emoji GÖZÜ YOLDA KALMAK (👀🛣️⏳)
+- 2026-12-29 gun22 (Hatay): sabah AKDAMAR · BB #33 bb_sehir SAMSUN (55) · story Hatay (31) KÜNEFE · BB #34 bb_emoji KAYSERİ (🥟⛷️🥩)
+- 2026-12-30 gun23 (Yalova): sabah KÜNEFE · BB #35 bb_eksik ÇAM SAKIZI ÇOBAN ARMAĞANI · story Diyarbakır (21) HEVSEL · BB #36 bb_harf ŞAHMERAN (HANERŞAM)
+- 2026-12-31 gun24 (Malatya): sabah HEVSEL · BB #37 bb_harf BEYPAZARI (ZAYRIBEPA) · story Rize (53) AYDER · BB #38 bb_emoji MİLLİ PİYANGO (🎫🍀💰)
+- 2027-01-01 gun25 (Bilecik): sabah AYDER · BB #39 bb_sehir BAYBURT (69) · story Bartın (74) AMASRA · BB #40 bb_emoji DİL DÖKMEK (👅🫗🗣️)
+- 2027-01-02 gun26 (Sinop): sabah AMASRA · BB #41 bb_eksik KEL ÖLÜR SIRMA SAÇLI OLUR · story Kırklareli (39) İĞNEADA · BB #42 bb_harf ÇİFTETELLİ (LETİÇEFTİL)
+- 2027-01-03 gun27 (Erzincan): sabah İĞNEADA · BB #43 bb_sehir DÜZCE (81) · story Hakkari (30) CİLO · BB #44 bb_emoji KONYA (🌀🫓🌾)
+→ 4 Ocak sabah story'si: CİLO (30). Sonraki BUL BAKALIM #45, "dun": {"no": 44, "answer": "KONYA"}.

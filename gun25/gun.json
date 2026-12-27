@@ -1,0 +1,61 @@
+{
+ "story1": {
+  "kind": "answer",
+  "items": [
+   {
+    "word": "AYDER",
+    "plate": 53,
+    "label": "Story sorusu",
+    "fact": "Çamlıhemşin'de, Kaçkarlar'ın eteğindeki kaplıcalı yayla."
+   }
+  ],
+  "next": "Bugün 15:00'te zor soru · 21:00'de Akşam Yarışı",
+  "test": false
+ },
+ "reel1": {
+  "kind": "bb_sehir",
+  "plate": 69,
+  "odak": [
+   0.5,
+   0.25
+  ],
+  "answer": "BAYBURT",
+  "hint": "Bir il · 7 harf",
+  "clues": [
+   "Çoruh Nehri şehir merkezinin içinden akar.",
+   "Her yıl Dede Korkut adına şölen burada yapılır."
+  ],
+  "no": 39,
+  "dun": {
+   "no": 38,
+   "answer": "MİLLİ PİYANGO"
+  }
+ },
+ "story2": {
+  "kind": "hardstory",
+  "plate": 74,
+  "title": "Bartın",
+  "headline": "Bunu bilen çıkar mı?",
+  "answer": "AMASRA",
+  "clues": [
+   "Bartın'ın, kalesi ve balık restoranlarıyla ünlü sahil ilçesi.",
+   "Kemere Köprüsü ile Boztepe Adası'na bağlanır.",
+   "Kale surlarında Ceneviz armaları görülebilir."
+  ]
+ },
+ "reel": {
+  "kind": "bb_emoji",
+  "answer": "DİL DÖKMEK",
+  "emojis": [
+   "👅",
+   "🫗",
+   "🗣️"
+  ],
+  "hint": "Bir deyim · 2 kelime",
+  "no": 40,
+  "dun": {
+   "no": 39,
+   "answer": "BAYBURT"
+  }
+ }
+}
