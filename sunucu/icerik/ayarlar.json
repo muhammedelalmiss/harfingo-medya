@@ -17,7 +17,7 @@
     "gecis_ilk_seviye": 9,
     "gecis_seviye_arasi": 3,
     "gecis_saniye": 180,
-    "odullu_gunluk": 5
+    "odullu_gunluk": 8
   },
   "satin_alma": {
     "dogrulama": true
@@ -38,10 +38,12 @@
     "kapali": false
   },
   "ekonomi": {
-    "bolum_altin": 12,
-    "harf_ipucu": 30,
-    "kelime_ipucu": 100,
-    "ilk_alim_2x": true
+    "bolum_altin": 5,
+    "harf_ipucu": 50,
+    "kelime_ipucu": 150,
+    "ilk_alim_2x": true,
+    "bolum_altin_ilk": 12,
+    "ilk_bolum_sayisi": 10
   },
   "firsat": {
     "baslik": "Yılbaşı fırsatı",
