@@ -264,7 +264,7 @@ PAYLAS = [
     ('5-rescue', "🐇 Her heykelin içinde biri saklanıyor.\n\nSon küpü de patlat, Kubbit dışarı fırlasın! Üç yıldız için geri almadan, ipucusuz bitirmen gerek. ⭐⭐⭐"),
     ('4-spin', "🔄 Heykeli çevir, baş aşağı bile!\n\nHer bölümde üç yıldız tozu saklı. Hepsini bulursan bir gökkuşağı damlası kazanırsın."),
     ('6-collection', "📖 8 tür, 5 boy, 40 Kubbit.\n\nAynı iki Kubbit'i yan yana getir, birleşip büyüsünler. Minik Zıpzıp'tan Efsane Dino'ya hepsini toplayabilir misin?"),
-    ('afis', "📅 Her gün yeni bir heykel.\n\nSüre sınırı yok, reklam yok, internet gerekmiyor. Geri almak ve ipucu da ücretsiz. Kahveni al, birkaç küp patlat. ☕"),
+    ('afis', "📅 Her gün yeni bir heykel.\n\nSüre sınırı yok, acele yok; internetin yokken de oynayabilirsin. Kahveni al, birkaç küp patlat. ☕"),
     ('1-title', "🇹🇷🇬🇧 Kubbits artık Türkçe ve İngilizce!\n\nYeni giriş ekranı, küp küp bir deniz ve daha sevimli Kubbit'ler de 1.1.0 sürümüyle geliyor."),
     ('2-island', "🙏 Yayına çıkmak için desteğine ihtiyacımız var.\n\nOyunu herkese açabilmemiz için 12 kişinin 14 gün testte kalması gerekiyor. Android telefonun varsa üç adımda katılabilirsin."),
     ('3-pop', "💬 Sıra sende: en sevdiğin Kubbit hangisi, hangi bölümde takıldın?\n\nDüşünceni " + EPOSTA + " adresine yaz, sonraki sürümü birlikte yapalım."),
@@ -400,7 +400,7 @@ def k_davet(arg=''):
     yaz('👇 Bu mesajı basılı tutup "İlet" ile gönder:')
     yaz(f'{"Selam " + ad + "! " if ad else ""}🐰 Yeni oyunumuz Kubbits\'i herkesten önce oynamak ister misin? '
         f'Küpleri patlatıp Kubbit\'leri kurtarıyor, birleştirip kendi adanı büyütüyorsun.\n\n'
-        f'Bu sayfadaki 3 adımla katılıp yükleyebilirsin: {DAVET}\n\nTürkçe ve İngilizce, reklamsız, internetsiz oynanıyor. '
+        f'Bu sayfadaki 3 adımla katılıp yükleyebilirsin: {DAVET}\n\nTürkçe ve İngilizce, internetsiz de oynanıyor. '
         f'Yalnızca Android. Yayına çıkabilmemiz için {TEST_GUN} gün testte kalman çok önemli 🙏')
 
 
