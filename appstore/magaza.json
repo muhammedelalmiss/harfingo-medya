@@ -1,0 +1,60 @@
+{
+  "_aciklama": "App Store Connect mağaza bilgileri (tr). Uygulama kaydı açılınca buradan girilir.",
+  "ad": "Harfingo: Kelime Bulmaca",
+  "altbaslik": "Memleketin için kelime bul",
+  "anahtar_kelimeler": "kelime,bulmaca,kelime oyunu,türkçe,harf,çapraz,81 il,memleket,yarışma,zeka,günün kelimesi,şifre",
+  "tanitim_metni": "Yeni: Memleket Savaşı! Bulduğun her kelime iline puan yazar. Her akşam 21:00'de tüm Türkiye aynı bulmacada yarışıyor.",
+  "aciklama": "Memleketin için oyna! Harfingo'da bulduğun her kelime iline puan yazar. 81 il her hafta kelimelerle yarışıyor; senin ilin kaçıncı?\n\n⚔️ MEMLEKET SAVAŞI\n• Memleketini seç, her kelimen iline puan kazandırsın\n• Haftanın şampiyon ili pazar gecesi belli olur, ilk 3 ilin oyuncularına altın\n• Arkadaşlarını memleketine destek çağır\n\n🏁 AKŞAM YARIŞI · HER AKŞAM 21:00\n• Tüm Türkiye aynı anda aynı bulmacayı çözer\n• En hızlılar altın kazanır, her gece yeni bir şampiyon\n\n🗺️ TÜRKİYE TURU\n• 81 il, yüzlerce bölüm: her şehrin kendi kelimeleri, lezzetleri ve meşhur yerleri\n• Harfleri kaydır, çapraz bulmacayı tamamla; anlamlı her kelime bonus\n• Her il bitince il kartı kazan, Türkiye Albümü'nü doldur\n• 81 il bitince Efsane bölümler ve Usta Turu: oyun bitmiyor\n\n🗣️ TÜRKİYE NE DİYOR?\n• \"Kahvaltıda olmazsa olmaz?\" Türkiye'nin en çok verdiği cevapları bil\n• Cevaplar oyunculardan gelir: yarının sorusuna sen de cevap yaz\n\n🔑 HAFTANIN ŞİFRESİ\n• Her gün oyna, gizli kelimenin bir harfini kazan\n• Az harfle çözen büyük ödülü kapar\n\n👥 ARENA, DÜELLO ve LİG\n• Gerçek rakiplerle kelime kapışması, kupa topla, lig atla\n• Kodla arkadaş ekle, meydan oku, birbirinize hediye gönderin\n\n🎯 HER GÜN YENİ\n• Günün Kelimesi, Bil Bakalım, günlük görevler, Sezon Yolu, Şans Çarkı ve Hediye Sandığı\n\n✨ NEDEN HARFİNGO?\n• Tamamen Türkçe, Türkiye'ye özel içerik\n• İlk dakikadan oyna: form yok, kayıt yok\n• Kısa molalar için ideal; kaldığın yerden devam et\n• Ücretsiz oyna; reklamsız paket ve altın paketleri isteğe bağlı\n\nInstagram'da her gün yeni bulmacalar: @harfingo\n\nHadi, memleketin seni bekliyor!",
+  "destek_url": "https://muhammedelalmiss.github.io/harfingo-medya/",
+  "gizlilik_url": "https://muhammedelalmiss.github.io/harfingo-medya/gizlilik.html",
+  "kategori": {
+    "birincil": "Oyunlar > Kelime",
+    "ikincil": "Oyunlar > Bulmaca"
+  },
+  "yas_siniri": "4+ (şiddet, kumar, uygunsuz içerik yok; uygulama içi satın alma ve reklam var)",
+  "telif": "2026 Muhammed Elalmış",
+  "ekran_goruntuleri": "appstore/ss/iphone-1..8.png (6.9 inç, 1290x2796)",
+  "urunler": [
+    {
+      "id": "gold_250",
+      "tur": "Tüketilebilir",
+      "ad": "250 altın",
+      "play_fiyat_tl": "39,99"
+    },
+    {
+      "id": "gold_750",
+      "tur": "Tüketilebilir",
+      "ad": "750 altın",
+      "play_fiyat_tl": "99,99"
+    },
+    {
+      "id": "gold_2000",
+      "tur": "Tüketilebilir",
+      "ad": "2.000 altın",
+      "play_fiyat_tl": "219,99"
+    },
+    {
+      "id": "gold_5000",
+      "tur": "Tüketilebilir",
+      "ad": "5.000 altın",
+      "play_fiyat_tl": "449,99"
+    },
+    {
+      "id": "starter",
+      "tur": "Tüketilemez",
+      "ad": "Başlangıç paketi"
+    },
+    {
+      "id": "piggy",
+      "tur": "Tüketilebilir",
+      "ad": "Kumbara",
+      "play_fiyat_tl": "49,99"
+    },
+    {
+      "id": "no_ads",
+      "tur": "Tüketilemez",
+      "ad": "Reklamsız Harfingo"
+    }
+  ],
+  "gizlilik_beyani_notu": "Toplanan: kullanıcı kimliği (Firebase anonim), oyun ilerlemesi, satın alma geçmişi, cihaz kimliği (reklam, ATT izniyle), çökme/analitik. İzleme: yalnızca reklam için ve ATT izni varsa."
+}
