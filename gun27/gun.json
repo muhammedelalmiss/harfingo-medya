@@ -25,10 +25,10 @@
    "Güzeldere Şelalesi bu ilin sınırları içinde.",
    "1999'daki büyük depremden kısa süre sonra il oldu."
   ],
-  "no": 43,
+  "no": 39,
   "dun": {
-   "no": 42,
-   "answer": "ÇİFTETELLİ"
+   "no": 38,
+   "answer": "KEL ÖLÜR SIRMA SAÇLI OLUR"
   }
  },
  "story2": {
@@ -44,18 +44,7 @@
   ]
  },
  "reel": {
-  "kind": "bb_emoji",
-  "answer": "KONYA",
-  "emojis": [
-   "🌀",
-   "🫓",
-   "🌾"
-  ],
-  "hint": "İç Anadolu'da bir il · 5 harf",
-  "no": 44,
-  "dun": {
-   "no": 43,
-   "answer": "DÜZCE"
-  }
+  "kind": "il_yarisi",
+  "no": 6
  }
 }

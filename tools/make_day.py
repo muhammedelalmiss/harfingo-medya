@@ -113,6 +113,7 @@ if __name__ == '__main__':
     only = sys.argv[3].split(',') if len(sys.argv) > 3 else None
     for key, c in spec.items():
         if only and key not in only: continue
+        if c['kind'] == 'il_yarisi': print('atlandı: 81 İl Yarışı ayrı üretilir → tools/il_yarisi/BENIOKU.md'); continue
         if c['kind'] == 'challenge': challenge(c, os.path.join(out, key + '.mp4'))
         elif c['kind'] == 'challenge2': v2.challenge2(c, os.path.join(out, key + '.mp4'))
         elif c['kind'] == 'cityguess': v2.cityguess(c, os.path.join(out, key + '.mp4'))

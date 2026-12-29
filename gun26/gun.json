@@ -23,10 +23,10 @@
    21
   ],
   "hint": "Bir atasözü · 5 kelime",
-  "no": 41,
+  "no": 38,
   "dun": {
-   "no": 40,
-   "answer": "DİL DÖKMEK"
+   "no": 37,
+   "answer": "BAYBURT"
   }
  },
  "story2": {
@@ -42,14 +42,7 @@
   ]
  },
  "reel": {
-  "kind": "bb_harf",
-  "answer": "ÇİFTETELLİ",
-  "letters": "LETİÇEFTİL",
-  "hint": "Bir oyun havası · 10 harf",
-  "no": 42,
-  "dun": {
-   "no": 41,
-   "answer": "KEL ÖLÜR SIRMA SAÇLI OLUR"
-  }
+  "kind": "il_yarisi",
+  "no": 5
  }
 }

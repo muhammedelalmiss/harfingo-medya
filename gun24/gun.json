@@ -17,10 +17,10 @@
   "answer": "BEYPAZARI",
   "letters": "ZAYRIBEPA",
   "hint": "İç Anadolu'da bir ilçe · 9 harf",
-  "no": 37,
+  "no": 36,
   "dun": {
-   "no": 36,
-   "answer": "ŞAHMERAN"
+   "no": 35,
+   "answer": "ÇAM SAKIZI ÇOBAN ARMAĞANI"
   }
  },
  "story2": {
@@ -36,18 +36,7 @@
   ]
  },
  "reel": {
-  "kind": "bb_emoji",
-  "answer": "MİLLİ PİYANGO",
-  "emojis": [
-   "🎫",
-   "🍀",
-   "💰"
-  ],
-  "hint": "Yılbaşı gecesinin klasiği · 2 kelime",
-  "no": 38,
-  "dun": {
-   "no": 37,
-   "answer": "BEYPAZARI"
-  }
+  "kind": "il_yarisi",
+  "no": 3
  }
 }

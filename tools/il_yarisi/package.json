@@ -1,0 +1,1 @@
+{"private":true,"type":"commonjs","dependencies":{"three":"0.170.0","puppeteer-core":"*","@dimforge/rapier2d-compat":"*","@fontsource/baloo-2":"*"}}

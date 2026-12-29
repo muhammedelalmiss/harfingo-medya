@@ -42,14 +42,7 @@
   ]
  },
  "reel": {
-  "kind": "bb_harf",
-  "answer": "ŞAHMERAN",
-  "letters": "HANERŞAM",
-  "hint": "Anadolu efsanelerinden bir figür · 8 harf",
-  "no": 36,
-  "dun": {
-   "no": 35,
-   "answer": "ÇAM SAKIZI ÇOBAN ARMAĞANI"
-  }
+  "kind": "il_yarisi",
+  "no": 2
  }
 }

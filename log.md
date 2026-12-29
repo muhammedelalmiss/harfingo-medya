@@ -163,3 +163,13 @@ tools/tekrar_azalt.py (tavan 6): 505/1800 bölüm yeniden üretildi; kimlik, sı
 - 2027-01-02 gun26 (Sinop): sabah AMASRA · BB #41 bb_eksik KEL ÖLÜR SIRMA SAÇLI OLUR · story Kırklareli (39) İĞNEADA · BB #42 bb_harf ÇİFTETELLİ (LETİÇEFTİL)
 - 2027-01-03 gun27 (Erzincan): sabah İĞNEADA · BB #43 bb_sehir DÜZCE (81) · story Hakkari (30) CİLO · BB #44 bb_emoji KONYA (🌀🫓🌾)
 → 4 Ocak sabah story'si: CİLO (30). Sonraki BUL BAKALIM #45, "dun": {"no": 44, "answer": "KONYA"}.
+
+## 2026-12-29 — KULLANICI KARARI: 19:30 Reels artık "81 İL YARIŞI" (haftalık hazırlık görevi için geçerli kural)
+Kullanıcı ilk 81 İl Yarışı videosunu beğendi, 22:18'de Instagram'da yayınlattı ve "bu tür videoları izlenmeyen videoların yerine koy artık" dedi.
+- Yeni günlük düzen: 09:00 story · 12:30 BUL BAKALIM (günde TEK bölüm) · 15:00 story · **19:30 81 İL YARIŞI** (üretim: tools/il_yarisi/BENIOKU.md). Haftalık görevin metnindeki "19:30 BUL BAKALIM" maddesinin yerine bu geçer.
+- BUL BAKALIM numarası günde bir artar; "dun" bir önceki günün 12:30 bölümüdür. "Bugünkü story sorusunun cevabını da buraya yazabilirsin 🧠" satırı artık 12:30 açıklamasındadır.
+- 30 Aralık–3 Ocak buna göre değişti: BB #35 ÇAM SAKIZI… (30 Ara), #36 BEYPAZARI (31 Ara), #37 BAYBURT (1 Oca), #38 KEL ÖLÜR… (2 Oca), #39 DÜZCE (3 Oca). 19:30'larda yarış 2, 3, 4, 5, 6.
+- Yayınlanmayan, ileride kullanılabilecek sorular: ŞAHMERAN (bb_harf), DİL DÖKMEK (👅🫗🗣️), ÇİFTETELLİ (bb_harf), KONYA (🌀🫓🌾), MİLLİ PİYANGO (yılbaşına özel).
+- Kazananlar: 1 Burdur (29 Ara) · 2 Adıyaman (30 Ara) · 3 Bartın (31 Ara) · 4 Uşak (1 Oca) · 5 Kayseri (2 Oca) · 6 Yalova (3 Oca).
+→ 4 Ocak: sabah story'si CİLO (30). Sonraki BUL BAKALIM #40, "dun": {"no": 39, "answer": "DÜZCE"}. Sonraki yarış 7 ("Dünkü şampiyon Yalova").
+- Performans raporunda 81 İL YARIŞI ile BUL BAKALIM'ın izlenme, paylaşım ve ortalama izleme süresini karşılaştır.

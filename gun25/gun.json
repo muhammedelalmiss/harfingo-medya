@@ -25,10 +25,10 @@
    "Çoruh Nehri şehir merkezinin içinden akar.",
    "Her yıl Dede Korkut adına şölen burada yapılır."
   ],
-  "no": 39,
+  "no": 37,
   "dun": {
-   "no": 38,
-   "answer": "MİLLİ PİYANGO"
+   "no": 36,
+   "answer": "BEYPAZARI"
   }
  },
  "story2": {
@@ -44,18 +44,7 @@
   ]
  },
  "reel": {
-  "kind": "bb_emoji",
-  "answer": "DİL DÖKMEK",
-  "emojis": [
-   "👅",
-   "🫗",
-   "🗣️"
-  ],
-  "hint": "Bir deyim · 2 kelime",
-  "no": 40,
-  "dun": {
-   "no": 39,
-   "answer": "BAYBURT"
-  }
+  "kind": "il_yarisi",
+  "no": 4
  }
 }
