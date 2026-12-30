@@ -16,7 +16,12 @@ Sonra instagram/gozlem/ içindeki mp4'ten kareler çıkarıp bak, commit + push 
 - tuzak.js + cekt.js: "3 tuzak soru" (tek bölüm, sorular kodda). fizik.mjs/yaris.js/uret.sh: 81 il yarışı.
 - instagram/gozlem/durum.json: yapılmış bölümler, cevaplar, yarış kazananları. Elle silme.
 
+- metin.json: videolardaki ve açıklamalardaki mağaza cümlesi. iPhone App Store'da yayınlanınca "magaza": "App Store ve Google Play’de ücretsiz", "aciklama": "App Store ve Google Play'de ücretsiz" yapılır.
+- instagram/gozlem/<gün>_diger.json: aynı iki videonun TikTok ve YouTube Shorts metni (saat, video, başlık, metin).
+- iphone.js + ceki.js + goz/ses_iphone.py: iPhone duyuru videosu. Apple onaylayıp kullanıcı uygulamayı yayınlamadan PAYLAŞILMAZ.
+
 ## Kurallar
+- Her videonun sonunda "arkadaşına/hemşerine gönder" çağrısı kalır (en zayıf sayımız paylaşımdı).
 - Cevap videoda ve açıklamada yazılmaz; ertesi sabah 09:00 story'sinde açıklanır. Yarışın kazananı da önceden yazılmaz.
 - Kazanan ya da cevap elle seçilmez.
 - Konuşma/seslendirme yok (kullanıcı yapay sesi beğenmedi). Kopya yok: başka hesapların videoları aynen yapılmaz.

@@ -7,6 +7,7 @@ KIT=os.path.dirname(os.path.abspath(__file__));os.chdir(KIT)
 M=sys.argv[1].rstrip('/');T=sys.argv[2];ZT=sys.argv[sys.argv.index('--tip')+1] if '--tip' in sys.argv else None
 D=M+'/instagram/gozlem';os.makedirs(D,exist_ok=True);DF=D+'/durum.json'
 durum=json.load(open(DF)) if os.path.exists(DF) else {"gozlem":[],"yaris":[]}
+MG=json.load(open('metin.json'))['aciklama']  # mağaza cümlesi; iPhone yayınlanınca metin.json değişir
 gun=lambda n:(dt.date.fromisoformat(T)+dt.timedelta(days=n)).isoformat()
 dos=lambda t:f'{M}/instagram/gunler/{t}.txt'
 def calis(*a,**k):
@@ -67,7 +68,7 @@ if f'gozlem/{T}.mp4' not in open(dos(T)).read():
         bas='🚐 GÖZLEM TESTİ · Dolmuşta kaç kişi var?'
         gv=['İnen bineni saydın mı? Şoförü de unutma 😏','Beş durak, sürekli inen binen var. Kaçırmadan sayabildin mi? 👀','Kafandan mı saydın, parmakla mı? 😄 Şoför de dahil!'][g['no']%3]
         ist='Bulduğun sayıyı yoruma yaz 👇'
-    koy(T,'12:30',f"=== 12:30 | reel | instagram/gozlem/{T}.mp4 | alt: Gözlem testi: {'dolmuşta kaç kişi kaldığını say' if g['tip']=='b' else ad+' hangi '+kap+', takip et'}\n{bas}\n\n{gv}\n{ist}\n\nDoğru cevap yarın sabah 09:00'da story'de. Dikkatine güvenen arkadaşına gönder, bakalım o ne diyecek!\n\nKelime bulmacası seviyorsan: Harfingo, Google Play'de ücretsiz 🇹🇷\n\n#gözlemtesti #dikkattesti #zekasorusu #bulmaca #harfingo #reels\n")
+    koy(T,'12:30',f"=== 12:30 | reel | instagram/gozlem/{T}.mp4 | alt: Gözlem testi: {'dolmuşta kaç kişi kaldığını say' if g['tip']=='b' else ad+' hangi '+kap+', takip et'}\n{bas}\n\n{gv}\n{ist}\n\nDoğru cevap yarın sabah 09:00'da story'de. Dikkatine güvenen arkadaşına gönder, bakalım o ne diyecek!\n\nKelime bulmacası seviyorsan: Harfingo, {MG} 🇹🇷\n\n#gözlemtesti #dikkattesti #zekasorusu #bulmaca #harfingo #reels\n")
     koy(T,'15:00',f"=== 15:00 | story | instagram/gozlem/{T}_story.jpg | alt: Gözlem testi: cevabını Reels'e yorum yaz\n")
 for a,b in((gun(-1),T),(T,gun(1))):
     if os.path.exists(f'{D}/{a}_cevap.jpg') and os.path.exists(dos(b)):koy(b,'09:00',f"=== 09:00 | story | instagram/gozlem/{a}_cevap.jpg | alt: Dünkü gözlem testinin cevabı\n")
@@ -81,4 +82,18 @@ if '81 İL YARIŞI' not in open(dos(T)).read():
     sat=f"Dünkü şampiyon {dun['kazanan']}. Bugün sıra kimde? 👀" if dun['tarih']==gun(-1) else 'Bugünün şampiyonu hangi şehir? 👀'
     koy(T,'19:30',f"=== 19:30 | reel | instagram/gozlem/{T}_yaris.mp4 | alt: 81 il plakalı toplarla yarışıyor, sonunda bütün illerin sıralaması var\n🏁 81 İL YARIŞI · {no}. YARIŞ\n\n{sat}\nPlakanı bul, şehrin kaçıncı olduysa yoruma yaz 👇 Hemşerine gönder, o da görsün!\n\n"+''.join(x+'\n' for x in ek[:1]+oyun[:1])+"\n#harfingo #81il #şehirler #plaka #yarış #memleket #reels\n")
     durum['yaris'].append(dict(no=no,tarih=T,kazanan=kaz));json.dump(durum,open(DF,'w'),ensure_ascii=False,indent=1)
+# ---- TikTok ve YouTube Shorts metinleri: instagram/gozlem/<gün>_diger.json
+def diger(t):
+    g=next((x for x in durum['gozlem'] if x['tarih']==t),None);y=next((x for x in durum['yaris'] if x['tarih']==t),None);cik={};yol={}
+    for b in bolumler(t):
+        p=b.split('\n')[0].split(' | ')
+        if p[1]=='reel':yol[p[0][4:9]]=p[2]
+    if g:
+        oy=[x for x in durum['gozlem'] if x['tarih']<t];d=oy[-1] if oy else None
+        yz=g['ayar'].get('tema')!='harf';b='Dolmuşta kaç kişi var?' if g['tip']=='b' else ('Yüzük hangi fincanda?' if yz else 'Altın harf hangi tasta?')
+        dc='' if not d else f"\nÖnceki testin cevabı: {d['cevap']}"
+        cik['gozlem']=dict(saat='12:30',video=yol.get('12:30'),baslik=f"👀 Gözlem testi: {b} #shorts",metin=f"👀 {b} İlk izleyişte bulabildin mi?\nCevabını yoruma yaz, arkadaşına gönder 👇 Doğrusu bir sonraki testin açıklamasında!{dc}\n\nHarfingo · kelime bulmacası, {MG} 🇹🇷\n#gözlemtesti #dikkattesti #zekasorusu #bulmaca #harfingo")
+    if y:cik['yaris']=dict(saat='19:30',video=yol.get('19:30'),baslik=f"🏁 81 il yarışı {y['no']}: Senin şehrin kaçıncı? #shorts",metin=f"🏁 81 il plakasıyla yarışıyor! Şehrin kaçıncı oldu? Yoruma yaz, hemşerine gönder 👇\n\nHarfingo · 81 il, kelime bulmacası, {MG} 🇹🇷\n#81il #şehirler #plaka #yarış #memleket #harfingo")
+    json.dump(cik,open(f'{D}/{t}_diger.json','w'),ensure_ascii=False,indent=1)
+diger(T)
 print(json.dumps(dict(tarih=T,gozlem=g,yaris=[y for y in durum['yaris'] if y['tarih']==T]),ensure_ascii=False))

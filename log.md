@@ -183,3 +183,9 @@ Kullanıcı ilk 81 İl Yarışı videosunu beğendi, 22:18'de Instagram'da yayı
 - Bunları "Harfingo günlük video" görevi her akşam ertesi gün için üretir ve gunler dosyasına yazar (tools/il_yarisi/BENIOKU.md).
 - HAFTALIK HAZIRLIK GÖREVİ İÇİN: haftayı eskisi gibi hazırla (4 paylaşımlık plan yedek olarak dursun, kullanıcı Telegram'dan onaylasın); 81 il yarışı ÜRETME, onu günlük görev yapar. Bu, 29 Aralık'taki "haftalık görev yarış üretsin" notunun yerine geçer. Performans raporunda gözlem testi ile yarışı da karşılaştır.
 - Onaylanmayan haftada hiçbir şey yayınlanmaz; bu yüzden pazar onayı hâlâ şart.
+
+## 2026-12-30 (18:15) — Paylaştırma çağrısı, iPhone videosu, TikTok/YouTube hazırlığı
+- Kullanıcı "hepsini yapalım" dedi. 31 Aralık-3 Ocak'ın 8 videosunun sonuna "arkadaşına/hemşerine gönder" eklendi (cevap ve kazananlar aynı); kitte kalıcı.
+- Neden: 20-29 Aralık "Bul Bakalım" videoları 162-1634 izlendi, hepsi toplam 2 kez paylaşıldı.
+- iPhone duyuru videosu kitte (iphone.js). Uygulama App Store'da yayınlanmadan paylaşılmaz; o gün metin.json da değişir.
+- TikTok ve YouTube: kullanıcı hesapları Buffer'a bağlayınca günlük görev aynı iki videoyu oraya da sıraya koyar (metinler instagram/gozlem/<gün>_diger.json).

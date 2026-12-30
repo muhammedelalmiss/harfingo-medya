@@ -33,6 +33,7 @@ const gor=(t,a,f)=>{if(t<a)return;const e=eb((t-a)/.24);g.save();g.globalAlpha*=
 function satir(p,x,y,b,s=1){g.save();g.translate(x,y);g.scale(s,s);g.font=FT(b);const bo=b*.27,w=p.map(q=>g.measureText(q[0]).width),tw=w.reduce((a,c)=>a+c+bo,-bo);const k=min(1,960/tw);g.scale(k,k);let X=-tw/2;p.forEach((q,i)=>{yaz(q[0],X+w[i]/2,0,b,q[1]||'#fff');X+=w[i]+bo});g.restore()}
 function kart(y,h,ic,e,renk='#ffffff'){g.save();g.translate(W/2,y);g.scale(e,e);g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=40;g.shadowOffsetY=14;kut(-490,-h/2,980,h,54);g.fillStyle=renk;g.fill();g.shadowColor='transparent';ic();g.restore()}
 function sayac(t,a){const u=t-a;if(u<0||u>3)return;const n=3-floor(u),f=u%1;g.save();g.translate(W/2,1500);const s=1+.35*(1-eo(f/.25));g.scale(s,s);g.beginPath();g.arc(0,0,118,0,7);g.fillStyle='rgba(12,14,40,.9)';g.fill();g.beginPath();g.arc(0,0,102,-PI/2,-PI/2+2*PI*(1-u/3));g.lineWidth=22;g.lineCap='round';g.strokeStyle=['#ff4d4d','#ffb52e','#4be08a'][n-1];g.stroke();yaz(String(n),0,10,150,'#fff',{k:0});g.restore()}
+const MT=await (await fetch('metin.json')).json();
 const AYR=await (await fetch(new URLSearchParams(location.search).get('d')+'/ayar.json')).json();
 // ===== 1: dolmuş
 const S1=kur('#2f8fe6','#bfe9ff');scene=S1;const kay=new THREE.Group();S1.add(kay);
@@ -74,5 +75,6 @@ window.kare=t=>{g.globalAlpha=1;const CM=t>=2000&&t<3000,SM=t>=3000;if(CM||SM)t=
   if(t<1.15)satir([['Dolmuşta'],[ILK+' yolcu',G]],W/2,370,118,t<.03?1:.93+.07*eb(t/.25));else if(t<2.2)gor(t,1.15,q=>satir([['bir de'],['şoför',G],['var.']],W/2,370,118,q));else if(t<DU[0].v)gor(t,2.2,q=>satir([['İnen bineni'],['SAY!',G]],W/2,370,122,q));
   else{let k=0;DU.forEach((d,i)=>{if(t>=d.v)k=i});gor(t,DU[k].v,q=>satir([[(k+1)+'. DURAK',['#fff','#fff','#ffd23f','#ff9b3d','#ff5b5b'][k]]],W/2,370,130,q))}}
  else{const pul=1+.03*sin(t*7);satir([['Dolmuşta şimdi']],W/2,245,96,eb(s/.25));gor(s,.12,q=>satir([['KAÇ KİŞİ VAR?',G]],W/2,375,140,q*pul));gor(s,.9,q=>satir([['Şoför dahil 😏']],W/2,500,74,q));gor(s,1.3,q=>{g.translate(W/2,1310);g.scale(q*pul,q*pul);yaz('SAYIYI YORUMA YAZ 👇',0,0,80,'#fff')});
-  gor(s,1.8,q=>{g.translate(W/2,1470);g.scale(q,q);kut(-470,-88,940,176,46);g.fillStyle='#fff';g.fill();g.save();kut(-450,-70,140,140,34);g.clip();g.drawImage(yk,-450,-70,140,140);g.restore();yaz('Dikkatin iyiyse: Harfingo',-284,-26,54,'#16264a',{al:'left',k:0});yaz('Kelime bulmacası • Google Play’de ücretsiz',-284,36,36,'#1c8f86',{al:'left',k:0})})}
+  gor(s,1.6,q=>satir([['Arkadaşına gönder,',G],['o sayabilecek mi?']],W/2,1398,58,q));
+  gor(s,1.95,q=>{g.translate(W/2,1530);g.scale(q,q);kut(-470,-88,940,176,46);g.fillStyle='#fff';g.fill();g.save();kut(-450,-70,140,140,34);g.clip();g.drawImage(yk,-450,-70,140,140);g.restore();yaz('Dikkatin iyiyse: Harfingo',-284,-26,54,'#16264a',{al:'left',k:0});yaz('Kelime bulmacası • '+MT.magaza,-284,36,MT.magaza.length>26?28:36,'#1c8f86',{al:'left',k:0})})}
  return cv.toDataURL('image/jpeg',.94).split(',')[1]};window.hazir=true;console.log(JSON.stringify(window.bilgi));
