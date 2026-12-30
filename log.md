@@ -173,3 +173,7 @@ Kullanıcı ilk 81 İl Yarışı videosunu beğendi, 22:18'de Instagram'da yayı
 - Kazananlar: 1 Burdur (29 Ara) · 2 Adıyaman (30 Ara) · 3 Bartın (31 Ara) · 4 Uşak (1 Oca) · 5 Kayseri (2 Oca) · 6 Yalova (3 Oca).
 → 4 Ocak: sabah story'si CİLO (30). Sonraki BUL BAKALIM #40, "dun": {"no": 39, "answer": "DÜZCE"}. Sonraki yarış 7 ("Dünkü şampiyon Yalova").
 - Performans raporunda 81 İL YARIŞI ile BUL BAKALIM'ın izlenme, paylaşım ve ortalama izleme süresini karşılaştır.
+
+## 2026-12-30 — Bugün 12:30: "3 TUZAK SORU" (kullanıcı onayladı: "izlenmeyen video yerine paylaş")
+- 12:30 BUL BAKALIM #35 yerine gun23/tuzak.mp4; 15:00 story sorusu yerine tuzak_story.jpg; 31 Aralık 09:00 story'si tuzak_cevap.jpg (10 bardak).
+- #35 yayınlanmadı: 31 Aralık'taki #36 bu yüzden #34'ün (KAYSERİ) cevabını açıklar. Kullanılmayan: ÇAM SAKIZI ÇOBAN ARMAĞANI (bb_eksik), HEVSEL (story sorusu).

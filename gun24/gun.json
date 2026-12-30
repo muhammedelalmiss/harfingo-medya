@@ -1,17 +1,4 @@
 {
- "story1": {
-  "kind": "answer",
-  "items": [
-   {
-    "word": "HEVSEL",
-    "plate": 21,
-    "label": "Story sorusu",
-    "fact": "Surların dibinde, Dicle kıyısındaki bahçeler; 2015'ten beri UNESCO listesinde."
-   }
-  ],
-  "next": "Bugün 15:00'te zor soru · 21:00'de Akşam Yarışı",
-  "test": false
- },
  "reel1": {
   "kind": "bb_harf",
   "answer": "BEYPAZARI",
@@ -19,8 +6,8 @@
   "hint": "İç Anadolu'da bir ilçe · 9 harf",
   "no": 36,
   "dun": {
-   "no": 35,
-   "answer": "ÇAM SAKIZI ÇOBAN ARMAĞANI"
+   "no": 34,
+   "answer": "KAYSERİ"
   }
  },
  "story2": {
