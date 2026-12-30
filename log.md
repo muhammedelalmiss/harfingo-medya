@@ -189,3 +189,6 @@ Kullanıcı ilk 81 İl Yarışı videosunu beğendi, 22:18'de Instagram'da yayı
 - Neden: 20-29 Aralık "Bul Bakalım" videoları 162-1634 izlendi, hepsi toplam 2 kez paylaşıldı.
 - iPhone duyuru videosu kitte (iphone.js). Uygulama App Store'da yayınlanmadan paylaşılmaz; o gün metin.json da değişir.
 - TikTok ve YouTube: kullanıcı hesapları Buffer'a bağlayınca günlük görev aynı iki videoyu oraya da sıraya koyar (metinler instagram/gozlem/<gün>_diger.json).
+
+## 2026-12-30 (21:45) — KULLANICI KARARI: 81 il yarışı yok
+- Kullanıcı yarış Reels'ini istemedi ("sil istemiyorum artık onu"). Plandaki 31 Aralık-3 Ocak yarışları kaldırıldı, 19:30'a ikinci gözlem testi kondu. Yarış bir daha üretilmez, plana konmaz.
