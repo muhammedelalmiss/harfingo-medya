@@ -1,26 +1,22 @@
-# 81 İl Yarışı (19:30 Reels serisi)
+# Günlük videolar: gözlem testi (12:30) ve 81 il yarışı (19:30)
 
-81 il plakalı toplarla gerçek fizik simülasyonunda yarışır; konuşma yok, müzik ve çarpma sesleri var, sonda 81 ilin sıralaması çıkar.
-Kullanıcı 29.12.2026'da sohbette karar verdi: az izlenen videoların yerine bu tür videolar konacak. Bu yüzden her gün **19:30 Reels = 81 İl Yarışı**.
+Kullanıcı 30.12.2026'da "artık her gün bu tür videolar yükle" dedi. Her gün:
+- 09:00 story: dünkü gözlem testinin cevabı · 12:30 Reels: gözlem testi · 15:00 story: aynı sorunun çağrısı · 19:30 Reels: 81 il yarışı.
+Bunları her akşam "Harfingo günlük video" görevi ertesi gün için üretir ve instagram/gunler/<tarih>.txt içine yazar.
 
-## Bir yarış üretmek (yaklaşık 10-15 dakika)
-Kiti depo DIŞINDA bir klasöre kopyala (node_modules depoya girmesin), orada:
+## Kurulum ve çalıştırma
+    pip install --break-system-packages numpy scipy soundfile   # yoksa
+    cp -r tools/il_yarisi /tmp/kit && cd /tmp/kit && cp <oyun deposu>/harfingo/assets/logo.png . && npm i
+    python3 gunluk.py <harfingo-medya yolu> <YYYY-AA-GG>        # 15-25 dakika; uzun sürer, beklenerek/arka planda çalıştır
+Sonra instagram/gozlem/ içindeki mp4'ten kareler çıkarıp bak, commit + push et. Kit klasörünü (node_modules, g*/ y*/) depoya koyma.
 
-    cp -r tools/il_yarisi /tmp/yaris && cd /tmp/yaris && cp <oyun deposu>/harfingo/assets/logo.png . && npm i
-    mkdir y7
-    node fizik.mjs y7 7        # yarış no: parkur sırası, yönü ve sonuç bu numaradan çıkar
-    python3 zaman.py y7
-    # y7/ayar.json: {"no":7,"ust":"7. YARIŞ: 81 İL","alt":"Dünkü şampiyon X. Bugün kim?","palet":0..7}
-    node cek.js y7 kareler 0.5 12 27.4 32   # y7/k_*.jpg karelerine bak
-    bash uret.sh y7            # y7/reel.mp4 → gunN/reel.mp4
-
-Gerekenler: google-chrome (WebGL yazılımla çalışır), node, ffmpeg, python3 numpy/scipy/soundfile.
-Uzun komutları arka planda ama beklenerek çalıştır; birkaç yarışı sırayla üret.
+## Parçalar
+- goz_a.js: yüzük–fincan / altın harf–tas (ayar: tohum, tema "yuzuk"|"harf", harf, turlar [adet, süre, aynı anda kaç çift, dönme]).
+- goz_b.js: dolmuş sayma (ayar: ilk, plan ["++-+", …], adim). Kare 2000 = cevap ekranı, 3000 = story ekranı.
+- tuzak.js + cekt.js: "3 tuzak soru" (tek bölüm, sorular kodda). fizik.mjs/yaris.js/uret.sh: 81 il yarışı.
+- instagram/gozlem/durum.json: yapılmış bölümler, cevaplar, yarış kazananları. Elle silme.
 
 ## Kurallar
-- Yarış numarası kesintisiz artar (gun*/gun.json içindeki en büyük "il_yarisi" no + 1).
-- Kazanan elle seçilmez. fizik.mjs yalnızca çekişmeli (liderliği çok değişen, bitişi yakın) ilk yarışı alır.
-- "alt" yazısında bir önceki yarışın kazananı söylenebilir; o günkü kazanan videodan önce (açıklamada da) yazılmaz.
-- gun.json: "reel": {"kind":"il_yarisi","no":7}
-- Açıklama: ilk satır "🏁 81 İL YARIŞI · N. YARIŞ"; ardından merak satırı, "Plakanı bul, şehrin kaçıncı olduysa yoruma yaz 👇 Hemşerine gönder, o da görsün!", oyun satırı (🎮 …) ve etiketler. Örnek: instagram/gunler/2026-12-30.txt
-- Dosya 30 MB'yi geçmesin.
+- Cevap videoda ve açıklamada yazılmaz; ertesi sabah 09:00 story'sinde açıklanır. Yarışın kazananı da önceden yazılmaz.
+- Kazanan ya da cevap elle seçilmez.
+- Konuşma/seslendirme yok (kullanıcı yapay sesi beğenmedi). Kopya yok: başka hesapların videoları aynen yapılmaz.

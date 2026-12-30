@@ -177,3 +177,9 @@ Kullanıcı ilk 81 İl Yarışı videosunu beğendi, 22:18'de Instagram'da yayı
 ## 2026-12-30 — Bugün 12:30: "3 TUZAK SORU" (kullanıcı onayladı: "izlenmeyen video yerine paylaş")
 - 12:30 BUL BAKALIM #35 yerine gun23/tuzak.mp4; 15:00 story sorusu yerine tuzak_story.jpg; 31 Aralık 09:00 story'si tuzak_cevap.jpg (10 bardak).
 - #35 yayınlanmadı: 31 Aralık'taki #36 bu yüzden #34'ün (KAYSERİ) cevabını açıklar. Kullanılmayan: ÇAM SAKIZI ÇOBAN ARMAĞANI (bb_eksik), HEVSEL (story sorusu).
+
+## 2026-12-30 (akşam) — KULLANICI KARARI: her gün gözlem testi + 81 il yarışı
+"evet artık her gün bu tür videolar yükle". 31 Aralık'tan itibaren 12:30 = GÖZLEM TESTİ, 19:30 = 81 İL YARIŞI, 15:00 ve 09:00 story'leri gözlem testine bağlı.
+- Bunları "Harfingo günlük video" görevi her akşam ertesi gün için üretir ve gunler dosyasına yazar (tools/il_yarisi/BENIOKU.md).
+- HAFTALIK HAZIRLIK GÖREVİ İÇİN: haftayı eskisi gibi hazırla (4 paylaşımlık plan yedek olarak dursun, kullanıcı Telegram'dan onaylasın); 81 il yarışı ÜRETME, onu günlük görev yapar. Bu, 29 Aralık'taki "haftalık görev yarış üretsin" notunun yerine geçer. Performans raporunda gözlem testi ile yarışı da karşılaştır.
+- Onaylanmayan haftada hiçbir şey yayınlanmaz; bu yüzden pazar onayı hâlâ şart.
