@@ -204,3 +204,6 @@ Kullanıcı ilk 81 İl Yarışı videosunu beğendi, 22:18'de Instagram'da yayı
 
 ## 2026-12-31 (17:00) — Tanıtım videosu
 - instagram/tanitim/memleket_savasi.mp4: kullanıcı onayladı, Memleket Savaşı merkezde. 1 Ocak 17:00 Instagram ve TikTok (Buffer), YouTube (Stüdyo). Günlük plana dahil değil, günlük görev dokunmaz.
+
+## 31 Aralık 2026 — Reklam izleyememe kaydı
+- Oyuncu reklama basıp izleyemezse oyun sebebini `/v1/hata` (alan=reklam) ile bildirir; Telegram'a tek tek gitmez, 09:00 özetinde "🚫 Reklam izleyemeyen" satırı çıkar (`sunucu/tools/reklam_hata.py`, 30 gün saklanır).

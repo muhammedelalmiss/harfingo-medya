@@ -109,6 +109,11 @@ try:
         satirlar += admob.ozet_satirlari(dun)
 except Exception as e:
     satirlar.append(f'📺 AdMob bilgisi alınamadı ({type(e).__name__})')
+try:
+    import reklam_hata
+    satirlar += reklam_hata.ozet_satirlari(bas, son)
+except Exception as e:
+    satirlar.append(f'Reklam hataları okunamadı ({type(e).__name__})')
 # Kapalı test sayacı (Google: yayına çıkmak için 12 test kullanıcısı, 14 gün kesintisiz)
 try:
     tdosya = Path('/var/lib/harfingo-icerik/kapali_test.json')

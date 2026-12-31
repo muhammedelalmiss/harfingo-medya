@@ -1013,6 +1013,25 @@ async def hata(request: Request):
     if not alan:
         return JSONResponse({'ok': False}, status_code=400)
     gun = time.strftime('%Y-%m-%d')
+    if alan == 'reklam':
+        # Reklam izlenemedi: tek tek Telegram'a gitmez, sayılıp sabah özetine girer (harfingo-ozet).
+        if not _UID.match(uid):
+            return JSONResponse({'ok': False}, status_code=400)
+        for k, sinir in (((uid, gun, 'reklam'), 10), (('*', gun, 'reklam'), 1000)):
+            _hata_say[k] = _hata_say.get(k, 0) + 1
+            if _hata_say[k] > sinir:
+                return JSONResponse({'ok': False}, status_code=429)
+        def yaz():
+            c = _odb()
+            try:
+                c.execute('CREATE TABLE IF NOT EXISTS reklam_hata(zaman REAL, uid TEXT, kod TEXT, surum TEXT, detay TEXT)')
+                c.execute('DELETE FROM reklam_hata WHERE zaman < ?', (time.time() - 30 * 86400,))
+                c.execute('INSERT INTO reklam_hata VALUES(?,?,?,?,?)', (time.time(), uid, kod, surum, detay))
+                c.commit()
+            finally:
+                c.close()
+        await run_in_threadpool(yaz)
+        return JSONResponse({'ok': True})
     for k, sinir in (((uid or '?', gun), 3), (('*', gun), 30)):
         _hata_say[k] = _hata_say.get(k, 0) + 1
         if _hata_say[k] > sinir:
