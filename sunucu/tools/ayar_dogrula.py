@@ -27,7 +27,8 @@ try:
         if v:
             date.fromisoformat(v)
     link = d.get('duyuru', {}).get('link', '')
-    assert not link or link.startswith('https://'), 'duyuru.link https:// ile başlamalı'
+    assert not link or link.startswith('https://') or link in ('harfingo://davet', 'harfingo://google', 'harfingo://kod'), \
+        'duyuru.link https:// ile başlamalı ya da oyun içi pencere (harfingo://davet, google, kod) olmalı'
     print('ayarlar geçerli')
 except Exception as e:
     print(f'GEÇERSİZ AYAR: {e}')

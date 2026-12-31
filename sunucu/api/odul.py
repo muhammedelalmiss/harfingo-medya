@@ -20,7 +20,14 @@ DAVETCI_SINIR = 10
 DAVET_SEVIYE = 3          # arkadaş bu seviyeye gelince davet edene ödül
 MERDIVEN = ((3, 300), (5, 600), (10, 1500))   # oynayan arkadaş sayısı → davet edene tek seferlik ek ödül
 DAVETLI_EN_FAZLA_SEVIYE = 30
+# Yılbaşı daveti: bu aralıkta (unix, TR 31.12.2026 19:00 - 01.01.2027 24:00) kod girilen davetlerde iki tarafın ödülü de 2 kat.
+KAMPANYA = (1798732800, 1798837200)
+KAMPANYA_KAT = 2
 HARF = 'ABCDEFGHJKLMNPRSTUVYZ23456789'  # karışan harfler (O/0, I/1) yok
+
+
+def _kat(zaman) -> int:
+    return KAMPANYA_KAT if KAMPANYA[0] <= (zaman or 0) < KAMPANYA[1] else 1
 
 
 def _db(dizin: Path):
@@ -71,10 +78,11 @@ def davet_bilgisi(dizin: Path, uid: str) -> dict:
         _haklari_guncelle(c, dizin, uid)
         getirdi = c.execute('SELECT COUNT(*) FROM davet WHERE davetci = ?', (uid,)).fetchone()[0]
         oynayan = c.execute('SELECT COUNT(*) FROM davet WHERE davetci = ? AND odul_hak IS NOT NULL', (uid,)).fetchone()[0]
-        bekleyen = c.execute('SELECT COUNT(*) FROM davet WHERE davetci = ? AND odul_hak IS NOT NULL AND odul_alindi IS NULL',
-                             (uid,)).fetchone()[0]
+        bekleyen = sum(_kat(z) for (z,) in c.execute(
+            'SELECT zaman FROM davet WHERE davetci = ? AND odul_hak IS NOT NULL AND odul_alindi IS NULL', (uid,)))
+        kat = _kat(time.time())
         return {'kod': kod, 'getirdi': getirdi, 'oynayan': oynayan, 'bekleyen_altin': bekleyen * DAVETCI_ALTIN,
-                'davetli_altin': DAVETLI_ALTIN, 'davetci_altin': DAVETCI_ALTIN, 'seviye_kosulu': DAVET_SEVIYE,
+                'davetli_altin': DAVETLI_ALTIN * kat, 'davetci_altin': DAVETCI_ALTIN * kat, 'seviye_kosulu': DAVET_SEVIYE,
                 'sinir': DAVETCI_SINIR, 'merdiven': [{'esik': e, 'altin': a, 'alindi': oynayan >= e} for e, a in MERDIVEN]}
     finally:
         c.close()
@@ -97,7 +105,7 @@ def odul_al(dizin: Path, uid: str) -> dict:
     c = _db(dizin)
     try:
         _haklari_guncelle(c, dizin, uid)
-        rows = c.execute('SELECT davetli FROM davet WHERE davetci = ? AND odul_hak IS NOT NULL AND odul_alindi IS NULL',
+        rows = c.execute('SELECT davetli, zaman FROM davet WHERE davetci = ? AND odul_hak IS NOT NULL AND odul_alindi IS NULL',
                          (uid,)).fetchall()
         if not rows:
             return {'altin': 0, 'adlar': []}
@@ -105,7 +113,7 @@ def odul_al(dizin: Path, uid: str) -> dict:
         c.executemany('UPDATE davet SET odul_alindi = ? WHERE davetli = ?', [(time.time(), r[0]) for r in rows]); c.commit()
         sonra = once + len(rows)
         bonus = sum(a for e, a in MERDIVEN if once < e <= sonra)   # davet merdiveni: 3., 5. ve 10. arkadaşta ek ödül
-        return {'altin': len(rows) * DAVETCI_ALTIN + bonus, 'merdiven_bonus': bonus, 'adlar': [_ad(dizin, r[0]) for r in rows][:5]}
+        return {'altin': sum(_kat(r[1]) for r in rows) * DAVETCI_ALTIN + bonus, 'merdiven_bonus': bonus, 'adlar': [_ad(dizin, r[0]) for r in rows][:5]}
     finally:
         c.close()
 
@@ -130,9 +138,10 @@ def kod_kullan(dizin: Path, uid: str, kod: str, seviye: int) -> dict:
                 return {'ok': False, 'mesaj': f'Davet kodları oyuna yeni başlayanlar için (ilk {DAVETLI_EN_FAZLA_SEVIYE} bölüm).'}
             if c.execute('SELECT 1 FROM davet WHERE davetli = ? AND davetci = ?', (davetci, uid)).fetchone():
                 return {'ok': False, 'mesaj': 'Seni davet eden kişinin kodunu kullanamazsın.'}
-            c.execute('INSERT INTO davet VALUES(?,?,?,NULL,NULL)', (uid, davetci, time.time())); c.commit()
-            return {'ok': True, 'tur': 'davet', 'altin': DAVETLI_ALTIN, 'davetci': _ad(dizin, davetci),
-                    'mesaj': f'Hoş geldin! Davet hediyesi: {DAVETLI_ALTIN} altın 🎁'}
+            simdi = time.time(); hediye = DAVETLI_ALTIN * _kat(simdi)
+            c.execute('INSERT INTO davet VALUES(?,?,?,NULL,NULL)', (uid, davetci, simdi)); c.commit()
+            return {'ok': True, 'tur': 'davet', 'altin': hediye, 'davetci': _ad(dizin, davetci),
+                    'mesaj': f'Hoş geldin! Davet hediyesi: {hediye} altın 🎁'}
         # 2) ödül kodu
         r = c.execute('SELECT altin, adet, kullanilan, bitis FROM kod WHERE kod = ?', (kod,)).fetchone()
         if not r:

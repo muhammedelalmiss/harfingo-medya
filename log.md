@@ -207,3 +207,4 @@ Kullanıcı ilk 81 İl Yarışı videosunu beğendi, 22:18'de Instagram'da yayı
 
 ## 31 Aralık 2026 — Reklam izleyememe kaydı
 - Oyuncu reklama basıp izleyemezse oyun sebebini `/v1/hata` (alan=reklam) ile bildirir; Telegram'a tek tek gitmez, 09:00 özetinde "🚫 Reklam izleyemeyen" satırı çıkar (`sunucu/tools/reklam_hata.py`, 30 gün saklanır).
+- Yılbaşı Yarışı (31 Ara 23:00): ödül 2027/1000/500, bitirene 100. Davet ödülü 1 Oca gece yarısına kadar 2 kat (300/600; `odul.KAMPANYA`). Bildirim 19:45, story 20:00, 22:45 otomatik hatırlatma.

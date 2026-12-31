@@ -1,11 +1,11 @@
 {
   "_aciklama": "Uygulama ayarları. Değiştirip GitHub'a gönderince 5 dk içinde yayına çıkar; uygulama açılışta okur. Boş metin/0 = kapalı. Tarihler YYYY-AA-GG (o gün dahil).",
   "duyuru": {
-    "id": "yilbasi-takvim-2026",
-    "baslik": "🎄 Yılbaşı Takvimi geliyor!",
-    "metin": "20–31 Aralık her gün bir hediye kutusu + yeni Günlük Görevler. Yeni sürüm için güncelle!",
-    "buton": "Güncelle",
-    "link": "https://play.google.com/store/apps/details?id=com.harfingo.harfingo",
+    "id": "yilbasi-yarisi-2026",
+    "baslik": "🎆 Bu gece 23:00: Yılbaşı Yarışı",
+    "metin": "Birinciye 2027, ikinciye 1000, üçüncüye 500 altın! Arkadaşını davet et: ona 300, sana 600 altın.",
+    "buton": "Davet et",
+    "link": "harfingo://davet",
     "bitis": "2026-12-31"
   },
   "etkinlik": {
