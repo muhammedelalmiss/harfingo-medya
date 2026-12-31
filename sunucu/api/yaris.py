@@ -22,7 +22,7 @@ BITIREN_ODUL = 8
 
 # Özel günler: o gün normal 21:00 yarışının yerine geçer (saat, ad, ödül, rozet). Uygulama bunları /v1/yaris'ten okur.
 OZEL = {
-    '2026-12-31': {'sa': 23, 'dk': 0, 'ad': 'Yılbaşı Yarışı', 'odul': (500, 300, 200), 'bitiren': 50, 'rozet': 'yilbasi2027'},
+    '2026-12-31': {'sa': 23, 'dk': 0, 'ad': 'Yılbaşı Yarışı', 'odul': (2027, 1000, 500), 'bitiren': 100, 'rozet': 'yilbasi2027'},
 }
 
 
