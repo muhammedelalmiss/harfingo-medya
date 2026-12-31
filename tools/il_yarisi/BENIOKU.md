@@ -20,6 +20,8 @@ Sonra instagram/gozlem/ içindeki mp4'ten kareler çıkarıp bak, commit + push 
 - instagram/gozlem/<gün>_diger.json: aynı iki videonun TikTok ve YouTube Shorts metni (saat, video, başlık, metin).
 - iphone.js + ceki.js + goz/ses_iphone.py: iPhone duyuru videosu. Apple onaylayıp kullanıcı uygulamayı yayınlamadan PAYLAŞILMAZ.
 
+- Tuzak sorular (tuzak2.js, bash tuzak/uret.sh <klasör>, örnek ayarlar tuzak/ornek): 3 sorulu video. durum.json "tuzak" listesinde bir güne kayıt varsa gunluk.py o günün 19:30'una dokunmaz, cevabı ertesi gün 12:30 açıklamasına ekler. Aynı sorular tekrar kullanılmaz; yeni soru yeni sahne ister, ana sohbette yapılır ve kullanıcıya gösterilir.
+
 ## Kurallar
 - Her videonun sonunda "arkadaşına/hemşerine gönder" çağrısı kalır (en zayıf sayımız paylaşımdı).
 - Cevap videoda ve açıklamada yazılmaz; 12:30'unki ertesi sabah 09:00 story'sinde, 19:30'unki ertesi gün 12:30 açıklamasında verilir.

@@ -25,15 +25,19 @@ def koy(t,saat,metin):
 if not os.path.exists(dos(T)):sys.exit(f'PLAN YOK: {dos(T)} (haftalık hazırlık henüz yapılmamış)')
 # ---- gözlem testleri: öğlen ve akşam (akşamki, öğlenkinin öteki türüdür)
 sa_=lambda g:g.get('saat','12:30')
+tz=lambda t:next((x for x in durum.get('tuzak',[]) if x['tarih']==t),None)
 def aksamcevap(t):
     # dün akşamki testin cevabını t gününün 12:30 açıklamasına ekler
+    dg=(dt.date.fromisoformat(t)-dt.timedelta(days=1)).isoformat();z=tz(dg)
     d=next((g for g in durum['gozlem'] if g['tarih']==(dt.date.fromisoformat(t)-dt.timedelta(days=1)).isoformat() and sa_(g)=='19:30'),None)
-    if not d or not os.path.exists(dos(t)):return
+    if not(d or z) or not os.path.exists(dos(t)):return
+    sat=f"{z['ad']} sorusunun cevabı: {z['cevap']}" if z else f"{'dolmuş' if d['tip']=='b' else 'takip'} testinin cevabı: {d['cevap']}"
     b=bolumler(t)
     for n,x in enumerate(b):
         if x.startswith('=== 12:30 ') and 'GÖZLEM TESTİ' in x and 'Dün akşamki' not in x:
-            b[n]=x.replace('\n\nKelime bulmacası',f"\n\n✅ Dün akşamki {'dolmuş' if d['tip']=='b' else 'takip'} testinin cevabı: {d['cevap']}\n\nKelime bulmacası",1);yaz(t,b)
+            b[n]=x.replace('\n\nKelime bulmacası',f"\n\n✅ Dün akşamki {sat}\n\nKelime bulmacası",1);yaz(t,b)
 for SAAT,EK in(('12:30',''),('19:30','_aksam')):
+    if EK and tz(T):continue  # o akşam hazır tuzak soru var, dokunma
     var=[g for g in durum['gozlem'] if g['tarih']==T and sa_(g)==SAAT]
     if not var:
         no=max([g['no'] for g in durum['gozlem']],default=0)+1;once=[g for g in durum['gozlem'] if (g['tarih'],sa_(g))<(T,SAAT)];son=once[-1] if once else None
@@ -95,6 +99,8 @@ def diger(t):
         yz=g['ayar'].get('tema')!='harf';b='Dolmuşta kaç kişi var?' if g['tip']=='b' else ('Yüzük hangi fincanda?' if yz else 'Altın harf hangi tasta?')
         dc='' if not d else f"\nÖnceki testin cevabı: {d['cevap']}"
         cik['aksam' if ak else 'gozlem']=dict(saat=sa_(g),video=f"instagram/gozlem/{t}{'_aksam' if ak else ''}.mp4",baslik=f"👀 Gözlem testi: {b} #shorts",metin=f"👀 {b} İlk izleyişte bulabildin mi?\nCevabını yoruma yaz, arkadaşına gönder 👇 Doğrusu bir sonraki testin açıklamasında!{dc}\n\nHarfingo · kelime bulmacası, {MG} 🇹🇷\n#gözlemtesti #dikkattesti #zekasorusu #bulmaca #harfingo")
+    z=tz(t)
+    if z:cik['aksam']=dict(saat='19:30',video=z['video'],baslik='😏 3 tuzak soru: Son soruya dikkat! #shorts',metin=f"😏 3 TUZAK SORU · Son soruya dikkat!\n\n{z['soru']}\nCevabını yoruma yaz, kendine çok güvenen arkadaşına gönder 👇\n\nHarfingo · kelime bulmacası, {MG} 🇹🇷\n#tuzaksoru #zekasorusu #bulmaca #dikkattesti #harfingo")
     json.dump(cik,open(f'{D}/{t}_diger.json','w'),ensure_ascii=False,indent=1)
 diger(T)
 if os.path.exists(dos(gun(1))) and any(x['tarih']==gun(1) for x in durum['gozlem']):diger(gun(1))

@@ -58,44 +58,6 @@
    "cevap": 9
   },
   {
-   "no": 6,
-   "tarih": "2027-01-01",
-   "saat": "19:30",
-   "tip": "a",
-   "ayar": {
-    "tohum": 79092,
-    "tema": "harf",
-    "harf": "N",
-    "turlar": [
-     [
-      3,
-      0.76,
-      1,
-      0
-     ],
-     [
-      5,
-      0.5,
-      1,
-      0
-     ],
-     [
-      4,
-      0.4,
-      2,
-      0
-     ],
-     [
-      5,
-      0.3,
-      2,
-      1
-     ]
-    ]
-   },
-   "cevap": 3
-  },
-  {
    "no": 3,
    "tarih": "2027-01-02",
    "tip": "a",
@@ -133,30 +95,6 @@
    "cevap": 1
   },
   {
-   "no": 7,
-   "tarih": "2027-01-02",
-   "saat": "19:30",
-   "tip": "b",
-   "ayar": {
-    "ilk": 6,
-    "plan": [
-     "-+-+",
-     "+++--",
-     "-++--+",
-     "++----+",
-     "+----"
-    ],
-    "adim": [
-     0.44,
-     0.38,
-     0.34,
-     0.29,
-     0.36
-    ]
-   },
-   "cevap": 4
-  },
-  {
    "no": 4,
    "tarih": "2027-01-03",
    "tip": "b",
@@ -178,44 +116,6 @@
     ]
    },
    "cevap": 8
-  },
-  {
-   "no": 8,
-   "tarih": "2027-01-03",
-   "saat": "19:30",
-   "tip": "a",
-   "ayar": {
-    "tohum": 40289,
-    "tema": "yuzuk",
-    "harf": "N",
-    "turlar": [
-     [
-      3,
-      0.76,
-      1,
-      0
-     ],
-     [
-      5,
-      0.5,
-      1,
-      0
-     ],
-     [
-      4,
-      0.4,
-      2,
-      0
-     ],
-     [
-      5,
-      0.3,
-      2,
-      1
-     ]
-    ]
-   },
-   "cevap": 4
   }
  ],
  "yaris": [
@@ -233,6 +133,44 @@
    "no": 6,
    "tarih": "2027-01-03",
    "kazanan": "Yalova"
+  }
+ ],
+ "tuzak": [
+  {
+   "tarih": "2027-01-01",
+   "video": "instagram/gozlem/2027-01-01_tuzak.mp4",
+   "ad": "elma",
+   "cevap": "2",
+   "soru": "Tabakta 5 elma var. 2'sini SEN aldın. Şimdi SENİN kaç elman var? 🍎",
+   "sahneler": [
+    "koyun",
+    "mus",
+    "elma"
+   ]
+  },
+  {
+   "tarih": "2027-01-02",
+   "video": "instagram/gozlem/2027-01-02_tuzak.mp4",
+   "ad": "yarış",
+   "cevap": "2. oldun",
+   "soru": "Yarışta 3. sıradasın ve 2.'yi geçtin. Şimdi kaçıncı oldun? 🏃",
+   "sahneler": [
+    "horoz",
+    "aydin",
+    "kosu"
+   ]
+  },
+  {
+   "tarih": "2027-01-03",
+   "video": "instagram/gozlem/2027-01-03_tuzak.mp4",
+   "ad": "çocuk",
+   "cevap": "AYŞE",
+   "soru": "Ayşe'nin annesinin 4 çocuğu var: Ocak, Şubat, Mart... 4. çocuğun adı ne? 🤔",
+   "sahneler": [
+    "terazi",
+    "agri",
+    "anne"
+   ]
   }
  ]
 }
