@@ -201,3 +201,6 @@ Kullanıcı ilk 81 İl Yarışı videosunu beğendi, 22:18'de Instagram'da yayı
 - TikTok @harfingo0 (Buffer kanalı 6b363476ff36e1dda2571b56), YouTube @harfingo (Buffer kanalı 6b3638baff36e1dda2577435). İkisine de ilk video olarak çay bardağı tuzak sorusu kondu, 31 Aralık 19:30 dolmuş testi sırada.
 - TikTok: 1 Ocak'tan itibaren günlük görev Buffer ile koyar.
 - YouTube: Buffer'ın ücretsiz planı YouTube'a otomatik yayına izin vermiyor; GÜNLÜK GÖREV YOUTUBE'U ATLAR, hata diye bildirmez. 31 Aralık 19:30-3 Ocak 19:30 videoları YouTube Stüdyo'da planlandı. Sonraki haftalar ana sohbette, kullanıcının bilgisayarı açıkken tools/il_yarisi/youtube_studio.js ile toplu planlanır.
+
+## 2026-12-31 (17:00) — Tanıtım videosu
+- instagram/tanitim/memleket_savasi.mp4: kullanıcı onayladı, Memleket Savaşı merkezde. 1 Ocak 17:00 Instagram ve TikTok (Buffer), YouTube (Stüdyo). Günlük plana dahil değil, günlük görev dokunmaz.

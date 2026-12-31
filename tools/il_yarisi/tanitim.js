@@ -51,7 +51,13 @@ const oyun=t=>{o.drawImage(TB,0,0);const H=new Map();KE.forEach(([w,r,c,ac,a,b],
  if(ks){o.font=FT(74);const w=o.measureText(ks).width+80;rr(400-w/2,882,w,104,52,'#2bb3a8');ya(ks,400,934,74,'#fff')}
  const nb=KE.filter(k=>t>k[5]).length;ya(nb+'/4 kelime',400,1575,30,'#c8d4ee');
  if(uc){o.beginPath();o.arc(...uc,46,0,7);o.fillStyle='rgba(255,255,255,.35)';o.fill();o.lineWidth=7;o.strokeStyle='#fff';o.stroke()}OT.needsUpdate=true};
-const kilit=OT;const EK=[9.0,11.3,13.5],BIT0=7.9,SN=15.5;export const SURE=19;const TX=[OT,await im('e3.jpg'),await im('e1.jpg'),await im('e2.jpg'),son];
+// Memleket Savaşı: canlı sıralama (örnek puanlar)
+const E1=await res('e3.jpg');const IL=[['Trabzon',9400],['İzmir',9100],['Konya',8700],['Adana',8300],['Balıkesir',7600]];
+const sav=t=>{const u=t-EK[0];const g0=o.createLinearGradient(0,0,0,1600);g0.addColorStop(0,'#173a7c');g0.addColorStop(1,'#0c2149');o.fillStyle=g0;o.fillRect(0,0,800,1600);o.save();o.beginPath();o.roundRect(16,110,768,341,36);o.clip();o.drawImage(E1,16,236,768,341,16,110,768,341);o.restore();{const px=138,py=262,n=1+.25*sin(u*8);o.beginPath();o.arc(px,py,30*n,0,7);o.fillStyle='rgba(224,38,60,.35)';o.fill();o.beginPath();o.arc(px,py,17,0,7);o.fillStyle='#e0263c';o.fill();o.lineWidth=6;o.strokeStyle='#fff';o.stroke();rr(px-88,py+30,190,54,27,'#e0263c');ya('Balıkesir',px+7,py+57,38,'#fff')}
+ rr(30,500,740,1040,44,'#fbf3e4');ya('⚔️ Memleket Savaşı',400,580,62,'#16264a');ya('Bu haftanın sıralaması · örnek',400,645,34,'#7b6a4c');
+ const pb=7600+2300*ss(.7,2.7,u);const P=IL.map(([a,p])=>[a,a=='Balıkesir'?pb:p]);const yer=a=>{const v=P.find(q=>q[0]==a)[1];let y=0;P.forEach(q=>{if(q[0]!=a)y+=cl((q[1]-v)/160+.5)});return y};
+ const cz=(q)=>{const b=q[0]=='Balıkesir',y=700+yer(q[0])*158,n=round(yer(q[0]))+1;o.save();o.translate(400,y+66);if(b)o.scale(1.035,1.035);rr(-340,-66,680,136,30,b?'#ffd23f':'#ffffff');if(b){o.lineWidth=7;o.strokeStyle='#e89b12';o.stroke()}ya(['🥇','🥈','🥉','4.','5.'][n-1],-280,0,64,'#16264a');o.textAlign='left';o.font=FT(58);o.fillStyle='#16264a';o.fillText(q[0],-215,4);o.textAlign='right';o.fillStyle=b?'#a33a00':'#8a6a1c';o.fillText(round(q[1]).toLocaleString('tr-TR'),312,4);o.restore()};P.filter(q=>q[0]!='Balıkesir').forEach(cz);cz(P[4]);OT.needsUpdate=true};
+const kilit=OT;const EK=[9.0,13.6],BIT0=7.9,SN=16.0;export const SURE=20;const TX=[OT,OT,await im('e2.jpg'),son];
 const TEL=new THREE.Group();S.add(TEL);const gv=new RB(2.2,4.3,.24,8,.12);ek(TEL,gv,M('#20242f',{metalness:.85,roughness:.25}));const eks=(z,r)=>{const s=new THREE.Shape(),w=1.02,h=2.04,q=.2;s.moveTo(-w+q,-h);s.lineTo(w-q,-h);s.quadraticCurveTo(w,-h,w,-h+q);s.lineTo(w,h-q);s.quadraticCurveTo(w,h,w-q,h);s.lineTo(-w+q,h);s.quadraticCurveTo(-w,h,-w,h-q);s.lineTo(-w,-h+q);s.quadraticCurveTo(-w,-h,-w+q,-h);return duz(new THREE.ShapeGeometry(s,12),2.04,4.08)};
 const EM=new THREE.MeshBasicMaterial({map:kilit,color:new THREE.Color(1.25,1.25,1.25)});const EKR=ek(TEL,eks(),EM,0,0,.125);EKR.castShadow=false;
 // arka yüz: sarı kapak + harf
@@ -60,16 +66,18 @@ const ZM=ek(S,new THREE.PlaneGeometry(60,60),new THREE.ShadowMaterial({opacity:.
 const KU=[...'HARFİNGO'].map((h,i)=>{const q=ek(S,duz(new RB(.74,.74,.74,5,.12),.74,.74),new THREE.MeshStandardMaterial({map:harfT(h),roughness:.3}));q.visible=false;return q});
 const KON=[...Array(150)].map((_,i)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(.13,.2),new THREE.MeshBasicMaterial({color:['#ffd23f','#ff5d5d','#2bd3b0','#ffffff','#7ab8ff'][i%5],side:THREE.DoubleSide}));q.v=[(R()-.5)*9,3+R()*8,(R()-.3)*3,R()*9,R()*9];q.visible=false;S.add(q);return q});
 
-const YZ=[['81 İLİ','KELİMELERLE GEZ'],['MEMLEKETİNE','PUAN KAZANDIR'],['HER GÜN','YENİ OYUNLAR']];
-window.kare=t=>{g.globalAlpha=1;const G='#ffd23f';if(t<EK[0]+.4)oyun(t);let k=0;EK.forEach((e,i)=>{if(t>=e+.2)k=i+1});if(t>=SN+.2)k=4;EM.map=TX[k];
+const YZ=[['81 İL','SAVAŞIYOR! ⚔️'],['HER AKŞAM 21:00','TÜRKİYE YARIŞIYOR']];
+window.kare=t=>{g.globalAlpha=1;const G='#ffd23f';if(t<EK[0]+.2)oyun(t);else if(t<EK[1]+.3)sav(t);let k=0;EK.forEach((e,i)=>{if(t>=e+.2)k=i+1});if(t>=SN+.2)k=3;EM.map=TX[k];
  let ry=sin(t*.9)*.07*(t<EK[0]?.55:1.6);for(const [e,n,d] of[...EK.map(e=>[e,1,.5]),[SN,1,.6]]){const u=cl((t-e)/d);if(u>0&&u<1)ry+=2*PI*n*(1-pow(1-u,2.2))}
  const so=ss(SN,SN+.6,t),hp=t>BIT0&&t<BIT0+.5?abs(sin((t-BIT0)/.5*PI))*.3:0;TEL.rotation.set(-.03,ry,sin(t*.8)*.012);TEL.position.set(0,lerp(-.68,.14,so)+hp,0);TEL.scale.setScalar(lerp(1.2,.7,so)*(1+(1-eo(t/.4))*.12*(t<.4?1:0)));
  KU.forEach((q,i)=>{const u=t-SN-.05-i*.04;q.visible=u>0;if(u<=0)return;const e=eb(u/.4);q.position.set((i-3.5)*.415,2.45+sin(t*5-i*.6)*.06,.2);q.scale.setScalar(max(.01,.5*e));q.rotation.set(0,(1-eo(u/.5))*4,0)});
- KON.forEach((q,i)=>{const tb=t>=SN+.1?SN+.1:BIT0,u=t-tb,v=q.v;q.visible=u>0&&u<3;if(!q.visible)return;const f=1-exp(-u*1.6);q.position.set(v[0]*f*.75,-.6+v[1]*f*.95-u*u*.95,v[2]+.6);q.rotation.set(v[3]*u,v[4]*u,u)});
+ KON.forEach((q,i)=>{const tb=t>=SN+.1?SN+.1:EK[0]+2.6,u=t-tb,v=q.v;q.visible=u>0&&u<3;if(!q.visible)return;const f=1-exp(-u*1.6);q.position.set(v[0]*f*.75,-.6+v[1]*f*.95-u*u*.95,v[2]+.6);q.rotation.set(v[3]*u,v[4]*u,u)});
  bak(V(sin(t*.5)*.2,.3,10.1),V(0,.12,0),36);ciz(S);g.drawImage(rn.domElement,0,0);{let q=g.createLinearGradient(0,0,0,520);q.addColorStop(0,'rgba(20,8,60,.55)');q.addColorStop(1,'rgba(20,8,60,0)');g.fillStyle=q;g.fillRect(0,0,W,520)}
- if(t<2.0){const e=t<.03?1:.93+.07*eb(t/.25);satir([['Bu'],['7 HARFTEN',G]],W/2,190,120,e);satir([['kaç kelime çıkar?']],W/2,322,100,e)}
- else if(t<BIT0-.2){const n=KE.filter(q=>t>q[5]+.1).length,z=n?KE[n-1][5]+.1:2.0;gor(t,z,q=>n?satir([[n+' KELİME',G],[['','buldum!','oldu!','oldu!','oldu!'][n]]],W/2,250,124,q):satir([['Kaydır,'],['BUL!',G]],W/2,250,128,q))}
- else if(t<EK[0]){gor(t,BIT0-.1,q=>{satir([['BALIKESİR',G]],W/2,190,140,q);satir([['tamam! 🎉']],W/2,325,108,q)})}
+ if(t<2.0){const e=t<.03?1:.93+.07*eb(t/.25);satir([['Sıradan kelime oyunu']],W/2,190,98,e);satir([['DEĞİL!',G]],W/2,325,150,e)}
+ else if(t<BIT0-.2){const n=KE.filter(q=>t>q[5]+.1).length;if(!n)gor(t,2.0,q=>{satir([['Bulduğun'],['her kelime...',G]],W/2,250,108,q)});else gor(t,KE[0][5]+.1,q=>{satir([['MEMLEKETİNE',G]],W/2,190,128,q);satir([['puan yazar!']],W/2,322,108,q)});
+  KE.forEach(([w,,,,a,b],k)=>{const u=(t-b-.15)/.95;if(u>0&&u<1){g.save();g.globalAlpha=1-ss(.7,1,u);const e=eb(u/.22);g.translate(W/2,lerp(1130,560,eo(u)));g.scale(e,e);kut(-235,-62,470,124,62);g.fillStyle='#e0263c';g.fill();g.lineWidth=8;g.strokeStyle='#fff';g.stroke();yaz('Balıkesir +PUAN',0,6,58,'#fff',{k:0});g.restore()}})}
+ else if(t<EK[0]){gor(t,BIT0-.1,q=>{satir([['Şimdi']],W/2,190,110,q);satir([['SAVAŞ ZAMANI! ⚔️',G]],W/2,325,122,q)})}
+ else if(t>EK[0]+2.7&&t<EK[1])gor(t,EK[0]+2.7,q=>{satir([['SENİN İLİN']],W/2,190,124,q);satir([['KAÇINCI? 👇',G]],W/2,325,140,q)})
  else if(t<SN){let i=0;EK.forEach((e,n)=>{if(t>=e)i=n});gor(t,EK[i]+.1,q=>{satir([[YZ[i][0]]],W/2,190,120,q);satir([[YZ[i][1],G]],W/2,322,116,q)})}
- else{gor(t,SN+.5,q=>satir([['Google Play’de ÜCRETSİZ',G]],W/2,1478,92,q*(1+.02*sin(t*7))));gor(t,SN+1.0,q=>satir([['“Harfingo” yaz, hemen indir']],W/2,1575,64,q));gor(t,SN+1.5,q=>satir([['Memleketin için oyna! 🏁']],W/2,1662,64,q))}
+ else{gor(t,SN+.5,q=>satir([['Google Play’de ÜCRETSİZ',G]],W/2,1478,92,q*(1+.02*sin(t*7))));gor(t,SN+1.0,q=>satir([['“Harfingo” yaz, ilini seç']],W/2,1575,64,q));gor(t,SN+1.5,q=>satir([['Hemşerilerine gönder! 🏁']],W/2,1662,64,q))}
  return cv.toDataURL('image/jpeg',.94).split(',')[1]};window.hazir=true;

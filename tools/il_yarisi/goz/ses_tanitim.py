@@ -2,7 +2,7 @@ import re,json,sys,os,numpy as np,soundfile as sf
 KIT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src=open(KIT+'/tuzak/ses.py').read()
 bas=src[:src.index("b=60/124;")]
-kl=sys.argv[1];D=19.0;EK=[9.0,11.3,13.5];SN=15.5;BIT=7.9
+kl=sys.argv[1];D=20.0;EK=[9.0,13.6];SN=16.0;BIT=7.9
 yar=open(KIT+'/ses.py').read()
 bas=bas.replace('D=35.2;n=int(D*S)',f'D={D};n=int(D*S)');exec(bas)
 i=yar.index('def kes(f)');i=yar.rindex('_c={}',0,i);j=yar.index('@kes\ndef cam(');blok=yar[i:j].replace('fl(','fl(')
@@ -19,6 +19,9 @@ for a,b,nh in KE:
     for i in range(nh):ek(FX,pop(520+70*i),b+.12+i*.07,.2)
 ek(FX,oku('win'),BIT-.05,.6,0,.25);ek(FX,kick(),BIT,.7);ek(FX,trp(),BIT+.05,.25,0,.3)
 ek(FX,vis(.35,900,7000),0,.2);ek(FX,kick(),0,.6)
+for i in range(14):ek(FX,pop(420+45*i),9.7+i*.14,.16,(-1)**i*.3)
+for t0 in (10.2,10.7,11.1,11.5):ek(FX,vis(.25,700,5000),t0-.1,.16);ek(FX,trp(),t0,.18)
+ek(FX,oku('win'),11.6,.55,0,.25);ek(FX,kick(),11.65,.9)
 st=60/122/4;t=0;k=0;AK=[[62,66,69],[67,71,74],[69,73,76],[62,66,69]];ME=[74,0,78,81,0,78,76,74,79,0,83,81,79,78,76,0,81,0,79,76,73,0,76,79,78,76,74,0,78,81,86,0]
 while t<D-.5:
     q=k%16;b=(k//8)%4;yv=.55 if t<BIT-.2 else 1
