@@ -1,36 +1,72 @@
 {
-"id": "tanitim-orus-reels",
+"id": "sonsuz-anadolu",
 "motor": "chirp",
 "sesler": {
 "orus": {
 "ses": "Orus",
-"hiz": 1.12
+"hiz": 1.0
+},
+"charon": {
+"ses": "Charon",
+"hiz": 1.0
 }
 },
 "satirlar": [
 {
 "kim": "orus",
-"metin": "Türkiye'nin en zeki ili hangisi?"
+"metin": "Bu videonun sonu yok. İnanmıyorsan, çaya bak."
 },
 {
 "kim": "orus",
-"metin": "Bulduğun her kelime, iline puan yazar."
+"metin": "Bir bardağın içinde, İstanbul."
 },
 {
 "kim": "orus",
-"metin": "Şu an Bilecik önde, Van peşinde!"
+"metin": "Kulenin penceresinde, Kapadokya."
 },
 {
 "kim": "orus",
-"metin": "Her akşam dokuzda, tüm Türkiye aynı bulmacada."
+"metin": "Kayadaki kapının ardında, bir çarşı."
 },
 {
 "kim": "orus",
-"metin": "Peki senin ilin kaçıncı?"
+"metin": "Boncuğun gözünde, koca bir deniz."
 },
 {
 "kim": "orus",
-"metin": "İlini yorumlara yaz, memleketin için oyna!"
+"metin": "Küpün dibinde, on bin yıllık bir gece."
+},
+{
+"kim": "orus",
+"metin": "Yedi dünya geçtin, yedi harfi kaçırdın! Çünkü..."
+},
+{
+"kim": "charon",
+"metin": "Bu videonun sonu yok. İnanmıyorsan, çaya bak."
+},
+{
+"kim": "charon",
+"metin": "Bir bardağın içinde, İstanbul."
+},
+{
+"kim": "charon",
+"metin": "Kulenin penceresinde, Kapadokya."
+},
+{
+"kim": "charon",
+"metin": "Kayadaki kapının ardında, bir çarşı."
+},
+{
+"kim": "charon",
+"metin": "Boncuğun gözünde, koca bir deniz."
+},
+{
+"kim": "charon",
+"metin": "Küpün dibinde, on bin yıllık bir gece."
+},
+{
+"kim": "charon",
+"metin": "Yedi dünya geçtin, yedi harfi kaçırdın! Çünkü..."
 }
 ]
 }
