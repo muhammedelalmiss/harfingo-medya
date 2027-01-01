@@ -1,0 +1,104 @@
+{
+ "id": "sonsuz-anadolu",
+ "ses": "google chirp3-hd",
+ "satirlar": [
+  {
+   "dosya": "00.wav",
+   "sure": 3.6,
+   "metin": "Bu videonun sonu yok. İnanmıyorsan, çaya bak.",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "01.wav",
+   "sure": 2.08,
+   "metin": "Bir bardağın içinde, İstanbul.",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "02.wav",
+   "sure": 2.72,
+   "metin": "Kulenin penceresinde, Kapadokya.",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "03.wav",
+   "sure": 2.92,
+   "metin": "Kayadaki kapının ardında, bir çarşı.",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "04.wav",
+   "sure": 3.0,
+   "metin": "Boncuğun gözünde, koca bir deniz.",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "05.wav",
+   "sure": 2.84,
+   "metin": "Küpün dibinde, on bin yıllık bir gece.",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "06.wav",
+   "sure": 3.72,
+   "metin": "Yedi dünya geçtin, yedi harfi kaçırdın! Çünkü...",
+   "kim": "orus",
+   "ses": "tr-TR-Chirp3-HD-Orus"
+  },
+  {
+   "dosya": "07.wav",
+   "sure": 3.68,
+   "metin": "Bu videonun sonu yok. İnanmıyorsan, çaya bak.",
+   "kim": "charon",
+   "ses": "tr-TR-Chirp3-HD-Charon"
+  },
+  {
+   "dosya": "08.wav",
+   "sure": 2.52,
+   "metin": "Bir bardağın içinde, İstanbul.",
+   "kim": "charon",
+   "ses": "tr-TR-Chirp3-HD-Charon"
+  },
+  {
+   "dosya": "09.wav",
+   "sure": 2.6,
+   "metin": "Kulenin penceresinde, Kapadokya.",
+   "kim": "charon",
+   "ses": "tr-TR-Chirp3-HD-Charon"
+  },
+  {
+   "dosya": "10.wav",
+   "sure": 3.0,
+   "metin": "Kayadaki kapının ardında, bir çarşı.",
+   "kim": "charon",
+   "ses": "tr-TR-Chirp3-HD-Charon"
+  },
+  {
+   "dosya": "11.wav",
+   "sure": 2.52,
+   "metin": "Boncuğun gözünde, koca bir deniz.",
+   "kim": "charon",
+   "ses": "tr-TR-Chirp3-HD-Charon"
+  },
+  {
+   "dosya": "12.wav",
+   "sure": 3.08,
+   "metin": "Küpün dibinde, on bin yıllık bir gece.",
+   "kim": "charon",
+   "ses": "tr-TR-Chirp3-HD-Charon"
+  },
+  {
+   "dosya": "13.wav",
+   "sure": 3.8,
+   "metin": "Yedi dünya geçtin, yedi harfi kaçırdın! Çünkü...",
+   "kim": "charon",
+   "ses": "tr-TR-Chirp3-HD-Charon"
+  }
+ ]
+}
