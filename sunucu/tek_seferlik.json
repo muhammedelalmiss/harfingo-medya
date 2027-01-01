@@ -33,5 +33,19 @@
       "baslik": "🎆 23:00 Yılbaşı Yarışı: 1.’ye 2027 altın!",
       "metin": "2.’ye 1000, 3.’ye 500, bitiren herkese 100 altın! Arkadaşını da çağır: kodunla başlasın, ona 300, 3 bölüm bitirince sana 600 altın 🎁"
     }
+  },
+  {
+    "id": "kis-turu-basla-2027",
+    "basla": "2027-01-05 10:30",
+    "kod": {
+      "kod": "KIS",
+      "altin": 50,
+      "adet": 0,
+      "bitis": "2027-01-08"
+    },
+    "bildirim": {
+      "baslik": "❄️ Kış Turu başladı!",
+      "metin": "Bugün ilk durak Kars! 21 gün boyunca her gün bir bölüm bitir, kutunu aç. Ayarlar → Kod gir: KIS yaz, 50 altın senin ⛄"
+    }
   }
 ]

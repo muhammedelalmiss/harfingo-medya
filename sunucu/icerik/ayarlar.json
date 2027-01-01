@@ -1,12 +1,12 @@
 {
   "_aciklama": "Uygulama ayarları. Değiştirip GitHub'a gönderince 5 dk içinde yayına çıkar; uygulama açılışta okur. Boş metin/0 = kapalı. Tarihler YYYY-AA-GG (o gün dahil).",
   "duyuru": {
-    "id": "yilbasi-yarisi-2026",
-    "baslik": "🎆 Bu gece 23:00: Yılbaşı Yarışı",
-    "metin": "Birinciye 2027, ikinciye 1000, üçüncüye 500 altın! Arkadaşını davet et: ona 300, sana 600 altın.",
+    "id": "kis-turu-2027",
+    "baslik": "❄️ 5 Ocak'ta Kış Turu başlıyor!",
+    "metin": "21 gün, 21 karlı şehir: Kars'tan Erzurum'a her gün bir kutu. Hepsini toplayana 200 altın ve Kış Gezgini rozeti! Arkadaşını davet et: ona 300, sana 600 altın.",
     "buton": "Davet et",
     "link": "harfingo://davet",
-    "bitis": "2026-12-31"
+    "bitis": "2027-01-25"
   },
   "etkinlik": {
     "altin_carpani": 1,
@@ -54,5 +54,49 @@
   "arayuz": {
     "ana_ekran": "herkes",
     "hizli_baslangic": true
+  },
+  "tur": {
+    "bas": "2027-01-05",
+    "gun": 21,
+    "ad": "Kış Turu",
+    "emoji": "❄️",
+    "renk": [
+      "#2F7BD0",
+      "#0B2A55"
+    ],
+    "sehirler": [
+      36,
+      75,
+      4,
+      65,
+      13,
+      49,
+      30,
+      12,
+      62,
+      24,
+      69,
+      29,
+      8,
+      53,
+      58,
+      38,
+      37,
+      14,
+      16,
+      66,
+      25
+    ],
+    "odul": {
+      "taban": 5,
+      "artis": 1,
+      "son": 100,
+      "tam": 200
+    },
+    "rozet": "kis2027",
+    "bolum_sart": 1,
+    "kurtar_altin": 100,
+    "kapali": false,
+    "_not": "Kış Turu 5-25 Ocak. Yeni sürüm (Kış Turu PR) bu anahtarı okur; eski sürümler 'takvim'i okur (Yılbaşı, bitti)."
   }
 }
