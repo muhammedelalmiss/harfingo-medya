@@ -208,3 +208,8 @@ Kullanıcı ilk 81 İl Yarışı videosunu beğendi, 22:18'de Instagram'da yayı
 ## 31 Aralık 2026 — Reklam izleyememe kaydı
 - Oyuncu reklama basıp izleyemezse oyun sebebini `/v1/hata` (alan=reklam) ile bildirir; Telegram'a tek tek gitmez, 09:00 özetinde "🚫 Reklam izleyemeyen" satırı çıkar (`sunucu/tools/reklam_hata.py`, 30 gün saklanır).
 - Yılbaşı Yarışı (31 Ara 23:00): ödül 2027/1000/500, bitirene 100. Davet ödülü 1 Oca gece yarısına kadar 2 kat (300/600; `odul.KAMPANYA`). Bildirim 19:45, story 20:00, 22:45 otomatik hatırlatma.
+
+## 2027-01-01 (23:30) — Annen Gelmeden Bul, 1. bölüm (kullanıcı onayladı)
+- 3 Ocak 12:30 dolmuş testi yerine "Annen gelmeden bul!" kondu: aynı dosya adı, yeni video, 15:00 ve 4 Ocak 09:00 story görselleri de değişti. Cevap: çorap kedinin kuyruğunda.
+- Neden: dolmuş Instagram'da 24 saatte 173 izlenme, 0 yorum, 0 paylaşım aldı (YouTube'da 1.207 izlendi).
+- Kaynak: tools/il_yarisi/kumanda.js (sahne), cekk.js (çekim; `node cekk.js <klasör> dosya.mp4 0 696`), ses_kumanda.py (ses). Story görselleri `kareler 3000`, cevap `kareler 2000`.
