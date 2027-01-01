@@ -43,6 +43,7 @@ def test_kosul_ekle():
     yeni = ig_kosul.kosul_ekle(cap)
     assert 'Katılım şartları' in yeni and yeni.endswith('#harfingo #bulmaca')
     assert yeni.index('Katılım') < yeni.index('#harfingo')
+    assert yeni.index('linkten indir') < yeni.index('Katılım')     # indirme çağrısı şartlardan önce
     assert ig_kosul.kosul_ekle(yeni) == yeni                      # iki kez eklenmez
     assert ig_kosul.kosul_ekle('Güzel bir gün 🌞 #harfingo') == 'Güzel bir gün 🌞 #harfingo'   # soru değil
 

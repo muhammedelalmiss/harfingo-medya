@@ -25,6 +25,11 @@ KATILIM = ('📌 Katılım şartları:\n'
            'Bu etkinlik Instagram tarafından desteklenmemekte, yönetilmemekte ve onaylanmamaktadır.')
 
 
+# İndirme çağrısı: soru gönderilerine (katılım şartlarından önce) eklenir; takipçiyi oyuncuya çevirmek için.
+INDIR = ('📲 Harfingo ücretsiz! Profildeki linkten indir, kelimeleri oyunda da bul. '
+         'Her akşam 21:00 yarış, Memleket Savaşı ve 81 il seni bekliyor 🇹🇷')
+
+
 def kural_var(yayin_an):
     """Bu gönderide katılım şartı geçerli mi (15.12.2026 TR ve sonrası)."""
     if yayin_an is None:
@@ -49,12 +54,13 @@ def kosul_ekle(caption):
     olduğu gibi döner."""
     if not caption or not soru_mu(caption) or 'Katılım şartları' in caption:
         return caption
+    indir = '' if 'linkten indir' in caption else INDIR + '\n\n'
     satirlar = caption.rstrip('\n').split('\n')
     i = len(satirlar)
     while i > 0 and (satirlar[i - 1].strip().startswith('#') or not satirlar[i - 1].strip()):
         i -= 1
     govde, etiket = '\n'.join(satirlar[:i]).rstrip(), '\n'.join(s for s in satirlar[i:] if s.strip())
-    return govde + '\n\n' + KATILIM + ('\n\n' + etiket if etiket else '')
+    return govde + '\n\n' + indir + KATILIM + ('\n\n' + etiket if etiket else '')
 
 
 def gecerli_zamanlar(yorumlar, hedef_mi, kural, ben='harfingo'):
